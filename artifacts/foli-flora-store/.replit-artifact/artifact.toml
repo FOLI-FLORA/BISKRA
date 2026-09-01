@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Foli FLORA Flower Store"
+description = "A static luxury storefront for Foli FLORA handmade flower arrangements, with four collections, product browsing, cart, and a polished checkout experience."
+version = "1.0.0"
+id = "artifacts/foli-flora-store"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 23476
+
+[services.development]
+run = "pnpm --filter @workspace/foli-flora-store run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/foli-flora-store", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/foli-flora-store/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23476"
+BASE_PATH = "/"
