@@ -2,6 +2,7 @@
 
 # compiled output
 dist
+.vite
 tmp
 out-tsc
 *.tsbuildinfo
