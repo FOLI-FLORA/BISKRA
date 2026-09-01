@@ -33,7 +33,7 @@ const money = (value: number) => `${Math.round(value).toLocaleString('fr-DZ')} D
 
 function AppSplash({ onDone }: { onDone: () => void }) {
   useEffect(() => {
-    const timer = window.setTimeout(onDone, 1450);
+    const timer = window.setTimeout(onDone, 2600);
     return () => window.clearTimeout(timer);
   }, [onDone]);
   return (
