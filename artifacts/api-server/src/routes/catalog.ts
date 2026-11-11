@@ -1,0 +1,74 @@
+import { and, eq, sql } from "drizzle-orm";
+import { Router, type IRouter } from "express";
+import { db, categoriesTable, productsTable, storeSettingsTable } from "@workspace/db";
+import {
+  GetStoreProductParams,
+  GetStoreProductResponse,
+  GetStoreSettingsResponse,
+  ListStoreProductsResponse,
+} from "@workspace/api-zod";
+
+const router: IRouter = Router();
+
+const storeProductFields = {
+  id: productsTable.id,
+  categoryId: categoriesTable.id,
+  categoryName: categoriesTable.name,
+  slug: productsTable.slug,
+  name: productsTable.name,
+  description: productsTable.description,
+  priceDzd: productsTable.priceDzd,
+  availableStock: sql<number>`${productsTable.stockOnHand} - ${productsTable.reservedStock}`.mapWith(Number),
+  images: productsTable.images,
+};
+
+router.get("/products", async (_req, res): Promise<void> => {
+  const products = await db
+    .select(storeProductFields)
+    .from(productsTable)
+    .innerJoin(categoriesTable, eq(productsTable.categoryId, categoriesTable.id))
+    .where(and(eq(productsTable.isActive, true), eq(categoriesTable.isActive, true)))
+    .orderBy(productsTable.createdAt);
+
+  res.json(ListStoreProductsResponse.parse(products));
+});
+
+router.get("/products/:slug", async (req, res): Promise<void> => {
+  const params = GetStoreProductParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: "Invalid product." });
+    return;
+  }
+
+  const [product] = await db
+    .select(storeProductFields)
+    .from(productsTable)
+    .innerJoin(categoriesTable, eq(productsTable.categoryId, categoriesTable.id))
+    .where(and(
+      eq(productsTable.slug, params.data.slug),
+      eq(productsTable.isActive, true),
+      eq(categoriesTable.isActive, true),
+    ))
+    .limit(1);
+
+  if (!product) {
+    res.status(404).json({ error: "Product not found." });
+    return;
+  }
+  res.json(GetStoreProductResponse.parse(product));
+});
+
+router.get("/store/settings", async (_req, res): Promise<void> => {
+  const [settings] = await db.select().from(storeSettingsTable).limit(1);
+  const publicSettings = settings ?? {
+    storeName: "Foli FLORA",
+    contactEmail: "",
+    contactPhone: "",
+    currency: "DZD",
+    deliveryFeeDzd: 0,
+    lowStockThreshold: 5,
+  };
+  res.json(GetStoreSettingsResponse.parse(publicSettings));
+});
+
+export default router;

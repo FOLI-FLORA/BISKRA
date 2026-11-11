@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 70">
+  <rect width="260" height="70" fill="#fbf8f1"/>
+  <path d="M31 19c8 1 14 6 15 13-8 1-14-4-15-13Zm-2 3c-7 3-10 9-8 16 7-2 11-8 8-16Zm4 7c-4 7-2 14 4 19 5-6 4-14-4-19Z" fill="#a94e36"/>
+  <path d="M34 35v20" stroke="#55725a" stroke-width="2"/>
+  <text x="62" y="39" font-family="Georgia,serif" font-size="25" fill="#34241d">Foli</text>
+  <text x="108" y="39" font-family="Georgia,serif" font-style="italic" font-size="25" fill="#a94e36">FLORA</text>
+  <text x="63" y="54" font-family="monospace" font-size="7" letter-spacing="2" fill="#806955">ATELIER / ALGERIA</text>
+</svg>

@@ -10,6 +10,14 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: products
+    description: Public product catalog.
+  - name: admin
+    description: Store management operations. All admin operations require the store owner.
+  - name: orders
+    description: Customer orders and order review.
+  - name: storage
+    description: Product image uploads.
 paths:
   /healthz:
     get:
@@ -24,7 +32,439 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /products:
+    get:
+      operationId: listStoreProducts
+      tags: [products]
+      summary: List active products for the storefront
+      responses:
+        "200":
+          description: Active products with public availability.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StoreProduct"
+  /products/{slug}:
+    get:
+      operationId: getStoreProduct
+      tags: [products]
+      summary: Get a product by its public slug
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Product details.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreProduct"
+        "404":
+          description: Product not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /admin/dashboard:
+    get:
+      operationId: getAdminDashboard
+      tags: [admin]
+      summary: Get store overview metrics
+      responses:
+        "200":
+          description: Current order, sales, inventory, and recent activity summary.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+  /admin/categories:
+    get:
+      operationId: listCategories
+      tags: [admin]
+      summary: List product categories
+      responses:
+        "200":
+          description: Categories.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Category"
+    post:
+      operationId: createCategory
+      tags: [admin]
+      summary: Create a product category
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryInput"
+      responses:
+        "201":
+          description: Category created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Category"
+        "400":
+          description: Invalid category.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /admin/categories/{id}:
+    patch:
+      operationId: updateCategory
+      tags: [admin]
+      summary: Update a product category
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryUpdate"
+      responses:
+        "200":
+          description: Updated category.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Category"
+        "400":
+          description: Invalid category.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "404":
+          description: Category not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    delete:
+      operationId: deleteCategory
+      tags: [admin]
+      summary: Delete an unused category
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "204":
+          description: Category deleted.
+        "409":
+          description: Category still contains products.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /admin/products:
+    get:
+      operationId: listAdminProducts
+      tags: [admin]
+      summary: List products including inventory
+      parameters:
+        - name: includeArchived
+          in: query
+          required: false
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Products and inventory.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminProduct"
+    post:
+      operationId: createProduct
+      tags: [admin]
+      summary: Create a product
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductInput"
+      responses:
+        "201":
+          description: Product created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminProduct"
+        "400":
+          description: Invalid product.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /admin/products/{id}:
+    patch:
+      operationId: updateProduct
+      tags: [admin]
+      summary: Edit product details
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductUpdate"
+      responses:
+        "200":
+          description: Updated product.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminProduct"
+        "404":
+          description: Product not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    delete:
+      operationId: archiveProduct
+      tags: [admin]
+      summary: Archive a product without deleting order history
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Archived product.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminProduct"
+        "404":
+          description: Product not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /admin/products/{id}/stock:
+    post:
+      operationId: adjustProductStock
+      tags: [admin]
+      summary: Adjust product stock and record the reason
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StockAdjustmentInput"
+      responses:
+        "200":
+          description: Updated inventory.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminProduct"
+        "400":
+          description: Invalid adjustment or stock would fall below reserved quantity.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "404":
+          description: Product not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /admin/stock-movements:
+    get:
+      operationId: listStockMovements
+      tags: [admin]
+      summary: List inventory movement history
+      parameters:
+        - name: productId
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Inventory changes.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StockMovement"
+  /orders:
+    post:
+      operationId: placeOrder
+      tags: [orders]
+      summary: Place an order and reserve available stock
+      description: Pending orders reserve stock. Rejected or cancelled orders release their reservation.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderInput"
+      responses:
+        "201":
+          description: Order received and stock reserved.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "400":
+          description: Invalid order.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "409":
+          description: One or more products do not have enough available stock.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /admin/orders:
+    get:
+      operationId: listOrders
+      tags: [admin]
+      summary: List and filter customer orders
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/OrderStatus"
+      responses:
+        "200":
+          description: Orders.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Order"
+  /admin/orders/{id}:
+    get:
+      operationId: getOrder
+      tags: [admin]
+      summary: Get an order and its items
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Order details.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "404":
+          description: Order not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /admin/orders/{id}/status:
+    patch:
+      operationId: updateOrderStatus
+      tags: [admin]
+      summary: Confirm, reject, or advance an order
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderStatusInput"
+      responses:
+        "200":
+          description: Updated order.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "400":
+          description: Invalid status transition.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "404":
+          description: Order not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /store/settings:
+    get:
+      operationId: getStoreSettings
+      tags: [products]
+      summary: Get public store contact and delivery settings
+      responses:
+        "200":
+          description: Public store settings.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreSettings"
+  /admin/settings:
+    put:
+      operationId: updateStoreSettings
+      tags: [admin]
+      summary: Update store details and inventory alert threshold
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StoreSettingsInput"
+      responses:
+        "200":
+          description: Updated settings.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreSettings"
+  /storage/uploads/request-url:
+    post:
+      operationId: requestProductImageUpload
+      tags: [storage]
+      summary: Request a protected product image upload URL
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UploadUrlInput"
+      responses:
+        "200":
+          description: Signed upload URL and resulting object path.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadUrl"
 components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
   schemas:
     HealthStatus:
       type: object
@@ -33,4 +473,194 @@ components:
           type: string
       required:
         - status
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+    Category:
+      type: object
+      required: [id, name, slug, description, isActive]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        slug: { type: string }
+        description: { type: string }
+        isActive: { type: boolean }
+    CategoryInput:
+      type: object
+      required: [name, slug]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        slug: { type: string, minLength: 1, maxLength: 120 }
+        description: { type: string, maxLength: 500 }
+    CategoryUpdate:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        slug: { type: string, minLength: 1, maxLength: 120 }
+        description: { type: string, maxLength: 500 }
+        isActive: { type: boolean }
+    AdminProduct:
+      type: object
+      required: [id, categoryId, categoryName, slug, name, description, priceDzd, stockOnHand, reservedStock, availableStock, images, isActive]
+      properties:
+        id: { type: integer }
+        categoryId: { type: integer }
+        categoryName: { type: string }
+        slug: { type: string }
+        sku: { type: [string, "null"] }
+        name: { type: string }
+        description: { type: string }
+        priceDzd: { type: integer }
+        stockOnHand: { type: integer }
+        reservedStock: { type: integer }
+        availableStock: { type: integer }
+        images: { type: array, items: { type: string } }
+        isActive: { type: boolean }
+    StoreProduct:
+      type: object
+      required: [id, categoryId, categoryName, slug, name, description, priceDzd, availableStock, images]
+      properties:
+        id: { type: integer }
+        categoryId: { type: integer }
+        categoryName: { type: string }
+        slug: { type: string }
+        name: { type: string }
+        description: { type: string }
+        priceDzd: { type: integer }
+        availableStock: { type: integer }
+        images: { type: array, items: { type: string } }
+    ProductInput:
+      type: object
+      required: [categoryId, slug, name, priceDzd]
+      properties:
+        categoryId: { type: integer, minimum: 1 }
+        slug: { type: string, minLength: 1, maxLength: 140 }
+        sku: { type: ["string", "null"], maxLength: 100 }
+        name: { type: string, minLength: 1, maxLength: 160 }
+        description: { type: string, maxLength: 5000 }
+        priceDzd: { type: integer, minimum: 0 }
+        stockOnHand: { type: integer, minimum: 0 }
+        images: { type: array, items: { type: string, format: uri }, maxItems: 10 }
+        isActive: { type: boolean }
+    ProductUpdate:
+      type: object
+      properties:
+        categoryId: { type: integer, minimum: 1 }
+        slug: { type: string, minLength: 1, maxLength: 140 }
+        sku: { type: ["string", "null"], maxLength: 100 }
+        name: { type: string, minLength: 1, maxLength: 160 }
+        description: { type: string, maxLength: 5000 }
+        priceDzd: { type: integer, minimum: 0 }
+        images: { type: array, items: { type: string, format: uri }, maxItems: 10 }
+        isActive: { type: boolean }
+    StockAdjustmentInput:
+      type: object
+      required: [quantity, note]
+      properties:
+        quantity: { type: integer, description: "Signed quantity adjustment." }
+        note: { type: string, minLength: 1, maxLength: 500 }
+    StockMovement:
+      type: object
+      required: [id, productId, productName, movementType, quantity, note, createdAt]
+      properties:
+        id: { type: integer }
+        productId: { type: integer }
+        productName: { type: string }
+        orderId: { type: ["integer", "null"] }
+        movementType: { type: string, enum: [restock, adjustment, reserved, sold, released] }
+        quantity: { type: integer }
+        note: { type: string }
+        createdAt: { type: string, format: date-time }
+    OrderStatus:
+      type: string
+      enum: [pending, confirmed, rejected, preparing, ready, delivered, cancelled]
+    OrderItem:
+      type: object
+      required: [productName, unitPriceDzd, quantity]
+      properties:
+        productId: { type: ["integer", "null"] }
+        productName: { type: string }
+        unitPriceDzd: { type: integer }
+        quantity: { type: integer }
+    Order:
+      type: object
+      required: [id, orderNumber, status, customerName, customerEmail, customerPhone, deliveryAddress, customerMessage, totalDzd, items, createdAt]
+      properties:
+        id: { type: integer }
+        orderNumber: { type: string }
+        status: { $ref: "#/components/schemas/OrderStatus" }
+        customerName: { type: string }
+        customerEmail: { type: string }
+        customerPhone: { type: string }
+        deliveryAddress: { type: string }
+        customerMessage: { type: string }
+        totalDzd: { type: integer }
+        items: { type: array, items: { $ref: "#/components/schemas/OrderItem" } }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    OrderLineInput:
+      type: object
+      required: [productId, quantity]
+      properties:
+        productId: { type: integer, minimum: 1 }
+        quantity: { type: integer, minimum: 1, maximum: 50 }
+    OrderInput:
+      type: object
+      required: [customerName, customerPhone, deliveryAddress, items]
+      properties:
+        customerName: { type: string, minLength: 2, maxLength: 160 }
+        customerEmail: { type: string, format: email, maxLength: 254 }
+        customerPhone: { type: string, minLength: 5, maxLength: 40 }
+        deliveryAddress: { type: string, minLength: 5, maxLength: 1000 }
+        customerMessage: { type: string, maxLength: 1000 }
+        items: { type: array, minItems: 1, maxItems: 30, items: { $ref: "#/components/schemas/OrderLineInput" } }
+    OrderStatusInput:
+      type: object
+      required: [status]
+      properties:
+        status: { $ref: "#/components/schemas/OrderStatus" }
+    DashboardSummary:
+      type: object
+      required: [pendingOrders, confirmedOrders, activeProducts, lowStockProducts, salesTodayDzd, recentOrders]
+      properties:
+        pendingOrders: { type: integer }
+        confirmedOrders: { type: integer }
+        activeProducts: { type: integer }
+        lowStockProducts: { type: integer }
+        salesTodayDzd: { type: integer }
+        recentOrders: { type: array, items: { $ref: "#/components/schemas/Order" } }
+    StoreSettings:
+      type: object
+      required: [storeName, contactEmail, contactPhone, currency, deliveryFeeDzd, lowStockThreshold]
+      properties:
+        storeName: { type: string }
+        contactEmail: { type: string }
+        contactPhone: { type: string }
+        currency: { type: string }
+        deliveryFeeDzd: { type: integer }
+        lowStockThreshold: { type: integer }
+    StoreSettingsInput:
+      type: object
+      required: [storeName, contactEmail, contactPhone, deliveryFeeDzd, lowStockThreshold]
+      properties:
+        storeName: { type: string, minLength: 1, maxLength: 120 }
+        contactEmail: { type: string, maxLength: 254 }
+        contactPhone: { type: string, maxLength: 40 }
+        deliveryFeeDzd: { type: integer, minimum: 0 }
+        lowStockThreshold: { type: integer, minimum: 0 }
+    UploadUrlInput:
+      type: object
+      required: [name, size, contentType]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 255 }
+        size: { type: integer, minimum: 1, maximum: 10485760 }
+        contentType: { type: string, enum: [image/jpeg, image/png, image/webp] }
+    UploadUrl:
+      type: object
+      required: [uploadURL, imageUrl]
+      properties:
+        uploadURL: { type: string, format: uri }
+        imageUrl: { type: string, format: uri }
 
