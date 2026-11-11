@@ -1,0 +1,1 @@
+- [Vite React cache mismatch](vite-react-cache.md) — after changing React peers, clear stale optimized dependencies before judging runtime version errors.

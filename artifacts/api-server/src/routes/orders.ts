@@ -18,10 +18,21 @@ import { serializeOrder } from "../lib/order-utils";
 
 const router: IRouter = Router();
 const adminRouter: IRouter = Router();
-adminRouter.use(requireAdmin);
+adminRouter.use("/admin", requireAdmin);
 
 const finalStatuses = new Set(["rejected", "cancelled", "delivered"]);
 const acceptedStatuses = new Set(["confirmed", "preparing", "ready"]);
+
+function startOfAlgiersDay(now = new Date()): Date {
+  const parts = new Intl.DateTimeFormat("en", {
+    timeZone: "Africa/Algiers",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  const value = (type: string) => Number(parts.find((part) => part.type === type)?.value);
+  return new Date(Date.UTC(value("year"), value("month") - 1, value("day")) - 60 * 60 * 1000);
+}
 
 router.post("/orders", async (req, res): Promise<void> => {
   const parsed = PlaceOrderBody.safeParse(req.body);
@@ -32,7 +43,12 @@ router.post("/orders", async (req, res): Promise<void> => {
 
   const quantities = new Map<number, number>();
   for (const item of parsed.data.items) {
-    quantities.set(item.productId, (quantities.get(item.productId) ?? 0) + item.quantity);
+    const total = (quantities.get(item.productId) ?? 0) + item.quantity;
+    if (total > 50) {
+      res.status(400).json({ error: "An order can contain no more than 50 units of one product." });
+      return;
+    }
+    quantities.set(item.productId, total);
   }
 
   try {

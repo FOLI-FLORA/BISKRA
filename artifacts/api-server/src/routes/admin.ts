@@ -33,7 +33,7 @@ import { requireAdmin } from "../middlewares/requireAdmin";
 import { serializeOrder } from "../lib/order-utils";
 
 const router: IRouter = Router();
-router.use(requireAdmin);
+router.use("/admin", requireAdmin);
 
 const adminProductFields = {
   id: productsTable.id,
@@ -74,8 +74,15 @@ router.get("/admin/dashboard", async (_req, res): Promise<void> => {
       eq(productsTable.isActive, true),
       sql`${productsTable.stockOnHand} - ${productsTable.reservedStock} <= ${threshold}`,
     ));
-  const startOfDay = new Date();
-  startOfDay.setHours(0, 0, 0, 0);
+  const now = new Date();
+  const parts = new Intl.DateTimeFormat("en", {
+    timeZone: "Africa/Algiers",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  const value = (type: string) => Number(parts.find((part) => part.type === type)?.value);
+  const startOfDay = new Date(Date.UTC(value("year"), value("month") - 1, value("day")) - 60 * 60 * 1000);
   const [sales] = await db
     .select({ total: sql<number>`coalesce(sum(${ordersTable.totalDzd}), 0)`.mapWith(Number) })
     .from(ordersTable)
@@ -187,23 +194,26 @@ router.post("/admin/products", async (req, res): Promise<void> => {
     return;
   }
   try {
-    const [product] = await db.insert(productsTable).values({
-      ...parsed.data,
-      sku: parsed.data.sku ?? null,
-      description: parsed.data.description ?? "",
-      stockOnHand: parsed.data.stockOnHand ?? 0,
-      images: parsed.data.images ?? [],
-      isActive: parsed.data.isActive ?? true,
-    }).returning();
-    if (product.stockOnHand > 0) {
-      await db.insert(stockMovementsTable).values({
-        productId: product.id,
-        movementType: "restock",
-        quantity: product.stockOnHand,
-        note: "Initial stock",
-      });
-    }
-    const output = await readAdminProduct(product.id);
+    const productId = await db.transaction(async (tx) => {
+      const [product] = await tx.insert(productsTable).values({
+        ...parsed.data,
+        sku: parsed.data.sku ?? null,
+        description: parsed.data.description ?? "",
+        stockOnHand: parsed.data.stockOnHand ?? 0,
+        images: parsed.data.images ?? [],
+        isActive: parsed.data.isActive ?? true,
+      }).returning();
+      if (product.stockOnHand > 0) {
+        await tx.insert(stockMovementsTable).values({
+          productId: product.id,
+          movementType: "restock",
+          quantity: product.stockOnHand,
+          note: "Initial stock",
+        });
+      }
+      return product.id;
+    });
+    const output = await readAdminProduct(productId);
     res.status(201).json(CreateProductResponse.parse(output));
   } catch (error) {
     req.log.warn({ err: error }, "Could not create product");
