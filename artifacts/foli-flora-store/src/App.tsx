@@ -12,7 +12,6 @@ type Product = { id: string; name: string; category: Category; price: number; no
 type CartLine = Product & { quantity: number };
 
 const assetPath = (asset: string) => `${import.meta.env.BASE_URL}${asset.replace(/^\/+/, '')}`;
-const categories: Category[] = ['BOXES', 'BOUQUET DE CHOCOLAT', 'BOUQUET DE FLEURS', 'BOX LOCATION'];
 const flowerBagImages = ['flower-bag-01.jpg', 'flower-bag-02.jpg', 'flower-bag-03.jpg', 'flower-bag-04.jpg'].map((asset) => assetPath(`/assets/${asset}`));
 const flowerBagMin = 6;
 const flowerBagMax = 30;
@@ -28,8 +27,47 @@ const products: Product[] = [
   { id: 'flower-bag', name: 'flower bag', category: 'BOUQUET DE FLEURS', price: flowerBagPrice(flowerBagDefault), note: 'A black keepsake bag, composed with roses and airy white blooms to your count.', image: flowerBagImages[0], size: 'From 6 stems', badge: 'Made to order' },
   { id: 'rose-flowes', name: 'ROSE FLOWES', category: 'BOUQUET DE FLEURS', price: roseFlowesPrice(roseFlowesDefault), note: 'Soft pink and ivory roses wrapped in a light, airy finish.', image: roseFlowesImages[0], size: 'From 6 stems', badge: 'New' },
 ];
+const categories = [...new Set(products.map((product) => product.category))];
 
 const money = (value: number) => `${Math.round(value).toLocaleString('fr-DZ')} DA`;
+
+function restoreCart(saved: string | null): CartLine[] {
+  if (!saved) return [];
+
+  try {
+    const parsed: unknown = JSON.parse(saved);
+    if (!Array.isArray(parsed)) return [];
+
+    const restored = new Map<string, CartLine>();
+    for (const value of parsed) {
+      if (!value || typeof value !== 'object') continue;
+      const candidate = value as { id?: unknown; quantity?: unknown };
+      if (typeof candidate.id !== 'string' || !Number.isInteger(candidate.quantity) || (candidate.quantity as number) < 1) continue;
+
+      const flowerBagMatch = /^flower-bag-(\d+)$/.exec(candidate.id);
+      const roseFlowesMatch = /^rose-flowes-(\d+)$/.exec(candidate.id);
+      const stems = Number(flowerBagMatch?.[1] ?? roseFlowesMatch?.[1]);
+      const baseProduct = products.find((product) => product.id === (flowerBagMatch ? 'flower-bag' : 'rose-flowes'));
+      if (!baseProduct) continue;
+
+      if ((flowerBagMatch || roseFlowesMatch) && (!Number.isInteger(stems) || stems < 6 || stems > 30)) continue;
+      if (!flowerBagMatch && !roseFlowesMatch && candidate.id !== 'rose-flowes') continue;
+
+      const quantity = candidate.quantity as number;
+      const customLine: CartLine = flowerBagMatch
+        ? { ...baseProduct, id: candidate.id, price: flowerBagPrice(stems), size: `${stems} stems · custom`, note: `${stems} flowers composed in the signature black bag.`, quantity }
+        : roseFlowesMatch
+          ? { ...baseProduct, id: candidate.id, price: roseFlowesPrice(stems), size: `${stems} stems · custom`, note: `${stems} roses composed in the pastel ROSE FLOWES bouquet.`, quantity }
+          : { ...baseProduct, id: 'rose-flowes', quantity };
+
+      const existing = restored.get(customLine.id);
+      restored.set(customLine.id, existing ? { ...existing, quantity: existing.quantity + customLine.quantity } : customLine);
+    }
+    return [...restored.values()];
+  } catch {
+    return [];
+  }
+}
 
 function AppSplash({ onDone }: { onDone: () => void }) {
   useEffect(() => {
@@ -49,7 +87,7 @@ function AppSplash({ onDone }: { onDone: () => void }) {
   );
 }
 
-function Header({ cartCount, onCart, onMenu, detailPage = false }: { cartCount: number; onCart: () => void; onMenu: () => void; detailPage?: boolean }) {
+function Header({ cartCount, onCart, onMenu, onSearch, detailPage = false }: { cartCount: number; onCart: () => void; onMenu: () => void; onSearch: () => void; detailPage?: boolean }) {
   const homeHref = import.meta.env.BASE_URL;
   const anchor = (id: string) => detailPage ? `${homeHref}#${id}` : `#${id}`;
   return (
@@ -66,7 +104,7 @@ function Header({ cartCount, onCart, onMenu, detailPage = false }: { cartCount: 
            <a href={anchor('journal')} className="mono text-[10px] tracking-[.2em] text-[#594738] transition-colors hover:text-[#af4d28]" data-testid="link-journal">THE JOURNAL</a>
         </nav>
         <div className="flex items-center gap-3">
-          <a href={anchor('collections')} aria-label="Search collections" className="hidden rounded-sm p-2 transition-colors hover:bg-[#e4d9c7] sm:block" data-testid="link-search"><Search size={19} strokeWidth={1.4} /></a>
+          <button type="button" onClick={onSearch} aria-label="Search collections" className="hidden rounded-sm p-2 transition-colors hover:bg-[#e4d9c7] sm:block" data-testid="button-search"><Search size={19} strokeWidth={1.4} /></button>
           <button type="button" onClick={onCart} className="relative flex items-center gap-2 rounded-sm px-2 py-2 text-[#3a271b] transition-colors hover:bg-[#e4d9c7]" data-testid="button-open-cart">
             <ShoppingBag size={19} strokeWidth={1.4} /><span className="mono text-[10px] tracking-[.15em]">BAG</span>
             {cartCount > 0 && <span className="absolute -right-1 -top-1 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-[#af4d28] px-1 text-[9px] text-[#f9f0e3]" data-testid="text-cart-count">{cartCount}</span>}
@@ -157,7 +195,7 @@ function ProductSection({ onAdd, onOpenProduct }: { onAdd: (product: Product) =>
     <section id="collections" className="mx-auto max-w-[1440px] px-6 py-24 sm:px-10 lg:px-20">
       <div className="mb-12 flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
         <div><p className="mono mb-4 text-[10px] uppercase tracking-[.3em] text-[#af4d28]">01 / The collection</p><h2 className="serif text-5xl leading-none sm:text-6xl">A present with<br /><span className="italic text-[#af4d28]">a point of view.</span></h2><p className="mt-7 max-w-sm text-[12px] leading-6 text-[#806d5b]">For birthdays, thresholds, and the ordinary Tuesday that deserves a little ceremony.</p></div>
-        <div className="flex w-full flex-col gap-4 lg:w-auto lg:items-end"><label className="relative block w-full lg:w-64"><span className="sr-only">Search pieces</span><Search className="absolute left-0 top-2 text-[#9a846e]" size={16} strokeWidth={1.4} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search the edit" className="w-full border-b border-[#c9b99e] bg-transparent py-2 pl-7 text-[12px] placeholder:text-[#9a846e] focus:border-[#af4d28] focus:outline-none" data-testid="input-search-products" /></label><CollectionRail active={active} onSelect={setActive} /></div>
+        <div className="flex w-full flex-col gap-4 lg:w-auto lg:items-end"><label className="relative block w-full lg:w-64"><span className="sr-only">Search pieces</span><Search className="absolute left-0 top-2 text-[#9a846e]" size={16} strokeWidth={1.4} /><input id="input-search-products" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search the edit" className="w-full border-b border-[#c9b99e] bg-transparent py-2 pl-7 text-[12px] placeholder:text-[#9a846e] focus:border-[#af4d28] focus:outline-none" data-testid="input-search-products" /></label><CollectionRail active={active} onSelect={setActive} /></div>
       </div>
       <div className="mb-12 grid border-y border-[#c9b99e] py-4 text-[10px] uppercase tracking-[.18em] text-[#806d5b] sm:grid-cols-4">
         <span className="border-b border-[#c9b99e] py-2 sm:border-b-0 sm:border-r sm:pl-3">01 / composed by hand</span>
@@ -297,14 +335,39 @@ function Story() {
 }
 
 function Journal() {
+  const [showNotes, setShowNotes] = useState(false);
+  const [selectedNote, setSelectedNote] = useState<number | null>(null);
+  const notes = [
+    {
+      category: 'A field note',
+      title: 'Why the best gifts feel a little bit like secrets.',
+      summary: 'On the quiet pleasure of choosing something that could only belong to one person.',
+      body: 'The best gifts begin with noticing. A favorite color, a passing remark, the small detail someone thought no one heard. A thoughtful arrangement turns those observations into something they can hold.',
+      action: 'Read the note',
+    },
+    {
+      category: 'At the table',
+      title: 'A palette for late summer.',
+      summary: 'Warm terracotta, soft cream, and the last color of the season.',
+      body: 'Late summer asks for a softer palette: warm terracotta beside pale petals, with a little green still holding on. We start with what is in season and let the stems decide the rest.',
+      action: 'Read the edit',
+    },
+    {
+      category: 'The ritual',
+      title: 'The art of the arrival.',
+      summary: 'A few details that make giving flowers feel personal.',
+      body: 'A bouquet is only part of the moment. A note in your own words, careful wrapping, and the right time to arrive give the gesture room to feel like yours.',
+      action: 'Read the story',
+    },
+  ];
+
   return (
     <section id="journal" className="mx-auto max-w-[1440px] px-6 py-24 sm:px-10 lg:px-20">
-      <div className="mb-12 flex items-end justify-between"><div><p className="mono mb-4 text-[10px] uppercase tracking-[.3em] text-[#af4d28]">03 / From the journal</p><h2 className="serif text-5xl sm:text-6xl">Notes from the<br /><span className="italic text-[#af4d28]">flower room.</span></h2></div><button type="button" className="group hidden items-center gap-3 border-b border-[#af4d28] pb-2 text-[10px] uppercase tracking-[.18em] sm:flex" data-testid="button-read-journal">Read all notes <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" /></button></div>
+      <div className="mb-12 flex items-end justify-between"><div><p className="mono mb-4 text-[10px] uppercase tracking-[.3em] text-[#af4d28]">03 / From the journal</p><h2 className="serif text-5xl sm:text-6xl">Notes from the<br /><span className="italic text-[#af4d28]">flower room.</span></h2></div><button type="button" onClick={() => setShowNotes(true)} className="group hidden items-center gap-3 border-b border-[#af4d28] pb-2 text-[10px] uppercase tracking-[.18em] sm:flex" data-testid="button-read-journal">Read all notes <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" /></button></div>
       <div className="grid gap-5 md:grid-cols-[1.45fr_1fr_1fr]">
-        <article className="group bg-[#3a271b] p-8 text-[#f6ecdd] md:row-span-2"><div className="mb-28 flex items-center justify-between"><span className="mono text-[9px] uppercase tracking-[.18em] text-[#dfad57]">A field note</span><Sparkles size={18} strokeWidth={1.2} className="text-[#dfad57]" /></div><h3 className="serif max-w-md text-4xl leading-[.95] sm:text-5xl">Why the best gifts feel a little bit like secrets.</h3><p className="mt-8 max-w-sm text-[13px] leading-6 text-[#cbb8a2]">On the quiet pleasure of choosing something that could only belong to one person.</p><button type="button" className="mt-10 flex items-center gap-3 text-[10px] uppercase tracking-[.17em] text-[#dfad57]" data-testid="button-read-secrets">Read the note <ArrowRight size={15} /></button></article>
-        <article className="group min-h-[245px] overflow-hidden bg-[#b95f3b] p-7 text-[#2f1e16]"><p className="mono text-[9px] uppercase tracking-[.18em]">At the table</p><h3 className="serif mt-20 text-3xl leading-none">A palette for<br />late summer.</h3><button type="button" className="mt-7 text-[10px] uppercase tracking-[.17em] underline underline-offset-4" data-testid="button-read-palette">Read the edit</button></article>
-        <article className="group min-h-[245px] overflow-hidden bg-[#e1d2bc] p-7 text-[#3a271b]"><p className="mono text-[9px] uppercase tracking-[.18em]">The ritual</p><h3 className="serif mt-20 text-3xl leading-none">The art of<br />the arrival.</h3><button type="button" className="mt-7 text-[10px] uppercase tracking-[.17em] underline underline-offset-4" data-testid="button-read-arrival">Read the story</button></article>
+        {notes.map((note, index) => <article key={note.category} className={`group min-h-[245px] overflow-hidden p-7 ${index === 0 ? 'bg-[#3a271b] p-8 text-[#f6ecdd] md:row-span-2' : index === 1 ? 'bg-[#b95f3b] text-[#2f1e16]' : 'bg-[#e1d2bc] text-[#3a271b]'}`}><div className={`flex items-center justify-between ${index === 0 ? 'mb-28' : ''}`}><span className={`mono text-[9px] uppercase tracking-[.18em] ${index === 0 ? 'text-[#dfad57]' : ''}`}>{note.category}</span>{index === 0 && <Sparkles size={18} strokeWidth={1.2} className="text-[#dfad57]" />}</div><h3 className={`serif leading-[.95] ${index === 0 ? 'mt-5 max-w-md text-4xl sm:text-5xl' : 'mt-20 text-3xl'}`}>{note.title}</h3><p className={`mt-8 max-w-sm text-[13px] leading-6 ${index === 0 ? 'text-[#cbb8a2]' : ''}`}>{note.summary}</p><button type="button" onClick={() => setSelectedNote(index)} className={`mt-7 text-[10px] uppercase tracking-[.17em] underline underline-offset-4 ${index === 0 ? 'text-[#dfad57]' : ''}`} data-testid={['button-read-secrets', 'button-read-palette', 'button-read-arrival'][index]}>{note.action}</button></article>)}
       </div>
+      {(showNotes || selectedNote !== null) && <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#241811]/70 p-4" onClick={() => { setShowNotes(false); setSelectedNote(null); }}><section role="dialog" aria-modal="true" aria-labelledby="journal-dialog-title" className="relative my-auto max-h-[90vh] w-full max-w-2xl overflow-y-auto bg-[#f5ecde] p-7 sm:p-10" onClick={(event) => event.stopPropagation()}><button type="button" onClick={() => { setShowNotes(false); setSelectedNote(null); }} className="absolute right-5 top-5 p-2" aria-label="Close journal" data-testid="button-close-journal"><X size={20} /></button>{selectedNote === null ? <><p className="mono text-[9px] uppercase tracking-[.2em] text-[#af4d28]">From the flower room</p><h2 id="journal-dialog-title" className="serif mb-8 mt-2 text-4xl">All notes</h2><div className="space-y-4">{notes.map((note, index) => <button key={note.category} type="button" onClick={() => setSelectedNote(index)} className="block w-full border-t border-[#c9b99e] py-4 text-left" data-testid={`button-open-note-${index}`}><span className="mono text-[9px] uppercase tracking-[.16em] text-[#af4d28]">{note.category}</span><span className="serif mt-2 block text-2xl">{note.title}</span><span className="mt-2 block text-[12px] text-[#806955]">{note.summary}</span></button>)}</div></> : <><button type="button" onClick={() => { setSelectedNote(null); setShowNotes(true); }} className="mono text-[9px] uppercase tracking-[.16em] text-[#af4d28]" data-testid="button-back-to-notes">← All notes</button><p className="mono mt-8 text-[9px] uppercase tracking-[.2em] text-[#af4d28]">{notes[selectedNote].category}</p><h2 id="journal-dialog-title" className="serif mt-3 text-4xl sm:text-5xl">{notes[selectedNote].title}</h2><p className="mt-7 text-[14px] leading-7 text-[#685646]">{notes[selectedNote].body}</p></>}</section></div>}
     </section>
   );
 }
@@ -312,7 +375,7 @@ function Journal() {
 function Newsletter() {
   const [email, setEmail] = useState('');
   const [joined, setJoined] = useState(false);
-  return <section className="border-y border-[#b59c7d] bg-[#e5d7c2]"><div className="mx-auto flex max-w-[1440px] flex-col justify-between gap-8 px-6 py-14 sm:px-10 lg:flex-row lg:items-center lg:px-20"><div><p className="mono text-[9px] uppercase tracking-[.25em] text-[#af4d28]">A letter from the atelier</p><h2 className="serif mt-3 text-4xl">Good things, occasionally.</h2></div>{joined ? <p className="flex items-center gap-3 text-[13px] text-[#af4d28]" data-testid="status-newsletter-success"><Check size={17} /> You are on the list. Welcome in.</p> : <form className="flex w-full max-w-md border-b border-[#78604a] pb-2" onSubmit={(event) => { event.preventDefault(); if (email.includes('@')) setJoined(true); }}><label className="sr-only" htmlFor="newsletter-email">Email address</label><input id="newsletter-email" type="email" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Your email address" className="min-w-0 flex-1 bg-transparent text-[13px] placeholder:text-[#806955] focus:outline-none" data-testid="input-newsletter-email" /><button type="submit" className="mono text-[9px] uppercase tracking-[.17em] text-[#af4d28]" data-testid="button-subscribe">Subscribe</button></form>}</div></section>;
+  return <section className="border-y border-[#b59c7d] bg-[#e5d7c2]"><div className="mx-auto flex max-w-[1440px] flex-col justify-between gap-8 px-6 py-14 sm:px-10 lg:flex-row lg:items-center lg:px-20"><div><p className="mono text-[9px] uppercase tracking-[.25em] text-[#af4d28]">A letter from the atelier</p><h2 className="serif mt-3 text-4xl">Good things, occasionally.</h2></div>{joined ? <p className="flex items-center gap-3 text-[13px] text-[#af4d28]" role="status" data-testid="status-newsletter-success"><Check size={17} /> This preview does not save email addresses yet.</p> : <form className="flex w-full max-w-md border-b border-[#78604a] pb-2" onSubmit={(event) => { event.preventDefault(); if (email.includes('@')) setJoined(true); }}><label className="sr-only" htmlFor="newsletter-email">Email address</label><input id="newsletter-email" type="email" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Your email address" className="min-w-0 flex-1 bg-transparent text-[13px] placeholder:text-[#806955] focus:outline-none" data-testid="input-newsletter-email" /><button type="submit" className="mono text-[9px] uppercase tracking-[.17em] text-[#af4d28]" data-testid="button-subscribe">Subscribe</button></form>}</div></section>;
 }
 
 function CartDrawer({ cart, open, onClose, onUpdate, onRemove, onCheckout }: { cart: CartLine[]; open: boolean; onClose: () => void; onUpdate: (id: string, delta: number) => void; onRemove: (id: string) => void; onCheckout: () => void }) {
@@ -323,7 +386,7 @@ function CartDrawer({ cart, open, onClose, onUpdate, onRemove, onCheckout }: { c
 function Checkout({ cart, onClose, onComplete }: { cart: CartLine[]; onClose: () => void; onComplete: () => void }) {
   const [submitted, setSubmitted] = useState(false);
   const total = cart.reduce((sum, line) => sum + line.price * line.quantity, 0);
-  if (submitted) return <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#241811]/70 p-5"><div className="relative w-full max-w-lg bg-[#f5ecde] px-7 py-12 text-center sm:px-14"><div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-[#af4d28] text-[#af4d28]"><Check size={28} strokeWidth={1.3} /></div><p className="mono mt-7 text-[9px] uppercase tracking-[.25em] text-[#af4d28]">Order received</p><h2 className="serif mt-3 text-5xl leading-none">A beautiful<br /><span className="italic text-[#af4d28]">arrival awaits.</span></h2><p className="mx-auto mt-6 max-w-sm text-[13px] leading-6 text-[#806955]">Your Foli FLORA edit is being composed. We have sent the details and a little anticipation to your inbox.</p><p className="mono mt-7 text-[10px] uppercase tracking-[.15em] text-[#3a271b]">Order FF–{Math.floor(10000 + Math.random() * 89999)}</p><button type="button" onClick={onComplete} className="mt-9 border-b border-[#af4d28] pb-2 text-[10px] uppercase tracking-[.18em] text-[#af4d28]" data-testid="button-finish-order">Return to the atelier</button></div></div>;
+  if (submitted) return <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#241811]/70 p-5"><div className="relative w-full max-w-lg bg-[#f5ecde] px-7 py-12 text-center sm:px-14"><div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-[#af4d28] text-[#af4d28]"><Check size={28} strokeWidth={1.3} /></div><p className="mono mt-7 text-[9px] uppercase tracking-[.25em] text-[#af4d28]">Demo preview complete</p><h2 className="serif mt-3 text-5xl leading-none">A beautiful<br /><span className="italic text-[#af4d28]">arrival awaits.</span></h2><p className="mx-auto mt-6 max-w-sm text-[13px] leading-6 text-[#806955]">This was only a preview. No order was sent or saved, and your bag is still here.</p><button type="button" onClick={onComplete} className="mt-9 border-b border-[#af4d28] pb-2 text-[10px] uppercase tracking-[.18em] text-[#af4d28]" data-testid="button-finish-order">Return to the bag</button></div></div>;
   return <div className="fixed inset-0 z-50 overflow-y-auto bg-[#241811]/70 p-4 sm:p-8"><div className="mx-auto max-w-4xl bg-[#f5ecde]"><div className="flex items-center justify-between border-b border-[#c9b99e] px-6 py-5 sm:px-10"><div><p className="mono text-[9px] uppercase tracking-[.2em] text-[#af4d28]">The final detail</p><h2 className="serif mt-1 text-3xl">Checkout</h2></div><button type="button" onClick={onClose} className="rounded-sm p-2" aria-label="Close checkout" data-testid="button-close-checkout"><X size={21} strokeWidth={1.3} /></button></div><div className="flex border-b border-[#c9b99e] bg-[#eee2d1] px-6 py-3 sm:px-10"><span className="mono text-[9px] uppercase tracking-[.17em] text-[#af4d28]">01 / details</span><span className="mx-3 text-[#b9a38a]">—</span><span className="mono text-[9px] uppercase tracking-[.17em] text-[#806955]">02 / composition</span><span className="mx-3 text-[#b9a38a]">—</span><span className="mono text-[9px] uppercase tracking-[.17em] text-[#806955]">03 / arrival</span></div><form onSubmit={(event) => { event.preventDefault(); setSubmitted(true); }} className="grid gap-12 px-6 py-8 sm:px-10 lg:grid-cols-[1.1fr_.9fr]"><div><p className="mono mb-6 text-[10px] uppercase tracking-[.2em]">01 / Your details</p><div className="grid gap-5 sm:grid-cols-2"><label className="sm:col-span-2"><span className="mb-2 block text-[11px] text-[#685646]">Full name</span><input required name="name" className="w-full border-b border-[#c9b99e] bg-transparent py-2 text-[13px] focus:border-[#af4d28] focus:outline-none" data-testid="input-checkout-name" /></label><label><span className="mb-2 block text-[11px] text-[#685646]">Email</span><input required type="email" name="email" className="w-full border-b border-[#c9b99e] bg-transparent py-2 text-[13px] focus:border-[#af4d28] focus:outline-none" data-testid="input-checkout-email" /></label><label><span className="mb-2 block text-[11px] text-[#685646]">Phone</span><input required type="tel" name="phone" className="w-full border-b border-[#c9b99e] bg-transparent py-2 text-[13px] focus:border-[#af4d28] focus:outline-none" data-testid="input-checkout-phone" /></label></div><p className="mono mb-6 mt-12 text-[10px] uppercase tracking-[.2em]">02 / Delivery note</p><label><span className="mb-2 block text-[11px] text-[#685646]">Where should we send it?</span><textarea required name="address" rows={3} placeholder="Address, city, postal code" className="w-full resize-none border-b border-[#c9b99e] bg-transparent py-2 text-[13px] placeholder:text-[#9a846e] focus:border-[#af4d28] focus:outline-none" data-testid="input-checkout-address" /></label><label className="mt-5 block"><span className="mb-2 block text-[11px] text-[#685646]">A message for the card <span className="text-[#9a846e]">(optional)</span></span><textarea name="message" rows={2} placeholder="Something only they would understand" className="w-full resize-none border-b border-[#c9b99e] bg-transparent py-2 text-[13px] placeholder:text-[#9a846e] focus:border-[#af4d28] focus:outline-none" data-testid="input-checkout-message" /></label></div><div className="self-start border border-[#c9b99e] bg-[#eee2d1] p-5 sm:p-7"><p className="mono text-[10px] uppercase tracking-[.2em]">Your composition</p><div className="mt-6 space-y-4">{cart.map((line) => <div className="flex justify-between gap-3 text-[12px]" key={line.id}><span>{line.name} <span className="text-[#9a846e]">× {line.quantity}</span></span><span className="mono text-[10px]">{money(line.price * line.quantity)}</span></div>)}</div><div className="mt-7 border-t border-[#c9b99e] pt-5"><div className="flex justify-between items-end"><span className="mono text-[10px] uppercase tracking-[.15em]">Total</span><span className="serif text-3xl" data-testid="text-checkout-total">{money(total)}</span></div><p className="mt-2 text-[10px] leading-4 text-[#806955]">This is a presentation checkout. No payment is taken.</p></div><button type="submit" className="mt-7 w-full bg-[#af4d28] py-4 text-[10px] uppercase tracking-[.2em] text-[#fff2e3] hover:bg-[#873b23]" data-testid="button-place-order">Place the order</button></div></form></div></div>;
 }
 
@@ -339,29 +402,18 @@ function Home() {
   const [location, navigate] = useLocation();
   const [cart, setCart] = useState<CartLine[]>(() => {
     try {
-      const saved = localStorage.getItem('foli-flora-cart');
-      const parsed = saved ? JSON.parse(saved) : [];
-      if (!Array.isArray(parsed)) return [];
-      return parsed
-        .filter((line: CartLine) => line.id.startsWith('flower-bag-') || line.id.startsWith('rose-flowes-') || line.id === 'rose-flowes')
-        .map((line: CartLine) => {
-          if (line.id === 'rose-flowes') return { ...line, name: 'ROSE FLOWES', price: roseFlowesPrice(roseFlowesDefault), image: roseFlowesImages[0], size: `${roseFlowesDefault} stems · custom` };
-          if (line.id.startsWith('rose-flowes-')) {
-            const stems = Number(line.id.replace('rose-flowes-', ''));
-            return Number.isInteger(stems) && stems >= roseFlowesMin && stems <= roseFlowesMax
-              ? { ...line, name: 'ROSE FLOWES', price: roseFlowesPrice(stems), image: roseFlowesImages[0], size: `${stems} stems · custom` }
-              : line;
-          }
-          const stems = Number(line.id.replace('flower-bag-', ''));
-          return Number.isInteger(stems) && stems >= flowerBagMin && stems <= flowerBagMax
-            ? { ...line, price: flowerBagPrice(stems), size: `${stems} stems · custom` }
-            : line;
-        });
+      return restoreCart(localStorage.getItem('foli-flora-cart'));
     } catch {
       return [];
     }
   });
-  useEffect(() => { localStorage.setItem('foli-flora-cart', JSON.stringify(cart)); }, [cart]);
+  useEffect(() => {
+    try {
+      localStorage.setItem('foli-flora-cart', JSON.stringify(cart));
+    } catch {
+      // Keep the in-memory cart usable when browser storage is unavailable.
+    }
+  }, [cart]);
   const addToCart = (product: Product) => { setCart((current) => { const existing = current.find((line) => line.id === product.id); return existing ? current.map((line) => line.id === product.id ? { ...line, quantity: line.quantity + 1 } : line) : [...current, { ...product, quantity: 1 }]; }); setCartOpen(true); };
   const addFlowerBagToCart = (stems: number) => {
     const product = products.find((item) => item.id === 'flower-bag');
@@ -385,7 +437,7 @@ function Home() {
   };
   const updateCart = (id: string, delta: number) => setCart((current) => current.flatMap((line) => line.id === id ? (line.quantity + delta > 0 ? [{ ...line, quantity: line.quantity + delta }] : []) : [line]));
   const removeCart = (id: string) => setCart((current) => current.filter((line) => line.id !== id));
-  const finishOrder = () => { setCart([]); setCheckout(false); setCartOpen(false); };
+  const closeCheckout = () => { setCheckout(false); setCartOpen(false); };
   const cartCount = cart.reduce((sum, line) => sum + line.quantity, 0);
   const isFlowerBagPage = location === '/flower-bag';
   const isRoseFlowesPage = location === '/rose-flowes';
@@ -393,7 +445,15 @@ function Home() {
   const homeHref = import.meta.env.BASE_URL;
   const pageAnchor = (id: string) => isDetailPage ? `${homeHref}#${id}` : `#${id}`;
   const openProduct = (product: Product) => { if (product.id === 'flower-bag') navigate('/flower-bag'); else if (product.id === 'rose-flowes') navigate('/rose-flowes'); else addToCart(product); };
-  return <div className="grain min-h-[100dvh] bg-[#f0e8d9] text-[#3a271b]">{splash && <AppSplash onDone={() => setSplash(false)} />}<Header cartCount={cartCount} onCart={() => setCartOpen(true)} onMenu={() => setMenu(true)} detailPage={isDetailPage} />{menu && <div className="fixed inset-0 z-[35] bg-[#2b1c15] p-8 text-[#f3e7d4] lg:hidden"><button type="button" onClick={() => setMenu(false)} className="absolute right-7 top-7 p-2" aria-label="Close menu" data-testid="button-close-menu"><X /></button><div className="mt-20 flex flex-col gap-7"><a href={pageAnchor('collections')} onClick={() => setMenu(false)} className="serif text-5xl" data-testid="link-mobile-collections">Collections</a><a href={pageAnchor('story')} onClick={() => setMenu(false)} className="serif text-5xl" data-testid="link-mobile-story">Our story</a><a href={pageAnchor('journal')} onClick={() => setMenu(false)} className="serif text-5xl" data-testid="link-mobile-journal">The journal</a></div></div>}<main>{isFlowerBagPage ? <FlowerBagDetail onBack={() => navigate('/')} onAdd={addFlowerBagToCart} /> : isRoseFlowesPage ? <RoseFlowesDetail onBack={() => navigate('/')} onAdd={addRoseFlowesToCart} /> : <><Hero onBrowse={() => document.getElementById('collections')?.scrollIntoView({ behavior: 'smooth' })} /><ProductSection onAdd={addToCart} onOpenProduct={openProduct} /><Story /><Journal /><Newsletter /></>}</main><Footer /><CartDrawer cart={cart} open={cartOpen} onClose={() => setCartOpen(false)} onUpdate={updateCart} onRemove={removeCart} onCheckout={() => { setCartOpen(false); setCheckout(true); }} />{checkout && <Checkout cart={cart} onClose={() => setCheckout(false)} onComplete={finishOrder} />}</div>;
+  const focusSearch = () => {
+    if (isDetailPage) navigate('/');
+    window.setTimeout(() => {
+      const input = document.getElementById('input-search-products');
+      input?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      input?.focus({ preventScroll: true });
+    }, 0);
+  };
+  return <div className="grain min-h-[100dvh] bg-[#f0e8d9] text-[#3a271b]">{splash && <AppSplash onDone={() => setSplash(false)} />}<Header cartCount={cartCount} onCart={() => setCartOpen(true)} onMenu={() => setMenu(true)} onSearch={focusSearch} detailPage={isDetailPage} />{menu && <div className="fixed inset-0 z-[35] bg-[#2b1c15] p-8 text-[#f3e7d4] lg:hidden"><button type="button" onClick={() => setMenu(false)} className="absolute right-7 top-7 p-2" aria-label="Close menu" data-testid="button-close-menu"><X /></button><div className="mt-20 flex flex-col gap-7"><a href={pageAnchor('collections')} onClick={() => setMenu(false)} className="serif text-5xl" data-testid="link-mobile-collections">Collections</a><a href={pageAnchor('story')} onClick={() => setMenu(false)} className="serif text-5xl" data-testid="link-mobile-story">Our story</a><a href={pageAnchor('journal')} onClick={() => setMenu(false)} className="serif text-5xl" data-testid="link-mobile-journal">The journal</a></div></div>}<main>{isFlowerBagPage ? <FlowerBagDetail onBack={() => navigate('/')} onAdd={addFlowerBagToCart} /> : isRoseFlowesPage ? <RoseFlowesDetail onBack={() => navigate('/')} onAdd={addRoseFlowesToCart} /> : <><Hero onBrowse={() => document.getElementById('collections')?.scrollIntoView({ behavior: 'smooth' })} /><ProductSection onAdd={addToCart} onOpenProduct={openProduct} /><Story /><Journal /><Newsletter /></>}</main><Footer /><CartDrawer cart={cart} open={cartOpen} onClose={() => setCartOpen(false)} onUpdate={updateCart} onRemove={removeCart} onCheckout={() => { setCartOpen(false); setCheckout(true); }} />{checkout && <Checkout cart={cart} onClose={closeCheckout} onComplete={closeCheckout} />}</div>;
 }
 
 function Router() {
