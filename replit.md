@@ -4,6 +4,9 @@ A luxury static storefront for Foli FLORA flower arrangements, keepsake gifts, p
 
 ## Run & Operate
 
+- Install dependencies with `pnpm install --frozen-lockfile`.
+- In Replit, start the managed workflow `artifacts/foli-flora-store: web` to open the storefront at `/`. It supplies the required `PORT` and `BASE_PATH` values.
+- The storefront runs without secrets, a database, or the optional API server. Its cart is stored in the browser; checkout is a presentation only and does not save orders or take payments.
 - `pnpm --filter @workspace/foli-flora-store run dev` — run the storefront locally (the managed workflow provides `PORT` and `BASE_PATH`)
 - `pnpm --filter @workspace/api-server run dev` — run the optional API server (the managed workflow provides its port)
 - `pnpm run typecheck` — full typecheck across all packages
@@ -14,7 +17,7 @@ A luxury static storefront for Foli FLORA flower arrangements, keepsake gifts, p
 
 ## Stack
 
-- pnpm workspaces, Node.js 24, TypeScript 5.9
+- pnpm workspaces, Node.js 20, TypeScript 5.9
 - API: Express 5
 - DB: PostgreSQL + Drizzle ORM
 - Validation: Zod (`zod/v4`), `drizzle-zod`
