@@ -238,10 +238,10 @@ function ProductPage() {
 }
 
 function SignInPage() {
-  return <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-[#f0e8d9] px-4 py-10"><a href={`${basePath || ''}/`} className="mb-7 serif text-3xl">Foli <i className="text-[#a94e36]">FLORA</i></a><SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} /></div>;
+  return <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-[#f0e8d9] px-4 py-10"><a href={`${basePath || ''}/`} className="mb-7 serif text-3xl">Foli <i className="text-[#a94e36]">FLORA</i></a><SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} forceRedirectUrl={`${basePath}/admin`} /></div>;
 }
 function SignUpPage() {
-  return <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-[#f0e8d9] px-4 py-10"><a href={`${basePath || ''}/`} className="mb-7 serif text-3xl">Foli <i className="text-[#a94e36]">FLORA</i></a><SignUp routing="path" path={`${basePath}/sign-up`} signInUrl={`${basePath}/sign-in`} /></div>;
+  return <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-[#f0e8d9] px-4 py-10"><a href={`${basePath || ''}/`} className="mb-7 serif text-3xl">Foli <i className="text-[#a94e36]">FLORA</i></a><SignUp routing="path" path={`${basePath}/sign-up`} signInUrl={`${basePath}/sign-in`} forceRedirectUrl={`${basePath}/admin`} /></div>;
 }
 function ProtectedAdmin() {
   const auth = useAuth();
@@ -250,8 +250,6 @@ function ProtectedAdmin() {
   return <AdminApp />;
 }
 function HomeRedirect() {
-  const auth = useAuth();
-  if (auth.isLoaded && auth.isSignedIn) return <Redirect to="/admin" />;
   return <PublicHome />;
 }
 function ClerkCacheInvalidator() {
