@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { ClerkProvider, SignIn, SignUp, useAuth, useClerk } from '@clerk/react';
 import { publishableKeyFromHost } from '@clerk/react/internal';
@@ -139,21 +139,6 @@ function StoreFooter({ className = '' }: { className?: string }) {
   const homeHref = `${basePath || ''}/`;
   const collectionHref = `${homeHref}#collections`;
   const atelierHref = `${homeHref}#atelier`;
-  const settingsQuery = useGetStoreSettings();
-  const [newsletterEmail, setNewsletterEmail] = useState('');
-  const [newsletterMessage, setNewsletterMessage] = useState('');
-  const submitNewsletter = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const contactEmail = settingsQuery.data?.contactEmail;
-    if (!contactEmail) {
-      setNewsletterMessage('The atelier contact address is not available right now.');
-      return;
-    }
-    const subject = encodeURIComponent('Foli FLORA atelier updates');
-    const body = encodeURIComponent(`Please add ${newsletterEmail} to the Foli FLORA updates list.`);
-    window.location.href = `mailto:${contactEmail}?subject=${subject}&body=${body}`;
-    setNewsletterMessage('Your email app will open with a request for atelier updates.');
-  };
 
   return <footer id="site-footer" className={`flora-footer ${className}`}>
     <section className="footer-note relative isolate overflow-hidden border-b border-[#c79b58]/35">
@@ -164,26 +149,12 @@ function StoreFooter({ className = '' }: { className?: string }) {
           <p className="mono text-[9px] uppercase tracking-[.24em] text-[#d5b478]">A little note from the atelier</p>
           <h2 className="serif mt-3 text-4xl leading-none sm:text-5xl">Stay in the loop</h2>
           <p className="mt-3 max-w-md text-[11px] leading-6 text-[#d4c5b3]">Discover seasonal arrangements, new collections, and thoughtful details from Foli FLORA.</p>
-          <form className="footer-signup-form mt-5 flex max-w-[470px] items-stretch gap-2" onSubmit={submitNewsletter}>
-            <label htmlFor="footer-newsletter-email" className="sr-only">Your email address</label>
-            <input
-              id="footer-newsletter-email"
-              type="email"
-              autoComplete="email"
-              required
-              maxLength={254}
-              value={newsletterEmail}
-              onChange={(event) => setNewsletterEmail(event.target.value)}
-              placeholder="Your email address"
-              className="footer-signup-input min-w-0 flex-1 px-4 py-3 text-[10px]"
-            />
-            <button type="submit" disabled={!settingsQuery.data?.contactEmail} className="footer-signup-button inline-flex items-center justify-center gap-2 px-5 py-3 text-[9px] uppercase tracking-[.15em] disabled:cursor-not-allowed disabled:opacity-50">
+          <div aria-hidden="true" className="footer-signup-form mt-5 flex max-w-[470px] items-stretch gap-2">
+            <span className="footer-signup-placeholder min-w-0 flex-1 px-4 py-3 text-[10px]">Your email address</span>
+            <span className="footer-signup-button inline-flex items-center justify-center gap-2 px-5 py-3 text-[9px] uppercase tracking-[.15em]">
               Subscribe <ArrowRight size={13} />
-            </button>
-          </form>
-          <p className="mt-2 max-w-md text-[9px] leading-4 text-[#a98f72]" aria-live="polite">
-            {newsletterMessage || 'We’ll open your email app so you can send a request to the atelier.'}
-          </p>
+            </span>
+          </div>
         </div>
       </div>
     </section>

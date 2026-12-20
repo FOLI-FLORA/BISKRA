@@ -194,18 +194,7 @@
   border: 1px solid rgba(199, 155, 88, .5);
   background: rgba(20, 13, 9, .5);
 }
-.footer-signup-input {
-  border: 1px solid transparent;
-  background: transparent;
-  color: #f4ead9;
-  outline: none;
-}
-.footer-signup-input::placeholder { color: #ad9882; }
-.footer-signup-input:focus-visible {
-  border-color: #c79b58;
-  outline: 2px solid #c79b58;
-  outline-offset: 2px;
-}
+.footer-signup-placeholder { color: #ad9882; }
 .footer-signup-button {
   margin: 3px;
   border: 1px solid #c79b58;
