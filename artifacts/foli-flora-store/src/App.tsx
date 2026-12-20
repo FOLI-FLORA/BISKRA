@@ -17,6 +17,7 @@ import NotFound from '@/pages/not-found';
 import { AdminApp } from '@/pages/admin';
 
 type CartLine = { product: StoreProduct; quantity: number };
+let hasShownStoreSplash = false;
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
 const money = (amount: number) => `${Math.round(amount).toLocaleString('fr-DZ')} DA`;
 const imageUrl = (url?: string) => {
@@ -166,10 +167,25 @@ function Checkout({ lines, onClose, onSuccess }: { lines: CartLine[]; onClose: (
 function PublicHome() {
   const productsQuery = useListStoreProducts();
   const settingsQuery = useGetStoreSettings();
+  const [splashState, setSplashState] = useState<'visible' | 'exiting' | 'hidden'>(() => hasShownStoreSplash ? 'hidden' : 'visible');
   const [cart, setCart] = useState<CartLine[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [checkout, setCheckout] = useState(false);
   const [activeCategory, setActiveCategory] = useState('All pieces');
+  const isLoading = productsQuery.isLoading || settingsQuery.isLoading;
+  useEffect(() => {
+    if (splashState !== 'visible' || isLoading) return;
+    const timer = window.setTimeout(() => setSplashState('exiting'), 700);
+    return () => window.clearTimeout(timer);
+  }, [isLoading, splashState]);
+  useEffect(() => {
+    if (splashState !== 'exiting') return;
+    const timer = window.setTimeout(() => {
+      hasShownStoreSplash = true;
+      setSplashState('hidden');
+    }, 950);
+    return () => window.clearTimeout(timer);
+  }, [splashState]);
   const products = productsQuery.data ?? [];
   const categories = useMemo(() => ['All pieces', ...new Set(products.map((product) => product.categoryName))], [products]);
   const visible = products.filter((product) => activeCategory === 'All pieces' || product.categoryName === activeCategory);
@@ -185,6 +201,14 @@ function PublicHome() {
   };
   const adjustLine = (id: number, amount: number) => setCart((previous) => previous.flatMap((line) => line.product.id === id ? (line.quantity + amount > 0 ? [{ ...line, quantity: Math.min(line.product.availableStock, line.quantity + amount) }] : []) : [line]));
   return <div className="grain min-h-[100dvh] bg-[#f0e8d9] text-[#3a271b]">
+    {splashState !== 'hidden' && <div className={`fixed inset-0 z-[100] grid place-items-center bg-[#f0e8d9] text-[#3a271b] ${splashState === 'exiting' ? 'splash-exit' : ''}`} role="status" aria-live="polite">
+      <div className="splash-copy flex flex-col items-center text-center">
+        <span className="flex h-16 w-16 items-center justify-center rounded-full border border-[#c9b99e] text-[#a94e36]"><Flower2 size={29} strokeWidth={1.2} /></span>
+        <p className="serif mt-5 text-4xl">Foli <i className="text-[#a94e36]">FLORA</i></p>
+        <p className="mono mt-4 text-[9px] uppercase tracking-[.22em] text-[#806955]">Arranging the collection</p>
+        <span className="draw-line mt-5 h-px w-32 bg-[#a94e36]" />
+      </div>
+    </div>}
     <Header cartCount={cartCount} onCart={() => setCartOpen(true)} />
     <main>
       <section className="relative overflow-hidden bg-[#2d211a] text-[#f5e9d6]">
