@@ -197,6 +197,12 @@
 }
 .wordmark-link { line-height: 0; }
 .header-bag { color: #39271c; }
+.splash-wordmark {
+  display: block;
+  width: min(78vw, 390px);
+  max-height: 160px;
+  object-fit: contain;
+}
 .store-menu {
   background: #f4ebdb;
   box-shadow: 0 15px 30px rgba(37, 23, 15, .12);

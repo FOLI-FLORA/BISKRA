@@ -229,9 +229,8 @@ function PublicHome() {
   return <div className="grain min-h-[100dvh] bg-[#f0e8d9] text-[#3a271b]">
     {splashState !== 'hidden' && <div className={`fixed inset-0 z-[100] grid place-items-center bg-[#f0e8d9] text-[#3a271b] ${splashState === 'exiting' ? 'splash-exit' : ''}`} role="status" aria-live="polite">
       <div className="splash-copy flex flex-col items-center text-center">
-        <span className="flex h-16 w-16 items-center justify-center rounded-full border border-[#c9b99e] text-[#a94e36]"><Flower2 size={29} strokeWidth={1.2} /></span>
-        <p className="serif mt-5 text-4xl">Foli <i className="text-[#a94e36]">FLORA</i></p>
-        <p className="mono mt-4 text-[9px] uppercase tracking-[.22em] text-[#806955]">Arranging the collection</p>
+        <img src={`${import.meta.env.BASE_URL}assets/foli-flora-wordmark.png`} alt="Foli FLORA" className="splash-wordmark" />
+        <p className="mono mt-1 text-[9px] uppercase tracking-[.22em] text-[#806955]">Arranging the collection</p>
         <span className="draw-line mt-5 h-px w-32 bg-[#a94e36]" />
       </div>
     </div>}
