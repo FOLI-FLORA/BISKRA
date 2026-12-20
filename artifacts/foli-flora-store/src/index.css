@@ -115,17 +115,11 @@
   }
 }
 
-@keyframes title-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes title-out { from { opacity: 1; } to { opacity: 0; visibility: hidden; } }
-@keyframes line-draw { from { transform: scaleX(0); transform-origin: left; } to { transform: scaleX(1); transform-origin: left; } }
 @keyframes float-bloom { 0%,100% { transform: rotate(-8deg) translateY(0); } 50% { transform: rotate(-4deg) translateY(-8px); } }
 @keyframes reveal { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes drawer-in { from { opacity: 0; transform: translateX(26px); } to { opacity: 1; transform: translateX(0); } }
 @keyframes veil-in { from { opacity: 0; } to { opacity: 1; } }
 
-.splash-copy { animation: title-in .8s cubic-bezier(.2,.75,.25,1) both; }
-.splash-exit { animation: title-out .5s ease forwards; animation-delay: .45s; }
-.draw-line { animation: line-draw 1.3s .6s cubic-bezier(.2,.75,.25,1) both; }
 .reveal { animation: reveal .75s cubic-bezier(.2,.75,.25,1) both; }
 .wordmark-crop {
   background-image: var(--wordmark-image);
@@ -134,7 +128,6 @@
   background-size: 100% auto;
   filter: contrast(1.08) saturate(.9);
 }
-.wordmark-crop-splash { height: min(33vw, 150px); background-position: center 56%; }
 .wordmark-crop-header { background-position: center 56%; background-size: 100% auto; }
 .cart-veil { animation: veil-in .25s ease both; }
 .cart-panel { animation: drawer-in .45s cubic-bezier(.2,.75,.25,1) both; }
@@ -224,12 +217,6 @@
 }
 .wordmark-link { line-height: 0; }
 .header-bag { color: #39271c; }
-.splash-wordmark {
-  display: block;
-  width: min(78vw, 390px);
-  max-height: 160px;
-  object-fit: contain;
-}
 .store-menu {
   background: #f4ebdb;
   box-shadow: 0 15px 30px rgba(37, 23, 15, .12);

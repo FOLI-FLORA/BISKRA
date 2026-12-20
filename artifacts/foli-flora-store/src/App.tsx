@@ -204,25 +204,23 @@ function Checkout({ lines, onClose, onSuccess }: { lines: CartLine[]; onClose: (
 function PublicHome() {
   const productsQuery = useListStoreProducts();
   const settingsQuery = useGetStoreSettings();
-  const [splashState, setSplashState] = useState<'visible' | 'exiting' | 'hidden'>(() => hasShownStoreSplash ? 'hidden' : 'visible');
+  const [splashState, setSplashState] = useState<'visible' | 'hidden'>(() => hasShownStoreSplash ? 'hidden' : 'visible');
+  const [enterRequestedAt, setEnterRequestedAt] = useState<number | null>(null);
   const [cart, setCart] = useState<CartLine[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [checkout, setCheckout] = useState(false);
   const [activeCategory, setActiveCategory] = useState('All pieces');
   const isLoading = productsQuery.isLoading || settingsQuery.isLoading;
   useEffect(() => {
-    if (splashState !== 'visible' || isLoading) return;
-    const timer = window.setTimeout(() => setSplashState('exiting'), 700);
-    return () => window.clearTimeout(timer);
-  }, [isLoading, splashState]);
-  useEffect(() => {
-    if (splashState !== 'exiting') return;
+    if (splashState !== 'visible' || enterRequestedAt === null || isLoading) return;
+    const enterAnimationDuration = 6500;
+    const remainingDuration = Math.max(0, enterAnimationDuration - (Date.now() - enterRequestedAt));
     const timer = window.setTimeout(() => {
       hasShownStoreSplash = true;
       setSplashState('hidden');
-    }, 950);
+    }, remainingDuration);
     return () => window.clearTimeout(timer);
-  }, [splashState]);
+  }, [enterRequestedAt, isLoading, splashState]);
   const products = productsQuery.data ?? [];
   const categories = useMemo(() => ['All pieces', ...new Set(products.map((product) => product.categoryName))], [products]);
   const visible = products.filter((product) => activeCategory === 'All pieces' || product.categoryName === activeCategory);
@@ -238,12 +236,17 @@ function PublicHome() {
   };
   const adjustLine = (id: number, amount: number) => setCart((previous) => previous.flatMap((line) => line.product.id === id ? (line.quantity + amount > 0 ? [{ ...line, quantity: Math.min(line.product.availableStock, line.quantity + amount) }] : []) : [line]));
   return <div className="grain min-h-[100dvh] bg-[#f0e8d9] text-[#3a271b]">
-    {splashState !== 'hidden' && <div className={`fixed inset-0 z-[100] grid place-items-center bg-[#f0e8d9] text-[#3a271b] ${splashState === 'exiting' ? 'splash-exit' : ''}`} role="status" aria-live="polite">
-      <div className="splash-copy flex flex-col items-center text-center">
-        <img src={`${import.meta.env.BASE_URL}assets/foli-flora-wordmark.png`} alt="Foli FLORA" className="splash-wordmark" />
-        <p className="mono mt-1 text-[9px] uppercase tracking-[.22em] text-[#806955]">Arranging the collection</p>
-        <span className="draw-line mt-5 h-px w-32 bg-[#a94e36]" />
-      </div>
+    {splashState === 'visible' && <div className="store-loader fixed inset-0 z-[100] overflow-hidden bg-white" role="dialog" aria-modal="true" aria-label="Foli FLORA animated introduction">
+      <iframe
+        title="Foli FLORA animated introduction"
+        src={`${import.meta.env.BASE_URL}assets/foli-flora-drawing-motion.html`}
+        className="h-full w-full border-0"
+        onLoad={(event) => {
+          event.currentTarget.contentDocument?.getElementById('enter')?.addEventListener('click', () => {
+            setEnterRequestedAt(Date.now());
+          }, { once: true });
+        }}
+      />
     </div>}
     <Header cartCount={cartCount} onCart={() => setCartOpen(true)} overHero />
     <main>
