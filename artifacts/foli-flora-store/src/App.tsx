@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/reac
 import { ClerkProvider, SignIn, SignUp, useAuth, useClerk } from '@clerk/react';
 import { publishableKeyFromHost } from '@clerk/react/internal';
 import { shadcn } from '@clerk/themes';
-import { ArrowLeft, ArrowRight, Check, Flower2, LoaderCircle, Minus, Plus, ShoppingBag, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Flower2, LoaderCircle, Menu, Minus, Plus, ShoppingBag, X } from 'lucide-react';
 import { Route, Switch, Router as WouterRouter, Redirect, useLocation, useParams } from 'wouter';
 import {
   getGetStoreSettingsQueryKey, getListStoreProductsQueryKey, useGetStoreProduct,
@@ -89,12 +89,38 @@ const clerkAppearance = {
 
 function Header({ cartCount, onCart }: { cartCount?: number; onCart?: () => void }) {
   const [, navigate] = useLocation();
-  return <header className="sticky top-0 z-30 border-b border-[#c9b99e]/70 bg-[#f0e8d9]/95 backdrop-blur-md">
-    <div className="mx-auto flex h-[68px] max-w-[1440px] items-center justify-between px-5 sm:px-8 lg:px-12">
-      <a href={`${basePath || ''}/`} className="group flex items-center gap-2" aria-label="Foli FLORA home"><span className="flex h-9 w-9 items-center justify-center border border-[#ad987e] text-[#a94e36]"><Flower2 size={19} strokeWidth={1.35} /></span><span><span className="serif block text-[22px] leading-[.9]">Foli <i className="text-[#a94e36]">FLORA</i></span><span className="mono mt-1 block text-[8px] uppercase tracking-[.22em] text-[#806955]">atelier / Algeria</span></span></a>
-      <nav className="hidden items-center gap-8 sm:flex"><a className="mono text-[9px] uppercase tracking-[.17em] text-[#594738] hover:text-[#a94e36]" href={`${basePath || ''}/#collections`}>The collection</a><a className="mono text-[9px] uppercase tracking-[.17em] text-[#594738] hover:text-[#a94e36]" href={`${basePath || ''}/#atelier`}>Our atelier</a></nav>
-      <div className="flex items-center gap-2"><button type="button" onClick={() => navigate('/sign-in')} className="hidden border-b border-transparent px-2 py-2 text-[9px] uppercase tracking-[.15em] text-[#806955] hover:border-[#a94e36] sm:block">Owner sign in</button>{onCart && <button type="button" onClick={onCart} className="relative flex items-center gap-2 px-2 py-2 text-[#34241d] hover:text-[#a94e36]" aria-label="Open order bag"><ShoppingBag size={18} strokeWidth={1.4} /><span className="mono text-[9px] uppercase tracking-[.12em]">Bag</span>{cartCount ? <span className="absolute -right-1 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#a94e36] px-1 text-[9px] text-white">{cartCount}</span> : null}</button>}</div>
+  const [menuOpen, setMenuOpen] = useState(false);
+  const goTo = (target: string) => {
+    setMenuOpen(false);
+    if (target === 'sign-in') navigate('/sign-in');
+    else if (window.location.pathname === '/' || window.location.pathname === basePath || window.location.pathname === `${basePath}/`) {
+      document.getElementById(target)?.scrollIntoView({ behavior: 'smooth' });
+    } else navigate(`${basePath || ''}/#${target}`);
+  };
+  return <header className="store-header sticky top-0 z-30">
+    <div className="header-inner mx-auto grid h-[74px] max-w-[1440px] grid-cols-3 items-center px-4 sm:px-8 lg:px-12">
+      <div className="flex items-center">
+        <button type="button" onClick={() => setMenuOpen((open) => !open)} aria-expanded={menuOpen} aria-controls="store-navigation" aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'} className="header-icon flex h-11 w-11 items-center justify-center transition-colors hover:text-[#a94e36]">
+          {menuOpen ? <X size={19} strokeWidth={1.5} /> : <Menu size={20} strokeWidth={1.45} />}
+        </button>
+      </div>
+      <a href={`${basePath || ''}/`} className="wordmark-link mx-auto block" aria-label="Foli FLORA home">
+        <img src={`${import.meta.env.BASE_URL}assets/foli-flora-wordmark.png`} alt="Foli FLORA" className="header-wordmark" />
+      </a>
+      <div className="flex items-center justify-end">
+        {onCart && <button type="button" onClick={onCart} className="header-bag relative flex items-center gap-2 px-2 py-2 transition-colors hover:text-[#a94e36]" aria-label={`Open order bag${cartCount ? `, ${cartCount} items` : ''}`}>
+          <ShoppingBag size={18} strokeWidth={1.45} /><span className="mono text-[9px] uppercase tracking-[.18em]">Bag</span>
+          {cartCount ? <span className="absolute -right-1 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#a94e36] px-1 text-[9px] text-white">{cartCount}</span> : null}
+        </button>}
+      </div>
     </div>
+    <nav id="store-navigation" aria-label="Main navigation" hidden={!menuOpen} className="store-menu absolute left-0 right-0 top-full z-40 border-t border-[#cdbda8] px-6 py-7 shadow-lg sm:px-10">
+      <div className="mx-auto flex max-w-[1320px] flex-col gap-5 sm:flex-row sm:items-center sm:justify-center sm:gap-12">
+        <button type="button" onClick={() => goTo('collections')} className="menu-link text-left">The collection <ArrowRight size={14} /></button>
+        <button type="button" onClick={() => goTo('atelier')} className="menu-link text-left">Our atelier <ArrowRight size={14} /></button>
+        <button type="button" onClick={() => goTo('sign-in')} className="menu-link text-left">Owner sign in <ArrowRight size={14} /></button>
+      </div>
+    </nav>
   </header>;
 }
 
@@ -211,17 +237,30 @@ function PublicHome() {
     </div>}
     <Header cartCount={cartCount} onCart={() => setCartOpen(true)} />
     <main>
-      <section className="relative overflow-hidden bg-[#2d211a] text-[#f5e9d6]">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_78%_44%,rgba(179,95,58,.28),transparent_34%),linear-gradient(112deg,transparent_55%,rgba(219,170,96,.07)_55%,transparent_77%)]" />
-        <div className="mx-auto grid min-h-[580px] max-w-[1440px] items-center gap-8 px-6 py-16 sm:px-10 lg:grid-cols-[1.1fr_.9fr] lg:px-20 lg:py-20">
-          <div className="relative z-10"><div className="mb-7 flex items-center gap-3"><span className="h-px w-9 bg-[#d9a348]" /><p className="mono text-[9px] uppercase tracking-[.3em] text-[#dfad72]">Foli FLORA / atelier floral</p></div><h1 className="serif max-w-[710px] text-[clamp(4.4rem,10vw,8.1rem)] leading-[.78] tracking-[-.05em]">A gesture<br />that <i className="text-[#d99c57]">stays.</i></h1><p className="mt-9 max-w-[390px] text-[13px] leading-7 text-[#d0c0ac]">Seasonal flowers, composed by hand in Algeria. Chosen for the moment—and for the memory that comes after.</p><button type="button" onClick={() => document.getElementById('collections')?.scrollIntoView({ behavior: 'smooth' })} className="group mt-9 inline-flex items-center gap-4 border-b border-[#d9a348] pb-2 text-[10px] uppercase tracking-[.18em] text-[#f5e9d6] hover:text-[#dfad72]">Explore the collection <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" /></button></div>
-          <div className="relative mx-auto h-[360px] w-full max-w-[460px] lg:h-[470px]">
-            <div className="absolute right-[5%] top-[1%] h-[78%] w-[76%] rotate-[5deg] overflow-hidden rounded-[48%_52%_45%_55%/35%_40%_60%_65%] border border-[#e1ad5a]/40 shadow-[16px_22px_70px_rgba(0,0,0,.32)]"><video autoPlay loop muted playsInline preload="metadata" poster={`${import.meta.env.BASE_URL}assets/box-saffron.jpg`} aria-label="Flower bouquet being arranged" className="h-full w-full object-cover"><source src={`${import.meta.env.BASE_URL}assets/hero-flower-bag.mp4`} type="video/mp4" /></video></div>
-            <div className="absolute bottom-[0] left-[0] h-[50%] w-[45%] -rotate-[10deg] overflow-hidden rounded-[42%_58%_50%_50%/55%_42%_58%_45%] border-8 border-[#2d211a] shadow-2xl"><video autoPlay loop muted playsInline preload="metadata" poster={`${import.meta.env.BASE_URL}assets/bouquet-terracotta.jpg`} aria-label="A close view of fresh seasonal flowers" className="h-full w-full object-cover"><source src={`${import.meta.env.BASE_URL}assets/hero-floral-edit.mp4`} type="video/mp4" /></video></div>
-            <span className="absolute bottom-[14%] right-[1%] flex h-24 w-24 -rotate-12 items-center justify-center rounded-full border border-[#d9a348]/50 bg-[#2b1c15]/80 text-center"><span className="serif text-lg italic leading-5 text-[#e4b65c]">made<br />to keep</span></span>
+      <section className="flora-hero relative overflow-hidden text-[#f4ead9]">
+        <div className="hero-glow pointer-events-none absolute inset-0" />
+        <div className="hero-layout relative mx-auto grid max-w-[1440px] items-start gap-7 px-5 pb-10 pt-12 sm:px-10 sm:pt-16 lg:min-h-[690px] lg:grid-cols-[1fr_.92fr] lg:items-center lg:px-20 lg:py-16">
+          <div className="hero-copy relative z-10">
+            <div className="mb-6 flex items-center gap-3 sm:mb-8"><span className="h-px w-9 bg-[#c79b58]" /><p className="mono text-[9px] uppercase tracking-[.25em] text-[#d5b478] sm:tracking-[.3em]">Real flowers, thoughtfully arranged</p></div>
+            <h1 className="serif hero-title max-w-[710px] leading-[.78] tracking-[-.055em]">Give a little<br /><i className="hero-script">wonder.</i></h1>
+            <p className="mt-7 max-w-[440px] text-[13px] leading-7 text-[#d4c5b3] sm:mt-9 sm:text-[14px]">Flowers, chocolate, and objects for the moment that deserves more than a delivery notification.</p>
+            <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-4 sm:mt-9">
+              <button type="button" onClick={() => document.getElementById('collections')?.scrollIntoView({ behavior: 'smooth' })} className="group inline-flex items-center gap-4 border-b border-[#c79b58] pb-2 text-[10px] uppercase tracking-[.16em] text-[#f4ead9] hover:text-[#d5b478] sm:text-[11px] sm:tracking-[.18em]">Explore the collection <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" /></button>
+              <span className="mono text-[8px] uppercase tracking-[.18em] text-[#a98f72]">Composed by hand in Algeria</span>
+            </div>
+          </div>
+          <div className="hero-collage relative mx-auto w-full max-w-[560px]" aria-label="A glimpse of the Foli FLORA floral collection">
+            <div className="hero-main-photo absolute overflow-hidden">
+              <video autoPlay loop muted playsInline preload="metadata" poster={`${import.meta.env.BASE_URL}assets/box-saffron.jpg`} aria-label="A flower arrangement being prepared by hand" className="h-full w-full object-cover"><source src={`${import.meta.env.BASE_URL}assets/hero-flower-bag.mp4`} type="video/mp4" /></video>
+            </div>
+            <div className="hero-secondary-photo absolute overflow-hidden">
+              <video autoPlay loop muted playsInline preload="metadata" poster={`${import.meta.env.BASE_URL}assets/bouquet-terracotta.jpg`} aria-label="A close view of a seasonal flower arrangement" className="h-full w-full object-cover"><source src={`${import.meta.env.BASE_URL}assets/hero-floral-edit.mp4`} type="video/mp4" /></video>
+            </div>
+            <img src={`${import.meta.env.BASE_URL}assets/hero-red-rose.png`} alt="" className="hero-rose-sprig absolute object-contain" />
+            <span className="hero-keepsake absolute flex items-center justify-center rounded-full text-center"><span className="serif text-lg italic leading-5">made<br />to keep</span></span>
           </div>
         </div>
-        <div className="overflow-hidden border-t border-[#8e633f]/40 py-3 text-[#d2aa73]"><div className="marquee flex min-w-max items-center gap-10 whitespace-nowrap">{Array.from({ length: 2 }, (_, i) => <span key={i} className="mono text-[8px] uppercase tracking-[.3em]">FOLI FLORA <i className="px-4 text-[#af4d28]">·</i> FLOWERS WITH A MEMORY <i className="px-4 text-[#af4d28]">·</i> COMPOSED BY HAND</span>)}</div></div>
+        <div className="overflow-hidden border-t border-[#98724b]/35 py-3 text-[#d2aa73]"><div className="marquee flex min-w-max items-center gap-10 whitespace-nowrap">{Array.from({ length: 2 }, (_, i) => <span key={i} className="mono text-[8px] uppercase tracking-[.3em]">FOLI FLORA <i className="px-4 text-[#af4d28]">·</i> FLOWERS WITH A MEMORY <i className="px-4 text-[#af4d28]">·</i> COMPOSED BY HAND</span>)}</div></div>
       </section>
       <section id="collections" className="mx-auto max-w-[1440px] px-6 py-20 sm:px-10 lg:px-20 lg:py-24">
         <div className="mb-10 flex flex-col justify-between gap-8 lg:flex-row lg:items-end"><div><p className="mono mb-4 text-[9px] uppercase tracking-[.27em] text-[#a94e36]">01 / The collection</p><h2 className="serif text-5xl leading-[.9] sm:text-6xl">A little more<br /><i className="text-[#a94e36]">than flowers.</i></h2><p className="mt-6 max-w-sm text-[12px] leading-6 text-[#806955]">Considered arrangements for birthdays, thresholds, and the everyday that deserves a little ceremony.</p></div>
