@@ -87,9 +87,20 @@ const clerkAppearance = {
   },
 };
 
-function Header({ cartCount, onCart }: { cartCount?: number; onCart?: () => void }) {
+function Header({ cartCount, onCart, overHero = false }: { cartCount?: number; onCart?: () => void; overHero?: boolean }) {
   const [, navigate] = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(() => typeof window !== 'undefined' && window.scrollY > 24);
+  useEffect(() => {
+    if (!overHero) {
+      setIsScrolled(true);
+      return;
+    }
+    const updateScrollState = () => setIsScrolled(window.scrollY > 24);
+    updateScrollState();
+    window.addEventListener('scroll', updateScrollState, { passive: true });
+    return () => window.removeEventListener('scroll', updateScrollState);
+  }, [overHero]);
   const goTo = (target: string) => {
     setMenuOpen(false);
     if (target === 'sign-in') navigate('/sign-in');
@@ -97,7 +108,7 @@ function Header({ cartCount, onCart }: { cartCount?: number; onCart?: () => void
       document.getElementById(target)?.scrollIntoView({ behavior: 'smooth' });
     } else navigate(`${basePath || ''}/#${target}`);
   };
-  return <header className="store-header sticky top-0 z-30">
+  return <header className={`store-header sticky top-0 z-30 ${overHero ? `store-header--hero${isScrolled ? ' is-scrolled' : ''}` : ''}`}>
     <div className="header-inner mx-auto grid h-[74px] max-w-[1440px] grid-cols-3 items-center px-4 sm:px-8 lg:px-12">
       <div className="flex items-center">
         <button type="button" onClick={() => setMenuOpen((open) => !open)} aria-expanded={menuOpen} aria-controls="store-navigation" aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'} className="header-icon flex h-11 w-11 items-center justify-center transition-colors hover:text-[#a94e36]">
@@ -234,12 +245,12 @@ function PublicHome() {
         <span className="draw-line mt-5 h-px w-32 bg-[#a94e36]" />
       </div>
     </div>}
-    <Header cartCount={cartCount} onCart={() => setCartOpen(true)} />
+    <Header cartCount={cartCount} onCart={() => setCartOpen(true)} overHero />
     <main>
       <section className="flora-hero relative overflow-hidden text-[#f4ead9]">
         <img src={`${import.meta.env.BASE_URL}assets/hero-bouquet-backdrop.webp`} alt="" aria-hidden="true" className="hero-backdrop pointer-events-none absolute inset-0 h-full w-full object-cover" />
         <div className="hero-glow pointer-events-none absolute inset-0" />
-        <div className="hero-layout relative mx-auto grid max-w-[1440px] items-start gap-7 px-5 pb-10 pt-12 sm:px-10 sm:pt-16 lg:min-h-[690px] lg:grid-cols-[1fr_.92fr] lg:items-center lg:px-20 lg:py-16">
+        <div className="hero-layout relative mx-auto grid max-w-[1440px] items-start gap-7 px-5 pb-10 pt-[118px] sm:px-10 sm:pt-[138px] lg:min-h-[690px] lg:grid-cols-[1fr_.92fr] lg:items-center lg:px-20 lg:py-16">
           <div className="hero-copy relative z-10">
             <div className="mb-6 flex items-center gap-3 sm:mb-8"><span className="h-px w-9 bg-[#c79b58]" /><p className="mono text-[9px] uppercase tracking-[.25em] text-[#d5b478] sm:tracking-[.3em]">Real flowers, thoughtfully arranged</p></div>
             <h1 className="serif hero-title max-w-[710px] leading-[.78] tracking-[-.055em]">Give a little<br /><i className="hero-script">wonder.</i></h1>
