@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { ClerkProvider, SignIn, SignUp, useAuth, useClerk } from '@clerk/react';
 import { publishableKeyFromHost } from '@clerk/react/internal';
@@ -133,6 +133,91 @@ function Header({ cartCount, onCart, overHero = false }: { cartCount?: number; o
       </div>
     </nav>
   </header>;
+}
+
+function StoreFooter({ className = '' }: { className?: string }) {
+  const homeHref = `${basePath || ''}/`;
+  const collectionHref = `${homeHref}#collections`;
+  const atelierHref = `${homeHref}#atelier`;
+  const settingsQuery = useGetStoreSettings();
+  const [newsletterEmail, setNewsletterEmail] = useState('');
+  const [newsletterMessage, setNewsletterMessage] = useState('');
+  const submitNewsletter = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const contactEmail = settingsQuery.data?.contactEmail;
+    if (!contactEmail) {
+      setNewsletterMessage('The atelier contact address is not available right now.');
+      return;
+    }
+    const subject = encodeURIComponent('Foli FLORA atelier updates');
+    const body = encodeURIComponent(`Please add ${newsletterEmail} to the Foli FLORA updates list.`);
+    window.location.href = `mailto:${contactEmail}?subject=${subject}&body=${body}`;
+    setNewsletterMessage('Your email app will open with a request for atelier updates.');
+  };
+
+  return <footer id="site-footer" className={`flora-footer ${className}`}>
+    <section className="footer-note relative isolate overflow-hidden border-b border-[#c79b58]/35">
+      <img src={`${import.meta.env.BASE_URL}assets/atelier-vase.jpg`} alt="" aria-hidden="true" className="footer-note-image pointer-events-none absolute right-0 top-0 h-full object-cover" />
+      <div className="footer-note-shade pointer-events-none absolute inset-0" />
+      <div className="footer-note-inner relative mx-auto flex max-w-[1440px] items-center px-6 py-12 sm:px-10 sm:py-14 lg:px-20">
+        <div className="max-w-xl">
+          <p className="mono text-[9px] uppercase tracking-[.24em] text-[#d5b478]">A little note from the atelier</p>
+          <h2 className="serif mt-3 text-4xl leading-none sm:text-5xl">Stay in the loop</h2>
+          <p className="mt-3 max-w-md text-[11px] leading-6 text-[#d4c5b3]">Discover seasonal arrangements, new collections, and thoughtful details from Foli FLORA.</p>
+          <form className="footer-signup-form mt-5 flex max-w-[470px] items-stretch gap-2" onSubmit={submitNewsletter}>
+            <label htmlFor="footer-newsletter-email" className="sr-only">Your email address</label>
+            <input
+              id="footer-newsletter-email"
+              type="email"
+              autoComplete="email"
+              required
+              maxLength={254}
+              value={newsletterEmail}
+              onChange={(event) => setNewsletterEmail(event.target.value)}
+              placeholder="Your email address"
+              className="footer-signup-input min-w-0 flex-1 px-4 py-3 text-[10px]"
+            />
+            <button type="submit" disabled={!settingsQuery.data?.contactEmail} className="footer-signup-button inline-flex items-center justify-center gap-2 px-5 py-3 text-[9px] uppercase tracking-[.15em] disabled:cursor-not-allowed disabled:opacity-50">
+              Subscribe <ArrowRight size={13} />
+            </button>
+          </form>
+          <p className="mt-2 max-w-md text-[9px] leading-4 text-[#a98f72]" aria-live="polite">
+            {newsletterMessage || 'We’ll open your email app so you can send a request to the atelier.'}
+          </p>
+        </div>
+      </div>
+    </section>
+    <div className="footer-main mx-auto grid max-w-[1440px] grid-cols-2 gap-8 px-6 py-10 sm:grid-cols-[1.2fr_.8fr_.8fr] sm:gap-10 sm:px-10 sm:py-12 lg:px-20">
+      <div className="col-span-2 sm:col-span-1">
+        <a href={homeHref} className="serif inline-block text-3xl italic text-[#d5b478]">Foli Flora</a>
+        <p className="mono mt-2 text-[8px] uppercase tracking-[.2em] text-[#9c856e]">Flowers, thoughtfully arranged</p>
+        <p className="mt-4 max-w-xs text-[10px] leading-5 text-[#ad9882]">Composed by hand in Algeria. Made slowly, and given generously.</p>
+      </div>
+      <nav aria-label="Quick links">
+        <h3 className="mono mb-4 text-[9px] uppercase tracking-[.18em] text-[#d5b478]">Quick links</h3>
+        <ul className="space-y-3">
+          <li><a className="footer-link" href={homeHref}>Home</a></li>
+          <li><a className="footer-link" href={collectionHref}>The collection</a></li>
+          <li><a className="footer-link" href={atelierHref}>Our atelier</a></li>
+        </ul>
+      </nav>
+      <nav aria-label="Support">
+        <h3 className="mono mb-4 text-[9px] uppercase tracking-[.18em] text-[#d5b478]">Support</h3>
+        <ul className="space-y-3">
+          <li><a className="footer-link" href={atelierHref}>Delivery information</a></li>
+          <li><a className="footer-link" href={atelierHref}>Contact the atelier</a></li>
+          <li><a className="footer-link" href={collectionHref}>Ordering details</a></li>
+        </ul>
+      </nav>
+    </div>
+    <div className="footer-bottom relative overflow-hidden border-t border-[#c79b58]/25 px-6 py-5 sm:px-10 lg:px-20">
+      <svg aria-hidden="true" viewBox="0 0 1440 48" preserveAspectRatio="none" className="footer-wave pointer-events-none absolute inset-x-0 top-0 h-12 w-full">
+        <path d="M0 26 C170 3 245 45 420 23 S690 5 860 27 S1120 42 1440 13" fill="none" stroke="currentColor" strokeOpacity=".45" strokeWidth="1" />
+        <path d="M0 36 C200 17 310 50 500 31 S800 14 980 35 S1240 45 1440 25" fill="none" stroke="currentColor" strokeOpacity=".22" strokeWidth="1" />
+      </svg>
+      <p className="relative mono text-[8px] uppercase tracking-[.14em] text-[#9c856e]">© {new Date().getFullYear()} Foli FLORA · Composed by hand, in Algeria</p>
+    </div>
+  </footer>;
 }
 
 function StoreError({ error, retry }: { error: unknown; retry: () => void }) {
@@ -320,7 +405,7 @@ function PublicHome() {
       <section id="atelier" className="bg-[#dfcfb8] text-[#332218]"><div className="mx-auto grid max-w-[1440px] items-center gap-12 px-6 py-20 sm:px-10 lg:grid-cols-[.8fr_1.2fr] lg:px-20 lg:py-28"><div className="relative mx-auto w-full max-w-[370px]"><div className="aspect-[.8] overflow-hidden rounded-[48%_48%_2%_2%/38%_38%_2%_2%] bg-[#8e4b2d]"><img src={`${import.meta.env.BASE_URL}assets/atelier-vase.jpg`} alt="Seasonal flowers arranged in the atelier" className="h-full w-full object-cover" /></div><div className="absolute -bottom-5 -right-4 flex h-24 w-24 rotate-6 items-center justify-center rounded-full border border-[#a85230] bg-[#dfcfb8] text-center"><span className="serif text-lg italic leading-5">slow<br />flowers</span></div></div><div className="max-w-xl"><p className="mono mb-4 text-[9px] uppercase tracking-[.27em] text-[#a94e36]">02 / Our point of view</p><h2 className="serif text-5xl leading-[.9] sm:text-7xl">Small gestures<br /><i className="text-[#a94e36]">stay.</i></h2><p className="mt-7 max-w-md text-[13px] leading-7 text-[#614b3b]">Foli FLORA began at a long kitchen table, with an instinct for the things people hold onto: a ribbon, a scent, the card tucked behind a stem. Every piece is composed by hand, in the rhythm of the season.</p><div className="mt-8 grid max-w-md grid-cols-2 gap-7 border-t border-[#b39b7d] pt-5"><div><p className="serif text-3xl">01</p><p className="mono mt-2 text-[8px] uppercase leading-4 tracking-[.14em] text-[#806955]">Composed in<br />small numbers</p></div><div><p className="serif text-3xl">02</p><p className="mono mt-2 text-[8px] uppercase leading-4 tracking-[.14em] text-[#806955]">Wrapped for<br />the unwrapping</p></div></div></div></div></section>
       <section className="mx-auto grid max-w-[1440px] gap-8 px-6 py-16 sm:px-10 md:grid-cols-[1fr_1fr] lg:px-20"><div><p className="mono text-[9px] uppercase tracking-[.2em] text-[#a94e36]">A letter from the atelier</p><h2 className="serif mt-3 text-4xl">A little note, when it matters.</h2><p className="mt-3 max-w-sm text-xs leading-6 text-[#806955]">Every order is handled by a person in the flower room. Reach us directly for a thoughtful delivery or a particular occasion.</p></div><div className="flex flex-col justify-center border-t border-[#c9b99e] pt-5 md:border-l md:border-t-0 md:pl-8 md:pt-0"><p className="admin-kicker">Store contact</p>{settingsQuery.isLoading ? <div className="mt-3 h-4 w-48 animate-pulse bg-[#e1d2bd]" /> : settingsQuery.isError ? <p className="mt-3 text-xs text-[#a94e36]">Contact details are temporarily unavailable.</p> : <><p className="serif mt-3 text-2xl">{settingsQuery.data?.storeName}</p><a className="mt-2 w-fit text-xs text-[#a94e36] underline underline-offset-4" href={`mailto:${settingsQuery.data?.contactEmail}`}>{settingsQuery.data?.contactEmail}</a>{settingsQuery.data?.contactPhone && <a className="mt-2 w-fit text-xs text-[#685646]" href={`tel:${settingsQuery.data.contactPhone}`}>{settingsQuery.data.contactPhone}</a>}<p className="mt-3 text-[10px] text-[#887767]">Delivery fee {money(settingsQuery.data?.deliveryFeeDzd ?? 0)} · prices in {settingsQuery.data?.currency || 'DZD'}</p></>}</div></section>
     </main>
-    <footer className="bg-[#2d211a] px-6 py-10 text-[#e6d7c4] sm:px-10 lg:px-20"><div className="mx-auto flex max-w-[1440px] flex-col justify-between gap-5 sm:flex-row sm:items-end"><div><p className="serif text-3xl">Foli <i className="text-[#d9a348]">FLORA</i></p><p className="mt-2 text-[10px] text-[#ad9882]">Flowers composed by hand, in Algeria.</p></div><p className="mono text-[8px] uppercase tracking-[.17em] text-[#9c856e]">Made slowly / given generously</p></div></footer>
+    <StoreFooter />
     {cartOpen && <div className="fixed inset-0 z-40"><button type="button" onClick={() => setCartOpen(false)} className="absolute inset-0 bg-[#241811]/45" aria-label="Close bag overlay" /><aside className="cart-panel absolute right-0 top-0 flex h-full w-full max-w-[450px] flex-col bg-[#f5ecde] shadow-2xl"><div className="flex items-center justify-between border-b border-[#c9b99e] px-6 py-5"><div><p className="mono text-[9px] uppercase tracking-[.18em] text-[#a94e36]">A selection</p><h2 className="serif mt-1 text-3xl">Your bag <span className="text-[#a94e36]">({cartCount})</span></h2></div><button type="button" onClick={() => setCartOpen(false)} className="p-2" aria-label="Close bag"><X size={19} /></button></div><div className="flex-1 overflow-y-auto px-5 py-5">{cart.length === 0 ? <div className="flex h-full flex-col items-center justify-center text-center"><p className="serif text-4xl italic text-[#a94e36]">A little room.</p><p className="mt-3 text-xs text-[#806955]">Your bag is ready for something thoughtful.</p><button type="button" onClick={() => setCartOpen(false)} className="mt-6 border-b border-[#a94e36] pb-1 text-[9px] uppercase tracking-[.15em] text-[#a94e36]">Browse flowers</button></div> : <div className="space-y-5">{cart.map(({ product, quantity }) => <div key={product.id} className="flex gap-4 border-b border-[#dbcdb9] pb-5">{productImage(product) ? <img src={productImage(product)} alt="" className="h-24 w-20 object-cover" /> : <div className="flex h-24 w-20 items-center justify-center bg-[#e1d2bd] text-[#a94e36]"><Flower2 /></div>}<div className="min-w-0 flex-1"><div className="flex justify-between gap-3"><p className="serif text-xl">{product.name}</p><p className="mono text-[10px]">{money(product.priceDzd)} each</p></div><div className="mt-4 flex items-center justify-between"><div className="flex items-center border border-[#c9b99e]"><button type="button" onClick={() => adjustLine(product.id, -1)} className="p-2" aria-label={`Decrease ${product.name}`}><Minus size={12} /></button><span className="mono w-7 text-center text-[10px]">{quantity}</span><button type="button" disabled={quantity >= product.availableStock} onClick={() => adjustLine(product.id, 1)} className="p-2 disabled:opacity-35" aria-label={`Increase ${product.name}`}><Plus size={12} /></button></div><button type="button" onClick={() => setCart((items) => items.filter((line) => line.product.id !== product.id))} className="text-[9px] uppercase tracking-[.1em] text-[#9a846e] hover:text-[#a94e36]">Remove</button></div></div></div>)}</div>}</div>{cart.length > 0 && <div className="border-t border-[#c9b99e] px-6 py-5"><p className="text-[10px] leading-5 text-[#806955]">The atelier confirms the final total and delivery details with you before fulfillment.</p><button type="button" onClick={() => { setCartOpen(false); setCheckout(true); }} className="mt-4 flex w-full items-center justify-center gap-3 bg-[#a94e36] py-4 text-[10px] uppercase tracking-[.17em] text-[#fff7ed] hover:bg-[#843b2a]">Continue to order <ArrowRight size={15} /></button></div>}</aside></div>}
     {checkout && <Checkout lines={cart} onClose={() => setCheckout(false)} onSuccess={() => setCart([])} />}
   </div>;
@@ -343,7 +428,7 @@ function ProductPage() {
           {product.availableStock <= 0 && <div className="mt-7 border border-[#c9b99e] p-4 text-center text-xs text-[#806955]">This piece is between seasons. Please check back soon.</div>}
         </div>
       </div>}
-    </main><footer className="mt-12 border-t border-[#c9b99e] px-5 py-8 text-center text-[9px] uppercase tracking-[.16em] text-[#897664]">Foli FLORA / Composed by hand, in Algeria</footer>
+    </main><StoreFooter className="mt-12" />
     {checkout && product && <Checkout lines={[{ product, quantity: count }]} onClose={() => setCheckout(false)} onSuccess={() => setCount(1)} />}
   </div>;
 }
