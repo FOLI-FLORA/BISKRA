@@ -242,7 +242,41 @@ function PublicHome() {
         src={`${import.meta.env.BASE_URL}assets/foli-flora-drawing-motion.html`}
         className="h-full w-full border-0"
         onLoad={(event) => {
-          event.currentTarget.contentDocument?.getElementById('enter')?.addEventListener('click', () => {
+          const loaderDocument = event.currentTarget.contentDocument;
+          loaderDocument?.getElementById('r')?.remove();
+          if (loaderDocument) {
+            const brandStyle = loaderDocument.createElement('style');
+            brandStyle.textContent = `
+              #enter {
+                margin-top: 20px;
+                padding: 14px 34px;
+                border: 1px solid #c79b58;
+                border-radius: 2px;
+                background: #a94e36;
+                color: #fff7ed;
+                font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+                font-size: 10px;
+                font-weight: 500;
+                letter-spacing: .18em;
+                text-transform: uppercase;
+                box-shadow: 0 8px 26px rgba(22, 13, 8, .24);
+                animation: none;
+                transition: transform .2s, background-color .2s, border-color .2s, box-shadow .2s;
+              }
+              #enter:hover {
+                transform: translateY(-2px);
+                border-color: #e4ca9d;
+                background: #843b2a;
+                box-shadow: 0 12px 28px rgba(22, 13, 8, .3);
+              }
+              #enter:focus-visible {
+                outline: 2px solid #f4ead9;
+                outline-offset: 4px;
+              }
+            `;
+            loaderDocument.head.append(brandStyle);
+          }
+          loaderDocument?.getElementById('enter')?.addEventListener('click', () => {
             setEnterRequestedAt(Date.now());
           }, { once: true });
         }}
