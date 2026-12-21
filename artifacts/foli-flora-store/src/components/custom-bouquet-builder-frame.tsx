@@ -100,7 +100,10 @@ export function CustomBouquetBuilderFrame() {
   const pendingRef = useRef(false);
   const client = useQueryClient();
   const placeOrder = usePlaceOrder();
-  const srcDoc = useMemo(() => bouquetBuilderSource.replace('</body>', `${frameBridge}</body>`), []);
+  const srcDoc = useMemo(() => bouquetBuilderSource
+    .replace('--ac:#7b1e3a', '--ac:#3a271b')
+    .replace('<button id="sur">✨ اقترح لي باقة</button>', '<button id="sur">اقترح لي باقة</button>')
+    .replace('</body>', `${frameBridge}</body>`), []);
 
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
