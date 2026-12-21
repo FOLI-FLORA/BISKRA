@@ -134,7 +134,7 @@ function Header({ cartCount, onCart, overHero = false }: { cartCount?: number; o
         <img src={`${import.meta.env.BASE_URL}assets/${overHero && !isScrolled ? 'foli-flora-wordmark-white.png' : 'foli-flora-wordmark-atelier.png'}`} alt="Foli FLORA" className="header-wordmark" />
       </a>
       <div className="flex items-center justify-end gap-2">
-        <LanguageSwitcher />
+        <LanguageSwitcher compact={Boolean(onCart)} />
         {onCart && <button type="button" onClick={onCart} className="header-bag relative flex items-center gap-2 px-2 py-2 transition-colors hover:text-[#a94e36]" aria-label={`${t('Open order bag')}${cartCount ? `, ${cartCount} ${t('items')}` : ''}`}>
           <ShoppingBag size={18} strokeWidth={1.45} /><span className="mono text-[9px] uppercase tracking-[.18em]">{t('Bag')}</span>
           {cartCount ? <span className="absolute -right-1 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#a94e36] px-1 text-[9px] text-white">{cartCount}</span> : null}
