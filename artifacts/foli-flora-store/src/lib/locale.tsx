@@ -1,5 +1,6 @@
 import { createContext, useContext, useLayoutEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
+import { Globe } from 'lucide-react';
 
 export type Locale = 'en' | 'fr' | 'ar';
 
@@ -752,16 +753,21 @@ export function useLocale() {
 
 export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
   const { locale, setLocale, t } = useLocale();
-  return <select
-    data-testid="select-language"
-    aria-label={t('Language')}
-    title={localeNames[locale]}
-    value={locale}
-    onChange={(event) => setLocale(event.target.value as Locale)}
-    className={`language-switcher h-9 border border-[#c9b99e] bg-transparent px-2 text-[9px] uppercase tracking-[.08em] text-inherit ${compact ? 'language-switcher--compact' : 'w-[88px]'}`}
-  >
-    <option value="en">{compact ? 'EN' : 'English'}</option>
-    <option value="fr">{compact ? 'FR' : 'Français'}</option>
-    <option value="ar">{compact ? 'AR' : 'العربية'}</option>
-  </select>;
+  return <span className={`language-switcher-shell ${compact ? 'language-switcher-shell--compact' : ''}`}>
+    {compact && <Globe className="language-switcher-globe" size={20} strokeWidth={1.7} aria-hidden="true" />}
+    <select
+      data-testid="select-language"
+      aria-label={t('Language')}
+      title={localeNames[locale]}
+      value={locale}
+      onChange={(event) => setLocale(event.target.value as Locale)}
+      className={compact
+        ? 'language-switcher-select language-switcher-select--compact'
+        : 'language-switcher-select h-9 w-[88px] border border-[#c9b99e] bg-transparent px-2 text-[9px] uppercase tracking-[.08em] text-inherit'}
+    >
+      <option value="en">English</option>
+      <option value="fr">Français</option>
+      <option value="ar">العربية</option>
+    </select>
+  </span>;
 }
