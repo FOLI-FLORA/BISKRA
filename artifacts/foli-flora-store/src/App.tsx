@@ -340,7 +340,7 @@ function PublicHome() {
     </div>}
     <Header cartCount={cartCount} onCart={() => setCartOpen(true)} overHero />
     <main>
-      <section className="flora-hero relative overflow-hidden text-[#f4ead9]">
+      <section className={`flora-hero relative overflow-hidden text-[#f4ead9] ${splashState === 'hidden' ? 'hero-motion-ready' : ''}`}>
         <div className="hero-layout relative mx-auto grid max-w-[1440px] items-start gap-7 px-5 pb-10 pt-[118px] sm:px-10 sm:pt-[138px] lg:min-h-[690px] lg:grid-cols-[1fr_.92fr] lg:items-center lg:px-20 lg:py-16">
           <div className="hero-copy relative z-10">
             <div className="hero-eyebrow"><span className="hero-eyebrow-line" /><span className="hero-eyebrow-mark" /><p className="mono">Real flowers, thoughtfully arranged</p></div>

@@ -119,6 +119,10 @@
 @keyframes reveal { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes drawer-in { from { opacity: 0; transform: translateX(26px); } to { opacity: 1; transform: translateX(0); } }
 @keyframes veil-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes hero-kicker-arrive { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes hero-kicker-rule { from { opacity: .25; transform: scaleX(0); } to { opacity: 1; transform: scaleX(1); } }
+@keyframes hero-kicker-reveal { from { clip-path: inset(0 100% 0 0); opacity: .45; } to { clip-path: inset(0 0 0 0); opacity: 1; } }
+@keyframes hero-kicker-glint { 0%,100% { transform: rotate(45deg) scale(.8); opacity: .72; } 50% { transform: rotate(135deg) scale(1.2); opacity: 1; } }
 
 .reveal { animation: reveal .75s cubic-bezier(.2,.75,.25,1) both; }
 .wordmark-crop {
@@ -306,12 +310,22 @@
 .hero-eyebrow {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 13px;
   width: fit-content;
   margin-bottom: 27px;
-  border-left: 1px solid rgba(224, 189, 130, .72);
-  padding: 8px 12px;
-  background: rgba(15, 9, 5, .18);
+}
+.hero-motion-ready .hero-eyebrow {
+  animation: hero-kicker-arrive .6s cubic-bezier(.2,.75,.25,1) both;
+}
+.hero-motion-ready .hero-eyebrow-line {
+  transform-origin: left center;
+  animation: hero-kicker-rule .8s cubic-bezier(.2,.75,.25,1) .12s both;
+}
+.hero-motion-ready .hero-eyebrow-mark {
+  animation: hero-kicker-glint 2.8s ease-in-out .9s infinite;
+}
+.hero-motion-ready .hero-eyebrow p {
+  animation: hero-kicker-reveal 1s cubic-bezier(.2,.75,.25,1) .28s both;
 }
 .hero-eyebrow-line { width: 24px; height: 1px; flex: 0 0 auto; background: #c79b58; }
 .hero-eyebrow-mark {
@@ -455,7 +469,7 @@
   .footer-note-shade { background: linear-gradient(90deg, rgba(33, 22, 15, .98) 0%, rgba(33, 22, 15, .82) 54%, rgba(33, 22, 15, .42) 100%); }
   .footer-note-inner { min-height: 252px; }
   .hero-copy::before { top: -10%; left: -18%; width: min(125vw, 480px); }
-  .hero-eyebrow { gap: 9px; margin-bottom: 23px; padding: 7px 9px; }
+  .hero-eyebrow { gap: 9px; margin-bottom: 23px; }
   .hero-eyebrow-line { width: 18px; }
   .hero-eyebrow p { font-size: 8px; letter-spacing: .17em; }
   .hero-title { font-size: clamp(4.35rem, 18vw, 6rem); }
