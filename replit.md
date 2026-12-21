@@ -6,7 +6,7 @@ A luxury static storefront for Foli FLORA flower arrangements, keepsake gifts, p
 
 - Install dependencies with `pnpm install --frozen-lockfile`.
 - In Replit, start the managed workflow `artifacts/foli-flora-store: web` to open the storefront at `/`. It supplies the required `PORT` and `BASE_PATH` values.
-- The storefront runs without secrets, a database, or the optional API server. Its cart is stored in the browser; checkout is a presentation only and does not save orders or take payments.
+- Public storefront pages run without the API or database. Admin sign-in and management require the API server, PostgreSQL, and the `ADMIN_PASSWORD` and `SESSION_SECRET` Replit Secrets. The cart is stored in the browser; checkout does not save orders or take payments.
 - `pnpm --filter @workspace/foli-flora-store run dev` — run the storefront locally (the managed workflow provides `PORT` and `BASE_PATH`)
 - `pnpm --filter @workspace/api-server run dev` — run the optional API server (the managed workflow provides its port)
 - `pnpm run typecheck` — full typecheck across all packages
@@ -14,6 +14,7 @@ A luxury static storefront for Foli FLORA flower arrangements, keepsake gifts, p
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
 - Required env for the API/DB packages: `DATABASE_URL` — Postgres connection string
+- Required secret for admin sign-in: `ADMIN_PASSWORD` — a strong shared password of at least 12 characters; never store it in source control
 
 ## Stack
 

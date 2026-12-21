@@ -9,7 +9,6 @@ import {
   Flower2, FolderOpen, ImagePlus, LayoutDashboard, LoaderCircle, LogOut, Mail, Menu,
   Package, Plus, QrCode as QrCodeIcon, RefreshCw, Search, Settings2, ShoppingBasket, X,
 } from 'lucide-react';
-import { useClerk, useUser } from '@clerk/react';
 import { LanguageSwitcher, useLocale } from '@/lib/locale';
 import type { Locale } from '@/lib/locale';
 import {
@@ -46,7 +45,7 @@ function ErrorState({ error, retry }: { error: unknown; retry: () => void }) {
   const unauthorized = /401|unauthorized/i.test(message);
   return <div className="admin-panel flex flex-col items-start gap-3 p-6 sm:flex-row sm:items-center">
     <CircleAlert className="mt-0.5 shrink-0 text-[#a94e36]" size={18} />
-    <div className="flex-1"><p className="text-sm">{t(forbidden ? 'This account does not have owner access.' : unauthorized ? 'Your session needs to be refreshed before this page can load.' : 'We could not load this information.')}</p><p className="mt-1 text-xs text-[#897869]">{t(forbidden || unauthorized ? 'Access is verified by the store server. Sign in with the configured owner account.' : message)}</p></div>
+    <div className="flex-1"><p className="text-sm">{t(forbidden ? 'This request could not be verified.' : unauthorized ? 'Your admin session has expired. Sign in again.' : 'We could not load this information.')}</p><p className="mt-1 text-xs text-[#897869]">{t(forbidden || unauthorized ? 'Sign in with the store password.' : message)}</p></div>
     <button className="admin-button" onClick={retry} type="button"><RefreshCw size={14} /> {t('Try again')}</button>
   </div>;
 }
@@ -89,13 +88,22 @@ const navigation = [
 ];
 
 export function AdminApp() {
-  const [path] = useLocation();
+  const [path, setLocation] = useLocation();
   const { t, locale } = useLocale();
+  const queryClient = useQueryClient();
   const [mobileNav, setMobileNav] = useState(false);
   const active = navigation.find((item) => item.href === path) ?? navigation[0];
-  const { user } = useUser();
-  const { signOut } = useClerk();
-  const displayName = user?.firstName || user?.primaryEmailAddress?.emailAddress || 'Store owner';
+  const displayName = t('Store owner');
+  async function handleSignOut() {
+    try {
+      await fetch('/api/admin/auth/logout', { method: 'POST', credentials: 'same-origin' });
+    } catch {
+      // The local page still leaves the protected area if the server is unavailable.
+    } finally {
+      queryClient.clear();
+      setLocation('/sign-in', { replace: true });
+    }
+  }
   return <div className="admin-shell min-h-[100dvh]">
     <aside className={`fixed inset-y-0 ${locale === 'ar' ? 'right-0 left-auto' : 'left-0 right-auto'} z-40 flex w-[248px] flex-col bg-[#34271f] px-4 py-5 text-[#f2e8d8] transition-transform md:translate-x-0 ${mobileNav ? 'translate-x-0' : locale === 'ar' ? 'translate-x-full' : '-translate-x-full'} md:w-[228px]`}>
       <Link href="/" className="mb-9 flex items-center gap-3 px-2" onClick={() => setMobileNav(false)}><span className="flex h-9 w-9 items-center justify-center border border-[#8d6248] text-[#dfad72]"><Flower2 size={18} /></span><span><strong className="serif block text-[21px] font-normal leading-none">Foli FLORA</strong><small className="mono mt-1 block text-[8px] uppercase tracking-[.2em] text-[#bba890]">Atelier / Algeria</small></span></Link>
@@ -103,7 +111,7 @@ export function AdminApp() {
       <nav className="space-y-1" aria-label={t('Owner navigation')}>{navigation.map(({ href, label, icon: Icon }) => <Link key={href} href={href} onClick={() => setMobileNav(false)} className="admin-nav-link" aria-current={path === href ? 'page' : undefined}><Icon size={16} strokeWidth={1.6} /><span>{t(label)}</span></Link>)}</nav>
       <div className="mt-auto border-t border-[#59483b] pt-4">
         <Link href="/" className="admin-nav-link"><ArrowUpRight size={16} /><span>{t('View public shop')}</span></Link>
-        <div className="mt-5 flex items-center gap-3 px-3"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#dfc8a6] font-serif text-sm text-[#34271f]">{displayName.slice(0, 1).toUpperCase()}</span><span className="min-w-0 flex-1 truncate text-[11px] text-[#e5d7c5]">{displayName}</span><button type="button" aria-label={t('Sign out')} title={t('Sign out')} onClick={() => signOut({ redirectUrl: import.meta.env.BASE_URL || '/' })} className="p-1 text-[#bba890] hover:text-white"><LogOut size={15} /></button></div>
+        <div className="mt-5 flex items-center gap-3 px-3"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#dfc8a6] font-serif text-sm text-[#34271f]">{displayName.slice(0, 1).toUpperCase()}</span><span className="min-w-0 flex-1 truncate text-[11px] text-[#e5d7c5]">{displayName}</span><button type="button" aria-label={t('Sign out')} title={t('Sign out')} onClick={() => void handleSignOut()} className="p-1 text-[#bba890] hover:text-white"><LogOut size={15} /></button></div>
       </div>
     </aside>
     {mobileNav && <button type="button" className="fixed inset-0 z-30 bg-[#241811]/45 md:hidden" onClick={() => setMobileNav(false)} aria-label={t('Close navigation')} />}

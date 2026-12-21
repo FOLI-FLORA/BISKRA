@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
-import { ClerkProvider, SignIn, SignUp, useAuth, useClerk } from '@clerk/react';
-import { publishableKeyFromHost } from '@clerk/react/internal';
-import { shadcn } from '@clerk/themes';
+import type { FormEvent } from 'react';
+import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ArrowRight, Check, Flower2, LoaderCircle, MapPin, Menu, Minus, Plus, ShoppingBag, X } from 'lucide-react';
 import { FaFacebookF, FaInstagram, FaTiktok } from 'react-icons/fa6';
 import { Route, Switch, Router as WouterRouter, Redirect, useLocation, useParams } from 'wouter';
@@ -30,66 +28,9 @@ const imageUrl = (url?: string) => {
   return `${(import.meta.env.BASE_URL || '/').replace(/\/$/, '')}/${url.replace(/^\/+/, '')}`;
 };
 const productImage = (product: StoreProduct) => imageUrl(product.images?.[0]);
-
-const clerkPubKey = publishableKeyFromHost(
-  window.location.hostname,
-  import.meta.env.VITE_CLERK_PUBLISHABLE_KEY,
-);
-const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL ||
-  (import.meta.env.PROD ? `${window.location.origin}/api/__clerk` : undefined);
 function stripBase(path: string): string {
   return basePath && path.startsWith(basePath) ? path.slice(basePath.length) || '/' : path;
 }
-if (!clerkPubKey) throw new Error('Missing VITE_CLERK_PUBLISHABLE_KEY in .env file');
-
-const clerkAppearance = {
-  theme: shadcn,
-  cssLayerName: 'clerk',
-  options: {
-    logoPlacement: 'inside' as const,
-    logoLinkUrl: basePath || '/',
-    logoImageUrl: `${window.location.origin}${basePath}/assets/foli-flora-auth.svg`,
-  },
-  variables: {
-    colorPrimary: '#a94e36',
-    colorForeground: '#34241d',
-    colorMutedForeground: '#817161',
-    colorDanger: '#a94e36',
-    colorBackground: '#fbf8f1',
-    colorInput: '#fcfaf5',
-    colorInputForeground: '#34241d',
-    colorNeutral: '#34241d',
-    fontFamily: 'Manrope, sans-serif',
-    borderRadius: '2px',
-  },
-  elements: {
-    rootBox: 'w-full flex justify-center',
-    cardBox: 'bg-[#fbf8f1] rounded-none w-[440px] max-w-full overflow-hidden border border-[#e1d7c8]',
-    card: '!shadow-none !border-0 !bg-transparent !rounded-none',
-    footer: '!shadow-none !border-0 !bg-transparent !rounded-none',
-    headerTitle: 'text-[#34241d] font-serif',
-    headerSubtitle: 'text-[#776858]',
-    socialButtonsBlockButtonText: 'text-[#34241d]',
-    formFieldLabel: 'text-[#554438]',
-    footerActionLink: 'text-[#a94e36]',
-    footerActionText: 'text-[#776858]',
-    dividerText: 'text-[#817161]',
-    identityPreviewEditButton: 'text-[#a94e36]',
-    formFieldSuccessText: 'text-[#47725b]',
-    alertText: 'text-[#34241d]',
-    logoBox: 'mb-2',
-    logoImage: 'max-h-12',
-    socialButtonsBlockButton: 'border-[#d9cbb9]',
-    formButtonPrimary: 'bg-[#a94e36] hover:bg-[#843b2a]',
-    formFieldInput: 'bg-[#fcfaf5] border-[#ddd2c2] text-[#34241d]',
-    footerAction: 'bg-transparent',
-    dividerLine: 'bg-[#e1d7c8]',
-    alert: 'bg-[#f4e7e1]',
-    otpCodeFieldInput: 'bg-[#fcfaf5] border-[#ddd2c2] text-[#34241d]',
-    formFieldRow: 'mb-4',
-    main: 'text-[#34241d]',
-  },
-};
 
 function Header({ cartCount, onCart, overHero = false }: { cartCount?: number; onCart?: () => void; overHero?: boolean }) {
   const [, navigate] = useLocation();
@@ -758,45 +699,78 @@ function ProductPage() {
 }
 
 function SignInPage() {
-  return <div className="relative flex min-h-[100dvh] flex-col items-center justify-center bg-[#f0e8d9] px-4 py-10"><div className="absolute right-4 top-4"><LanguageSwitcher /></div><a href={`${basePath || ''}/`} className="mb-7 serif text-3xl">Foli <i className="text-[#a94e36]">FLORA</i></a><SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} forceRedirectUrl={`${basePath}/admin`} /></div>;
-}
-function SignUpPage() {
-  return <div className="relative flex min-h-[100dvh] flex-col items-center justify-center bg-[#f0e8d9] px-4 py-10"><div className="absolute right-4 top-4"><LanguageSwitcher /></div><a href={`${basePath || ''}/`} className="mb-7 serif text-3xl">Foli <i className="text-[#a94e36]">FLORA</i></a><SignUp routing="path" path={`${basePath}/sign-up`} signInUrl={`${basePath}/sign-in`} forceRedirectUrl={`${basePath}/admin`} /></div>;
+  const { t } = useLocale();
+  const [, setLocation] = useLocation();
+  const queryClient = useQueryClient();
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSubmitting(true);
+    setError('');
+    try {
+      const response = await fetch('/api/admin/auth/login', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password }),
+      });
+      const result = await response.json().catch(() => ({})) as { error?: string };
+      if (!response.ok) throw new Error(result.error || 'Sign-in failed.');
+      setPassword('');
+      await queryClient.invalidateQueries({ queryKey: ['admin-session'] });
+      setLocation('/admin', { replace: true });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Sign-in failed.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return <div className="relative flex min-h-[100dvh] flex-col items-center justify-center bg-[#f0e8d9] px-4 py-10">
+    <div className="absolute right-4 top-4"><LanguageSwitcher /></div>
+    <a href={`${basePath || ''}/`} className="mb-7 serif text-3xl">Foli <i className="text-[#a94e36]">FLORA</i></a>
+    <section className="w-full max-w-md border border-[#e1d7c8] bg-[#fbf8f1] p-6 shadow-sm sm:p-9">
+      <p className="mono text-[9px] uppercase tracking-[.22em] text-[#a94e36]">{t('Owner sign in')}</p>
+      <h1 className="serif mt-3 text-3xl">{t('Admin access')}</h1>
+      <p className="mt-2 text-xs leading-5 text-[#776858]">{t('Enter the shared admin password to manage the store.')}</p>
+      <form className="mt-7 space-y-4" onSubmit={submit}>
+        <input type="text" name="username" value="store-owner" autoComplete="username" readOnly tabIndex={-1} aria-hidden="true" className="sr-only" />
+        <label className="block">
+          <span className="admin-label">{t('Password')}</span>
+          <input className="admin-input" type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" required autoFocus />
+        </label>
+        {error && <p className="text-xs text-[#a94e36]" role="alert">{t(error)}</p>}
+        <button className="admin-button admin-button-primary w-full justify-center" type="submit" disabled={submitting}>
+          {submitting ? <LoaderCircle className="animate-spin" size={14} /> : null}
+          {t('Sign in')}
+        </button>
+      </form>
+    </section>
+  </div>;
 }
 function ProtectedAdmin() {
-  const auth = useAuth();
-  if (!auth.isLoaded) return <div className="flex min-h-[100dvh] items-center justify-center bg-[#f1ede4]"><div className="w-48 space-y-3"><div className="skeleton-line h-5 w-28" /><div className="skeleton-line h-24 w-full" /></div></div>;
-  if (!auth.isSignedIn) return <Redirect to="/sign-in" />;
+  const session = useQuery({
+    queryKey: ['admin-session'],
+    queryFn: async () => {
+      const response = await fetch('/api/admin/auth/session', { credentials: 'same-origin' });
+      if (!response.ok) throw new Error('Could not check admin session.');
+      return response.json() as Promise<{ authenticated: boolean }>;
+    },
+    retry: false,
+    staleTime: 30_000,
+  });
+  if (session.isLoading) return <div className="flex min-h-[100dvh] items-center justify-center bg-[#f1ede4]"><div className="w-48 space-y-3"><div className="skeleton-line h-5 w-28" /><div className="skeleton-line h-24 w-full" /></div></div>;
+  if (!session.data?.authenticated) return <Redirect to="/sign-in" />;
   return <AdminApp />;
 }
 function HomeRedirect() {
   return <PublicHome />;
 }
-function ClerkCacheInvalidator() {
-  const { addListener } = useClerk();
-  const queryClient = useQueryClient();
-  const userIdRef = useRef<string | null | undefined>(undefined);
-  useEffect(() => addListener(({ user }) => {
-    const userId = user?.id ?? null;
-    if (userIdRef.current !== undefined && userIdRef.current !== userId) queryClient.clear();
-    userIdRef.current = userId;
-  }), [addListener, queryClient]);
-  return null;
-}
 function AppRoutes() {
-  const [, setLocation] = useLocation();
-  const { t } = useLocale();
-  return <ClerkProvider
-    publishableKey={clerkPubKey}
-    proxyUrl={clerkProxyUrl}
-    appearance={clerkAppearance}
-    signInUrl={`${basePath}/sign-in`}
-    signUpUrl={`${basePath}/sign-up`}
-    localization={{ signIn: { start: { title: t('Welcome back'), subtitle: t('Sign in to manage the flower room') } }, signUp: { start: { title: t('Create your account'), subtitle: t('Join Foli FLORA') } } }}
-    routerPush={(to) => setLocation(stripBase(to))}
-    routerReplace={(to) => setLocation(stripBase(to), { replace: true })}
-  >
-    <QueryClientProvider client={queryClient}><ClerkCacheInvalidator />
+  return <QueryClientProvider client={queryClient}>
       <ErrorBoundary>
         <Switch>
           <Route path="/" component={HomeRedirect} />
@@ -804,13 +778,12 @@ function AppRoutes() {
           <Route path="/product/:slug" component={ProductPage} />
           <Route path="/admin/*?" component={ProtectedAdmin} />
           <Route path="/sign-in/*?" component={SignInPage} />
-          <Route path="/sign-up/*?" component={SignUpPage} />
+          <Route path="/sign-up/*?" component={() => <Redirect to="/sign-in" />} />
           <Route component={NotFound} />
         </Switch>
       </ErrorBoundary>
       <Toaster />
-    </QueryClientProvider>
-  </ClerkProvider>;
+    </QueryClientProvider>;
 }
 
 const queryClient = new QueryClient();
