@@ -341,8 +341,6 @@ function PublicHome() {
     <Header cartCount={cartCount} onCart={() => setCartOpen(true)} overHero />
     <main>
       <section className="flora-hero relative overflow-hidden text-[#f4ead9]">
-        <img src={`${import.meta.env.BASE_URL}assets/hero-bouquet-backdrop.webp`} alt="" aria-hidden="true" className="hero-backdrop pointer-events-none absolute inset-0 h-full w-full object-cover" />
-        <div className="hero-glow pointer-events-none absolute inset-0" />
         <div className="hero-layout relative mx-auto grid max-w-[1440px] items-start gap-7 px-5 pb-10 pt-[118px] sm:px-10 sm:pt-[138px] lg:min-h-[690px] lg:grid-cols-[1fr_.92fr] lg:items-center lg:px-20 lg:py-16">
           <div className="hero-copy relative z-10">
             <div className="mb-6 flex items-center gap-3 sm:mb-8"><span className="h-px w-9 bg-[#c79b58]" /><p className="mono text-[9px] uppercase tracking-[.25em] text-[#d5b478] sm:tracking-[.3em]">Real flowers, thoughtfully arranged</p></div>

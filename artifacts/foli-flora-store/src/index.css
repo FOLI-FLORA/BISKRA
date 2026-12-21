@@ -283,17 +283,7 @@
 .menu-link:hover { color: #a94e36; border-color: #a94e36; }
 .flora-hero {
   isolation: isolate;
-  background: #160d08;
-}
-.hero-backdrop {
-  z-index: -2;
-  object-position: center 54%;
-}
-.hero-glow {
-  z-index: -1;
-  background:
-    linear-gradient(90deg, rgba(20, 11, 7, .78) 0%, rgba(20, 11, 7, .55) 46%, rgba(20, 11, 7, .16) 100%),
-    linear-gradient(0deg, rgba(20, 11, 7, .28), rgba(20, 11, 7, .08));
+  background: linear-gradient(115deg, #291a12 0%, #3b271b 54%, #25170f 100%);
 }
 .hero-title { font-size: clamp(4.1rem, 9.6vw, 8.15rem); }
 .hero-script {
