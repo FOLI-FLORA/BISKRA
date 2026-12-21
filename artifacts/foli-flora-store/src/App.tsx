@@ -641,7 +641,10 @@ function ProductPage() {
   const [count, setCount] = useState(1);
   const [checkout, setCheckout] = useState(false);
   const product = query.data;
-  useEffect(() => { setCount(1); }, [slug]);
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    setCount(1);
+  }, [slug]);
   return <div className="grain min-h-[100dvh] bg-[#f0e8d9] text-[#3a271b]"><Header />
     <main className="mx-auto max-w-[1280px] px-5 py-7 sm:px-9 sm:py-10 lg:px-16">
       <a href={`${basePath || ''}/PRODUCTS`} className="group mb-8 flex w-fit items-center gap-2 text-[9px] uppercase tracking-[.16em] text-[#806955] hover:text-[#a94e36]"><ArrowLeft size={14} /> Back to the collection</a>
