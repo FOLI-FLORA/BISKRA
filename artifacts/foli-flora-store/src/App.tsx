@@ -158,14 +158,14 @@ function StoreFooter({ className = '' }: { className?: string }) {
   const atelierHref = `${homeHref}#atelier`;
 
   return <footer id="site-footer" className={`flora-footer ${className}`}>
-    <section className="footer-note relative isolate overflow-hidden border-b border-[#c79b58]/35">
+    <section className="footer-note relative isolate overflow-hidden border-b border-[#c9b99e]">
       <img src={`${import.meta.env.BASE_URL}assets/atelier-vase.jpg`} alt="" aria-hidden="true" className="footer-note-image pointer-events-none absolute right-0 top-0 h-full object-cover" />
       <div className="footer-note-shade pointer-events-none absolute inset-0" />
       <div className="footer-note-inner relative mx-auto flex max-w-[1440px] items-center px-6 py-12 sm:px-10 sm:py-14 lg:px-20">
         <div className="max-w-xl">
-          <p className="mono text-[9px] uppercase tracking-[.24em] text-[#d5b478]">{t('A little note from the atelier')}</p>
-          <h2 className="serif mt-3 text-4xl leading-none sm:text-5xl">{t('Stay in the loop')}</h2>
-          <p className="mt-3 max-w-md text-[11px] leading-6 text-[#d4c5b3]">{t('Discover seasonal arrangements, new collections, and thoughtful details from Foli FLORA.')}</p>
+          <p className="mono text-[9px] uppercase tracking-[.24em] text-[#a94e36]">{t('A little note from the atelier')}</p>
+          <h2 className="serif mt-3 text-4xl leading-none tracking-[-.025em] text-[#34241d] sm:text-5xl">{t('Stay in the loop')}</h2>
+          <p className="mt-3 max-w-md text-[11px] leading-6 text-[#715d4c]">{t('Discover seasonal arrangements, new collections, and thoughtful details from Foli FLORA.')}</p>
           <div aria-hidden="true" className="footer-signup-form mt-5 flex max-w-[470px] items-stretch gap-2">
             <span className="footer-signup-placeholder min-w-0 flex-1 px-4 py-3 text-[10px]">{t('Your email address')}</span>
             <span className="footer-signup-button inline-flex items-center justify-center gap-2 px-5 py-3 text-[9px] uppercase tracking-[.15em]">
@@ -177,12 +177,12 @@ function StoreFooter({ className = '' }: { className?: string }) {
     </section>
     <div className="footer-main mx-auto grid max-w-[1440px] grid-cols-2 gap-8 px-6 py-10 sm:grid-cols-[1.2fr_.8fr_.8fr] sm:gap-10 sm:px-10 sm:py-12 lg:px-20">
       <div className="col-span-2 sm:col-span-1">
-        <a href={homeHref} className="serif inline-block text-3xl italic text-[#d5b478]">Foli Flora</a>
-        <p className="mono mt-2 text-[8px] uppercase tracking-[.2em] text-[#9c856e]">{t('Flowers, thoughtfully arranged')}</p>
-        <p className="mt-4 max-w-xs text-[10px] leading-5 text-[#ad9882]">{t('Composed by hand in Algeria. Made slowly, and given generously.')}</p>
+        <a href={homeHref} className="serif inline-block text-4xl italic tracking-[-.03em] text-[#a94e36]">Foli Flora</a>
+        <p className="mono mt-2 text-[8px] uppercase tracking-[.2em] text-[#9a846e]">{t('Flowers, thoughtfully arranged')}</p>
+        <p className="mt-4 max-w-xs text-[11px] leading-6 text-[#715d4c]">{t('Composed by hand in Algeria. Made slowly, and given generously.')}</p>
       </div>
       <nav aria-label={t('Quick links')}>
-        <h3 className="mono mb-4 text-[9px] uppercase tracking-[.18em] text-[#d5b478]">{t('Quick links')}</h3>
+        <h3 className="mono mb-4 text-[9px] uppercase tracking-[.18em] text-[#a94e36]">{t('Quick links')}</h3>
         <ul className="space-y-3">
           <li><a className="footer-link" href={homeHref}>{t('Home')}</a></li>
           <li><a className="footer-link" href={collectionHref}>{t('The collection')}</a></li>
@@ -190,7 +190,7 @@ function StoreFooter({ className = '' }: { className?: string }) {
         </ul>
       </nav>
       <nav aria-label={t('Support')}>
-        <h3 className="mono mb-4 text-[9px] uppercase tracking-[.18em] text-[#d5b478]">{t('Support')}</h3>
+        <h3 className="mono mb-4 text-[9px] uppercase tracking-[.18em] text-[#a94e36]">{t('Support')}</h3>
         <ul className="space-y-3">
           <li><a className="footer-link" href={atelierHref}>{t('Delivery information')}</a></li>
           <li><a className="footer-link" href={atelierHref}>{t('Contact the atelier')}</a></li>
@@ -198,12 +198,12 @@ function StoreFooter({ className = '' }: { className?: string }) {
         </ul>
       </nav>
     </div>
-    <div className="footer-bottom relative overflow-hidden border-t border-[#c79b58]/25 px-6 py-5 sm:px-10 lg:px-20">
+    <div className="footer-bottom relative overflow-hidden border-t border-[#c9b99e] px-6 py-5 sm:px-10 lg:px-20">
       <svg aria-hidden="true" viewBox="0 0 1440 48" preserveAspectRatio="none" className="footer-wave pointer-events-none absolute inset-x-0 top-0 h-12 w-full">
         <path d="M0 26 C170 3 245 45 420 23 S690 5 860 27 S1120 42 1440 13" fill="none" stroke="currentColor" strokeOpacity=".45" strokeWidth="1" />
         <path d="M0 36 C200 17 310 50 500 31 S800 14 980 35 S1240 45 1440 25" fill="none" stroke="currentColor" strokeOpacity=".22" strokeWidth="1" />
       </svg>
-      <p className="relative mono text-[8px] uppercase tracking-[.14em] text-[#9c856e]">© {new Date().getFullYear()} Foli FLORA · {t('Composed by hand, in Algeria')}</p>
+      <p className="relative mono text-[8px] uppercase tracking-[.14em] text-[#8e7b68]">© {new Date().getFullYear()} Foli FLORA · {t('Composed by hand, in Algeria')}</p>
     </div>
   </footer>;
 }
