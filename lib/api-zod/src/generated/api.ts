@@ -123,7 +123,9 @@ export const GetAdminDashboardResponse = zod.object({
   "quantity": zod.int(),
   "unitPriceDzd": zod.int()
 })),
-  "floristNote": zod.string()
+  "floristNote": zod.string(),
+  "stockReviewRequired": zod.boolean().optional(),
+  "reservedAtSubmission": zod.boolean().optional()
 }).optional()
 })),
   "createdAt": zod.coerce.date(),
@@ -551,7 +553,9 @@ export const PlaceOrderResponse = zod.object({
   "quantity": zod.int(),
   "unitPriceDzd": zod.int()
 })),
-  "floristNote": zod.string()
+  "floristNote": zod.string(),
+  "stockReviewRequired": zod.boolean().optional(),
+  "reservedAtSubmission": zod.boolean().optional()
 }).optional()
 })),
   "createdAt": zod.coerce.date(),
@@ -596,7 +600,9 @@ export const ListOrdersResponseItem = zod.object({
   "quantity": zod.int(),
   "unitPriceDzd": zod.int()
 })),
-  "floristNote": zod.string()
+  "floristNote": zod.string(),
+  "stockReviewRequired": zod.boolean().optional(),
+  "reservedAtSubmission": zod.boolean().optional()
 }).optional()
 })),
   "createdAt": zod.coerce.date(),
@@ -642,7 +648,9 @@ export const GetOrderResponse = zod.object({
   "quantity": zod.int(),
   "unitPriceDzd": zod.int()
 })),
-  "floristNote": zod.string()
+  "floristNote": zod.string(),
+  "stockReviewRequired": zod.boolean().optional(),
+  "reservedAtSubmission": zod.boolean().optional()
 }).optional()
 })),
   "createdAt": zod.coerce.date(),
@@ -691,7 +699,9 @@ export const UpdateOrderStatusResponse = zod.object({
   "quantity": zod.int(),
   "unitPriceDzd": zod.int()
 })),
-  "floristNote": zod.string()
+  "floristNote": zod.string(),
+  "stockReviewRequired": zod.boolean().optional(),
+  "reservedAtSubmission": zod.boolean().optional()
 }).optional()
 })),
   "createdAt": zod.coerce.date(),

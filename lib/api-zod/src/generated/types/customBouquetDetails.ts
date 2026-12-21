@@ -18,4 +18,6 @@ export interface CustomBouquetDetails {
   stemCount: number;
   stems: CustomBouquetDetailsStemsItem[];
   floristNote: string;
+  stockReviewRequired?: boolean;
+  reservedAtSubmission?: boolean;
 }

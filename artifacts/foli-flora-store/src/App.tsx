@@ -506,7 +506,11 @@ function PublicHome() {
   const visible = products.filter((product) => activeCategory === 'All pieces' || product.categoryName === activeCategory);
   const bouquetCategory = categoriesQuery.data?.find((category) => category.slug === 'bouquet-du-jour' || category.name === 'Bouquet du jour');
   const bouquetCategoryName = bouquetCategory?.name ?? 'Bouquet du jour';
-  const bouquetProducts = products.filter((product) => product.categoryName === bouquetCategoryName);
+  const bouquetProducts = products.filter((product) =>
+    product.categoryName === bouquetCategoryName
+    && !product.hasPendingReservation
+    && product.availableStock > 0,
+  );
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
   const add = (product: StoreProduct) => {
     if (product.availableStock < 1) return;

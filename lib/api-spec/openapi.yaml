@@ -765,6 +765,8 @@ components:
               quantity: { type: integer }
               unitPriceDzd: { type: integer }
         floristNote: { type: string }
+        stockReviewRequired: { type: boolean }
+        reservedAtSubmission: { type: boolean }
     OrderStatusInput:
       type: object
       required: [status]

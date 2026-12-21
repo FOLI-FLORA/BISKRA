@@ -18,6 +18,8 @@ export type CustomBouquetOrderDetails = {
     unitPriceDzd: number;
   }>;
   floristNote: string;
+  stockReviewRequired?: boolean;
+  reservedAtSubmission?: boolean;
 };
 
 export const ordersTable = pgTable("orders", {

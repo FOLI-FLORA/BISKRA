@@ -80,8 +80,11 @@ function planFloristMix(
     }
     attempts += 1;
   }
-  if ([...selected.values()].reduce((sum, count) => sum + count, 0) !== stemCount) {
-    throw new Error("INSUFFICIENT_STEM_STOCK");
+  let fallbackAttempt = 0;
+  while ([...selected.values()].reduce((sum, count) => sum + count, 0) < stemCount) {
+    const stemId = FLORIST_MIX_STEMS[(attempts + fallbackAttempt) % FLORIST_MIX_STEMS.length];
+    selected.set(stemId, (selected.get(stemId) ?? 0) + 1);
+    fallbackAttempt += 1;
   }
   return selected;
 }
@@ -185,10 +188,7 @@ router.post("/orders", async (req, res): Promise<void> => {
           for (const stem of bouquet.stems) selected.set(stem.stemId, (selected.get(stem.stemId) ?? 0) + stem.quantity);
         }
         for (const [stemId, count] of selected) {
-          const stem = stemInventory.get(stemId);
-          if (!stem || stem.stockOnHand - stem.reservedStock - (customStemQuantities.get(stemId) ?? 0) < count) {
-            throw new Error("INSUFFICIENT_STEM_STOCK");
-          }
+          if (!stemInventory.has(stemId)) throw new Error("INVALID_CUSTOM_BOUQUET");
           customStemQuantities.set(stemId, (customStemQuantities.get(stemId) ?? 0) + count);
         }
         const normalized = normalizeCustomBouquet(bouquet, selected);
@@ -200,7 +200,19 @@ router.post("/orders", async (req, res): Promise<void> => {
           customDetails: normalized.details,
         };
       });
-      const items = [...productItems, ...customItems];
+      const customStockAvailable = [...customStemQuantities].every(([stemId, requested]) => {
+        const stem = stemInventory.get(stemId);
+        return Boolean(stem && stem.stockOnHand - stem.reservedStock >= requested);
+      });
+      const savedCustomItems = customItems.map((item) => ({
+        ...item,
+        customDetails: {
+          ...item.customDetails,
+          stockReviewRequired: !customStockAvailable,
+          reservedAtSubmission: customStockAvailable,
+        },
+      }));
+      const items = [...productItems, ...savedCustomItems];
       const deliveryFee = (parsed.data.fulfillment ?? "delivery") === "pickup" ? 0 : settings?.deliveryFeeDzd ?? 0;
       const totalDzd = items.reduce((sum, item) => sum + item.unitPriceDzd * item.quantity, deliveryFee);
       const [order] = await tx.insert(ordersTable).values({
@@ -230,11 +242,13 @@ router.post("/orders", async (req, res): Promise<void> => {
           note: `Reserved for ${order.orderNumber}`,
         });
       }
-      for (const [stemId, requested] of customStemQuantities) {
-        const stem = stemInventory.get(stemId)!;
-        await tx.update(customBouquetStemsTable)
-          .set({ reservedStock: stem.reservedStock + requested })
-          .where(eq(customBouquetStemsTable.id, stemId));
+      if (customStockAvailable) {
+        for (const [stemId, requested] of customStemQuantities) {
+          const stem = stemInventory.get(stemId)!;
+          await tx.update(customBouquetStemsTable)
+            .set({ reservedStock: stem.reservedStock + requested })
+            .where(eq(customBouquetStemsTable.id, stemId));
+        }
       }
       return { order, items };
     });
@@ -351,22 +365,40 @@ adminRouter.patch("/admin/orders/:id/status", async (req, res): Promise<void> =>
             const stem = customStems.get(selection.stemId);
             if (!stem) throw new Error("INVENTORY_MISMATCH");
 
+            const reservedAtSubmission = item.customDetails.reservedAtSubmission !== false;
             if (order.status === "pending" && nextStatus === "confirmed") {
-              if (stem.reservedStock < selection.quantity || stem.stockOnHand < selection.quantity) {
-                throw new Error("INVENTORY_MISMATCH");
+              if (reservedAtSubmission) {
+                if (stem.reservedStock < selection.quantity || stem.stockOnHand < selection.quantity) {
+                  throw new Error("INVENTORY_MISMATCH");
+                }
+                await tx.update(customBouquetStemsTable).set({
+                  reservedStock: stem.reservedStock - selection.quantity,
+                  stockOnHand: stem.stockOnHand - selection.quantity,
+                }).where(eq(customBouquetStemsTable.id, stem.id));
+                stem.reservedStock -= selection.quantity;
+                stem.stockOnHand -= selection.quantity;
+              } else {
+                if (stem.stockOnHand - stem.reservedStock < selection.quantity) {
+                  throw new Error("INSUFFICIENT_STEM_STOCK");
+                }
+                await tx.update(customBouquetStemsTable)
+                  .set({ stockOnHand: stem.stockOnHand - selection.quantity })
+                  .where(eq(customBouquetStemsTable.id, stem.id));
+                stem.stockOnHand -= selection.quantity;
               }
-              await tx.update(customBouquetStemsTable).set({
-                reservedStock: stem.reservedStock - selection.quantity,
-                stockOnHand: stem.stockOnHand - selection.quantity,
-              }).where(eq(customBouquetStemsTable.id, stem.id));
-              stem.reservedStock -= selection.quantity;
-              stem.stockOnHand -= selection.quantity;
+              if (item.customDetails.stockReviewRequired) {
+                await tx.update(orderItemsTable).set({
+                  customDetails: { ...item.customDetails, stockReviewRequired: false },
+                }).where(eq(orderItemsTable.id, item.id));
+              }
             } else if (order.status === "pending" && (nextStatus === "rejected" || nextStatus === "cancelled")) {
-              if (stem.reservedStock < selection.quantity) throw new Error("INVENTORY_MISMATCH");
-              await tx.update(customBouquetStemsTable)
-                .set({ reservedStock: stem.reservedStock - selection.quantity })
-                .where(eq(customBouquetStemsTable.id, stem.id));
-              stem.reservedStock -= selection.quantity;
+              if (reservedAtSubmission) {
+                if (stem.reservedStock < selection.quantity) throw new Error("INVENTORY_MISMATCH");
+                await tx.update(customBouquetStemsTable)
+                  .set({ reservedStock: stem.reservedStock - selection.quantity })
+                  .where(eq(customBouquetStemsTable.id, stem.id));
+                stem.reservedStock -= selection.quantity;
+              }
             } else if (acceptedStatuses.has(order.status) && nextStatus === "cancelled") {
               await tx.update(customBouquetStemsTable)
                 .set({ stockOnHand: stem.stockOnHand + selection.quantity })
@@ -432,6 +464,10 @@ adminRouter.patch("/admin/orders/:id/status", async (req, res): Promise<void> =>
     if (error instanceof Error && error.message === "INVENTORY_MISMATCH") {
       req.log.error({ orderId: params.data.id }, "Order reservation does not match inventory");
       res.status(409).json({ error: "Inventory changed unexpectedly; review stock before updating this order." });
+      return;
+    }
+    if (error instanceof Error && error.message === "INSUFFICIENT_STEM_STOCK") {
+      res.status(409).json({ error: "One or more custom bouquet stems are unavailable. Restock them before confirming this order." });
       return;
     }
     req.log.error({ err: error }, "Could not update order status");

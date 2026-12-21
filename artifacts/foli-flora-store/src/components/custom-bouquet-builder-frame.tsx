@@ -176,7 +176,7 @@ export function CustomBouquetBuilderFrame() {
       title="نسّق باقتك"
       srcDoc={srcDoc}
       sandbox="allow-scripts"
-      className="block h-[100dvh] min-h-[680px] w-full border-0"
+      className="block h-[100dvh] min-h-[680px] w-full border-0 md:min-h-0"
       loading="lazy"
     />
   </section>;
