@@ -116,7 +116,18 @@ function Header({ cartCount, onCart, overHero = false }: { cartCount?: number; o
           {menuOpen ? <X size={19} strokeWidth={1.5} /> : <Menu size={20} strokeWidth={1.45} />}
         </button>
       </div>
-      <a href={`${basePath || ''}/`} className="wordmark-link mx-auto block" aria-label="Foli FLORA home">
+      <a
+        href={`${basePath || ''}/`}
+        onClick={(event) => {
+          if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          setMenuOpen(false);
+          navigate('/');
+          window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+        }}
+        className="wordmark-link mx-auto block"
+        aria-label="Foli FLORA home"
+      >
         <img src={`${import.meta.env.BASE_URL}assets/${overHero && !isScrolled ? 'foli-flora-wordmark-white.png' : 'foli-flora-wordmark-atelier.png'}`} alt="Foli FLORA" className="header-wordmark" />
       </a>
       <div className="flex items-center justify-end">
