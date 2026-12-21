@@ -586,3 +586,8 @@
   .wordmark-crop-header { background-size: 100% auto; }
   .product-card .product-image { transform: scale(1.015); }
 }
+
+html[dir='rtl'] .text-left { text-align: right; }
+html[dir='rtl'] .text-right { text-align: left; }
+html[lang='ar'] body { font-family: Arial, Tahoma, sans-serif; }
+html[lang='ar'] .serif { font-family: Georgia, 'Times New Roman', serif; }

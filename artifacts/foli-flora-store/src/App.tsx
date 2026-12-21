@@ -13,13 +13,15 @@ import type { OrderInput, StoreProduct, StoreSettings } from '@workspace/api-cli
 import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { LanguageSwitcher, LocaleProvider, useLocale } from '@/lib/locale';
+import type { Locale } from '@/lib/locale';
 import NotFound from '@/pages/not-found';
 import { AdminApp } from '@/pages/admin';
 
 type CartLine = { product: StoreProduct; quantity: number };
 let hasShownStoreSplash = false;
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
-const money = (amount: number) => `${Math.round(amount).toLocaleString('fr-DZ')} DA`;
+const money = (amount: number, locale: Locale) => `${Math.round(amount).toLocaleString(`${locale}-DZ`)} ${locale === 'ar' ? 'دج' : 'DA'}`;
 const imageUrl = (url?: string) => {
   if (!url) return '';
   if (/^(https?:|data:|blob:)/i.test(url)) return url;
@@ -89,6 +91,7 @@ const clerkAppearance = {
 
 function Header({ cartCount, onCart, overHero = false }: { cartCount?: number; onCart?: () => void; overHero?: boolean }) {
   const [, navigate] = useLocation();
+  const { t } = useLocale();
   const [menuOpen, setMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(() => typeof window !== 'undefined' && window.scrollY > 24);
   useEffect(() => {
@@ -112,7 +115,7 @@ function Header({ cartCount, onCart, overHero = false }: { cartCount?: number; o
   return <header className={`store-header sticky top-0 z-30 ${overHero ? `store-header--hero${isScrolled ? ' is-scrolled' : ''}` : ''}`}>
     <div className="header-inner mx-auto grid h-[74px] max-w-[1440px] grid-cols-3 items-center px-4 sm:px-8 lg:px-12">
       <div className="flex items-center">
-        <button type="button" onClick={() => setMenuOpen((open) => !open)} aria-expanded={menuOpen} aria-controls="store-navigation" aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'} className="header-icon flex h-11 w-11 items-center justify-center transition-colors hover:text-[#a94e36]">
+        <button type="button" onClick={() => setMenuOpen((open) => !open)} aria-expanded={menuOpen} aria-controls="store-navigation" aria-label={t(menuOpen ? 'Close navigation menu' : 'Open navigation menu')} className="header-icon flex h-11 w-11 items-center justify-center transition-colors hover:text-[#a94e36]">
           {menuOpen ? <X size={19} strokeWidth={1.5} /> : <Menu size={20} strokeWidth={1.45} />}
         </button>
       </div>
@@ -126,28 +129,30 @@ function Header({ cartCount, onCart, overHero = false }: { cartCount?: number; o
           window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
         }}
         className="wordmark-link mx-auto block"
-        aria-label="Foli FLORA home"
+        aria-label={t('Foli FLORA home')}
       >
         <img src={`${import.meta.env.BASE_URL}assets/${overHero && !isScrolled ? 'foli-flora-wordmark-white.png' : 'foli-flora-wordmark-atelier.png'}`} alt="Foli FLORA" className="header-wordmark" />
       </a>
-      <div className="flex items-center justify-end">
-        {onCart && <button type="button" onClick={onCart} className="header-bag relative flex items-center gap-2 px-2 py-2 transition-colors hover:text-[#a94e36]" aria-label={`Open order bag${cartCount ? `, ${cartCount} items` : ''}`}>
-          <ShoppingBag size={18} strokeWidth={1.45} /><span className="mono text-[9px] uppercase tracking-[.18em]">Bag</span>
+      <div className="flex items-center justify-end gap-2">
+        <LanguageSwitcher />
+        {onCart && <button type="button" onClick={onCart} className="header-bag relative flex items-center gap-2 px-2 py-2 transition-colors hover:text-[#a94e36]" aria-label={`${t('Open order bag')}${cartCount ? `, ${cartCount} ${t('items')}` : ''}`}>
+          <ShoppingBag size={18} strokeWidth={1.45} /><span className="mono text-[9px] uppercase tracking-[.18em]">{t('Bag')}</span>
           {cartCount ? <span className="absolute -right-1 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#a94e36] px-1 text-[9px] text-white">{cartCount}</span> : null}
         </button>}
       </div>
     </div>
-    <nav id="store-navigation" aria-label="Main navigation" hidden={!menuOpen} className="store-menu absolute left-0 right-0 top-full z-40 border-t border-[#cdbda8] px-6 py-7 shadow-lg sm:px-10">
+    <nav id="store-navigation" aria-label={t('Main navigation')} hidden={!menuOpen} className="store-menu absolute left-0 right-0 top-full z-40 border-t border-[#cdbda8] px-6 py-7 shadow-lg sm:px-10">
       <div className="mx-auto flex max-w-[1320px] flex-col gap-5 sm:flex-row sm:items-center sm:justify-center sm:gap-12">
-        <button type="button" onClick={() => goTo('collections')} className="menu-link text-left">The collection <ArrowRight size={14} /></button>
-        <button type="button" onClick={() => goTo('atelier')} className="menu-link text-left">Our atelier <ArrowRight size={14} /></button>
-        <button type="button" onClick={() => goTo('sign-in')} className="menu-link text-left">Owner sign in <ArrowRight size={14} /></button>
+        <button type="button" onClick={() => goTo('collections')} className="menu-link text-left">{t('The collection')} <ArrowRight size={14} /></button>
+        <button type="button" onClick={() => goTo('atelier')} className="menu-link text-left">{t('Our atelier')} <ArrowRight size={14} /></button>
+        <button type="button" onClick={() => goTo('sign-in')} className="menu-link text-left">{t('Owner sign in')} <ArrowRight size={14} /></button>
       </div>
     </nav>
   </header>;
 }
 
 function StoreFooter({ className = '' }: { className?: string }) {
+  const { t } = useLocale();
   const homeHref = `${basePath || ''}/`;
   const collectionHref = `${basePath || ''}/PRODUCTS`;
   const atelierHref = `${homeHref}#atelier`;
@@ -158,13 +163,13 @@ function StoreFooter({ className = '' }: { className?: string }) {
       <div className="footer-note-shade pointer-events-none absolute inset-0" />
       <div className="footer-note-inner relative mx-auto flex max-w-[1440px] items-center px-6 py-12 sm:px-10 sm:py-14 lg:px-20">
         <div className="max-w-xl">
-          <p className="mono text-[9px] uppercase tracking-[.24em] text-[#d5b478]">A little note from the atelier</p>
-          <h2 className="serif mt-3 text-4xl leading-none sm:text-5xl">Stay in the loop</h2>
-          <p className="mt-3 max-w-md text-[11px] leading-6 text-[#d4c5b3]">Discover seasonal arrangements, new collections, and thoughtful details from Foli FLORA.</p>
+          <p className="mono text-[9px] uppercase tracking-[.24em] text-[#d5b478]">{t('A little note from the atelier')}</p>
+          <h2 className="serif mt-3 text-4xl leading-none sm:text-5xl">{t('Stay in the loop')}</h2>
+          <p className="mt-3 max-w-md text-[11px] leading-6 text-[#d4c5b3]">{t('Discover seasonal arrangements, new collections, and thoughtful details from Foli FLORA.')}</p>
           <div aria-hidden="true" className="footer-signup-form mt-5 flex max-w-[470px] items-stretch gap-2">
-            <span className="footer-signup-placeholder min-w-0 flex-1 px-4 py-3 text-[10px]">Your email address</span>
+            <span className="footer-signup-placeholder min-w-0 flex-1 px-4 py-3 text-[10px]">{t('Your email address')}</span>
             <span className="footer-signup-button inline-flex items-center justify-center gap-2 px-5 py-3 text-[9px] uppercase tracking-[.15em]">
-              Subscribe <ArrowRight size={13} />
+              {t('Subscribe')} <ArrowRight size={13} />
             </span>
           </div>
         </div>
@@ -173,23 +178,23 @@ function StoreFooter({ className = '' }: { className?: string }) {
     <div className="footer-main mx-auto grid max-w-[1440px] grid-cols-2 gap-8 px-6 py-10 sm:grid-cols-[1.2fr_.8fr_.8fr] sm:gap-10 sm:px-10 sm:py-12 lg:px-20">
       <div className="col-span-2 sm:col-span-1">
         <a href={homeHref} className="serif inline-block text-3xl italic text-[#d5b478]">Foli Flora</a>
-        <p className="mono mt-2 text-[8px] uppercase tracking-[.2em] text-[#9c856e]">Flowers, thoughtfully arranged</p>
-        <p className="mt-4 max-w-xs text-[10px] leading-5 text-[#ad9882]">Composed by hand in Algeria. Made slowly, and given generously.</p>
+        <p className="mono mt-2 text-[8px] uppercase tracking-[.2em] text-[#9c856e]">{t('Flowers, thoughtfully arranged')}</p>
+        <p className="mt-4 max-w-xs text-[10px] leading-5 text-[#ad9882]">{t('Composed by hand in Algeria. Made slowly, and given generously.')}</p>
       </div>
-      <nav aria-label="Quick links">
-        <h3 className="mono mb-4 text-[9px] uppercase tracking-[.18em] text-[#d5b478]">Quick links</h3>
+      <nav aria-label={t('Quick links')}>
+        <h3 className="mono mb-4 text-[9px] uppercase tracking-[.18em] text-[#d5b478]">{t('Quick links')}</h3>
         <ul className="space-y-3">
-          <li><a className="footer-link" href={homeHref}>Home</a></li>
-          <li><a className="footer-link" href={collectionHref}>The collection</a></li>
-          <li><a className="footer-link" href={atelierHref}>Our atelier</a></li>
+          <li><a className="footer-link" href={homeHref}>{t('Home')}</a></li>
+          <li><a className="footer-link" href={collectionHref}>{t('The collection')}</a></li>
+          <li><a className="footer-link" href={atelierHref}>{t('Our atelier')}</a></li>
         </ul>
       </nav>
-      <nav aria-label="Support">
-        <h3 className="mono mb-4 text-[9px] uppercase tracking-[.18em] text-[#d5b478]">Support</h3>
+      <nav aria-label={t('Support')}>
+        <h3 className="mono mb-4 text-[9px] uppercase tracking-[.18em] text-[#d5b478]">{t('Support')}</h3>
         <ul className="space-y-3">
-          <li><a className="footer-link" href={atelierHref}>Delivery information</a></li>
-          <li><a className="footer-link" href={atelierHref}>Contact the atelier</a></li>
-          <li><a className="footer-link" href={collectionHref}>Ordering details</a></li>
+          <li><a className="footer-link" href={atelierHref}>{t('Delivery information')}</a></li>
+          <li><a className="footer-link" href={atelierHref}>{t('Contact the atelier')}</a></li>
+          <li><a className="footer-link" href={collectionHref}>{t('Ordering details')}</a></li>
         </ul>
       </nav>
     </div>
@@ -198,36 +203,39 @@ function StoreFooter({ className = '' }: { className?: string }) {
         <path d="M0 26 C170 3 245 45 420 23 S690 5 860 27 S1120 42 1440 13" fill="none" stroke="currentColor" strokeOpacity=".45" strokeWidth="1" />
         <path d="M0 36 C200 17 310 50 500 31 S800 14 980 35 S1240 45 1440 25" fill="none" stroke="currentColor" strokeOpacity=".22" strokeWidth="1" />
       </svg>
-      <p className="relative mono text-[8px] uppercase tracking-[.14em] text-[#9c856e]">© {new Date().getFullYear()} Foli FLORA · Composed by hand, in Algeria</p>
+      <p className="relative mono text-[8px] uppercase tracking-[.14em] text-[#9c856e]">© {new Date().getFullYear()} Foli FLORA · {t('Composed by hand, in Algeria')}</p>
     </div>
   </footer>;
 }
 
 function StoreError({ error, retry }: { error: unknown; retry: () => void }) {
-  return <div className="border border-dashed border-[#c9b99e] bg-[#f6efe4] px-6 py-12 text-center"><p className="serif text-3xl">We’ll be right back.</p><p className="mx-auto mt-3 max-w-md text-xs leading-5 text-[#806955]">{error instanceof Error ? error.message : 'The collection could not be loaded right now.'}</p><button type="button" onClick={retry} className="mt-6 border-b border-[#a94e36] pb-1 text-[10px] uppercase tracking-[.15em] text-[#a94e36]">Try again</button></div>;
+  const { t } = useLocale();
+  return <div className="border border-dashed border-[#c9b99e] bg-[#f6efe4] px-6 py-12 text-center"><p className="serif text-3xl">{t('We’ll be right back.')}</p><p className="mx-auto mt-3 max-w-md text-xs leading-5 text-[#806955]">{error instanceof Error ? error.message : t('The collection could not be loaded right now.')}</p><button type="button" onClick={retry} className="mt-6 border-b border-[#a94e36] pb-1 text-[10px] uppercase tracking-[.15em] text-[#a94e36]">{t('Try again')}</button></div>;
 }
 function ProductSkeletons() {
   return <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{Array.from({ length: 3 }, (_, index) => <div className="animate-pulse" key={index}><div className="aspect-[.88] bg-[#e1d2bd]" /><div className="mt-4 h-5 w-1/2 bg-[#e1d2bd]" /><div className="mt-2 h-3 w-2/3 bg-[#e1d2bd]" /></div>)}</div>;
 }
 function ProductCard({ product, onAdd }: { product: StoreProduct; onAdd: (product: StoreProduct) => void }) {
   const [, navigate] = useLocation();
+  const { t, locale } = useLocale();
   return <article className="product-card group">
     <div className="store-image relative aspect-[.88] overflow-hidden">
-      <button type="button" onClick={() => navigate(`/product/${encodeURIComponent(product.slug)}`)} className="absolute inset-0 w-full cursor-pointer text-left" aria-label={`View ${product.name}`}>
+      <button type="button" onClick={() => navigate(`/product/${encodeURIComponent(product.slug)}`)} className="absolute inset-0 w-full cursor-pointer text-left" aria-label={t('View {name}').replace('{name}', product.name)}>
         {product.images?.[0] ? <img src={productImage(product)} alt={product.name} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-[#aa9278]"><Flower2 size={40} strokeWidth={1} /></div>}
       </button>
       <span className="mono absolute left-3 top-3 bg-[#f5ecde]/90 px-2 py-1 text-[8px] uppercase tracking-[.13em] text-[#594738]">{product.categoryName}</span>
-      <button type="button" onClick={() => onAdd(product)} disabled={product.availableStock <= 0} className="absolute bottom-3 right-3 flex h-10 w-10 items-center justify-center bg-[#a94e36] text-[#fff7ed] transition-colors hover:bg-[#843b2a] disabled:cursor-not-allowed disabled:bg-[#9b8b79]" aria-label={`Add ${product.name} to bag`}><Plus size={18} /></button>
+      <button type="button" onClick={() => onAdd(product)} disabled={product.availableStock <= 0} className="absolute bottom-3 right-3 flex h-10 w-10 items-center justify-center bg-[#a94e36] text-[#fff7ed] transition-colors hover:bg-[#843b2a] disabled:cursor-not-allowed disabled:bg-[#9b8b79]" aria-label={t('Add {name} to bag').replace('{name}', product.name)}><Plus size={18} /></button>
     </div>
     <button type="button" onClick={() => navigate(`/product/${encodeURIComponent(product.slug)}`)} className="mt-4 flex w-full items-start justify-between gap-4 text-left">
-      <span><span className="serif block text-2xl leading-none">{product.name}</span><span className="mt-2 block line-clamp-2 text-[11px] leading-5 text-[#806955]">{product.description}</span></span><span className="mono whitespace-nowrap pt-1 text-[10px]">{money(product.priceDzd)}</span>
+      <span><span className="serif block text-2xl leading-none">{product.name}</span><span className="mt-2 block line-clamp-2 text-[11px] leading-5 text-[#806955]">{product.description}</span></span><span className="mono whitespace-nowrap pt-1 text-[10px]">{money(product.priceDzd, locale)}</span>
     </button>
-    <div className="mt-3 flex justify-between text-[9px] uppercase tracking-[.12em]"><span className="text-[#a94e36]">{product.availableStock > 0 ? 'Composed to order' : 'Temporarily unavailable'}</span><span className="text-[#887767]">{product.availableStock > 0 ? `${product.availableStock} available` : 'Restocking soon'}</span></div>
+    <div className="mt-3 flex justify-between text-[9px] uppercase tracking-[.12em]"><span className="text-[#a94e36]">{t(product.availableStock > 0 ? 'Composed to order' : 'Temporarily unavailable')}</span><span className="text-[#887767]">{product.availableStock > 0 ? `${product.availableStock} ${t('available')}` : t('Restocking soon')}</span></div>
   </article>;
 }
 
 function FeaturedProducts({ products, onAdd }: { products: StoreProduct[]; onAdd: (product: StoreProduct) => void }) {
   const [, navigate] = useLocation();
+  const { t } = useLocale();
   const sectionRef = useRef<HTMLElement | null>(null);
   const carouselRef = useRef<HTMLDivElement | null>(null);
   const slidesRef = useRef<Array<HTMLDivElement | null>>([]);
@@ -322,20 +330,20 @@ function FeaturedProducts({ products, onAdd }: { products: StoreProduct[]; onAdd
   >
     <div className="mx-auto max-w-[1440px] px-6 py-16 sm:px-10 lg:px-20 lg:py-20">
       <div className="mb-9 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
-        <div><p className="mono mb-3 text-[9px] uppercase tracking-[.24em] text-[#a94e36]">Selected by the atelier</p><h2 className="serif text-4xl leading-none sm:text-5xl">A few favorites.</h2><p className="mt-3 max-w-md text-[12px] leading-6 text-[#806955]">Thoughtful arrangements chosen from the current collection.</p></div>
-        <button type="button" onClick={() => navigate('/PRODUCTS')} className="flex w-fit items-center gap-2 border-b border-[#a94e36] pb-1 text-[9px] uppercase tracking-[.15em] text-[#a94e36] hover:text-[#843b2a]">View the collection <ArrowRight size={13} /></button>
+        <div><p className="mono mb-3 text-[9px] uppercase tracking-[.24em] text-[#a94e36]">{t('Selected by the atelier')}</p><h2 className="serif text-4xl leading-none sm:text-5xl">{t('A few favorites.')}</h2><p className="mt-3 max-w-md text-[12px] leading-6 text-[#806955]">{t('Thoughtful arrangements chosen from the current collection.')}</p></div>
+        <button type="button" onClick={() => navigate('/PRODUCTS')} className="flex w-fit items-center gap-2 border-b border-[#a94e36] pb-1 text-[9px] uppercase tracking-[.15em] text-[#a94e36] hover:text-[#843b2a]">{t('View the collection')} <ArrowRight size={13} /></button>
       </div>
-      <div ref={carouselRef} id="featured-products-carousel" dir="rtl" onScroll={syncActiveProduct} className="featured-products-track" role="region" aria-label="Featured products" tabIndex={0}>
-        {products.map((product, index) => <div key={product.id} dir="ltr" ref={(element) => { slidesRef.current[index] = element; }} className={`featured-product-slide featured-product-reveal ${revealed ? 'is-visible' : ''}`} style={{ transitionDelay: `${index * 140}ms` }} role="group" aria-roledescription="slide" aria-label={`${index + 1} of ${products.length}`}><ProductCard product={product} onAdd={onAdd} /></div>)}
+      <div ref={carouselRef} id="featured-products-carousel" dir="rtl" onScroll={syncActiveProduct} className="featured-products-track" role="region" aria-label={t('Featured products')} tabIndex={0}>
+        {products.map((product, index) => <div key={product.id} dir="ltr" ref={(element) => { slidesRef.current[index] = element; }} className={`featured-product-slide featured-product-reveal ${revealed ? 'is-visible' : ''}`} style={{ transitionDelay: `${index * 140}ms` }} role="group" aria-roledescription="slide" aria-label={t('{current} of {total}').replace('{current}', String(index + 1)).replace('{total}', String(products.length))}><ProductCard product={product} onAdd={onAdd} /></div>)}
       </div>
       <div className="mt-5 flex items-center justify-between gap-4">
         <p className="mono text-[8px] uppercase tracking-[.15em] text-[#806d5b]">
-          {prefersReducedMotion ? 'Autoplay off · reduced motion' : isHovered || isFocused ? 'Autoplay paused' : 'Autoplay · every 3 seconds'}
+          {t(prefersReducedMotion ? 'Autoplay off · reduced motion' : isHovered || isFocused ? 'Autoplay paused' : 'Autoplay · every 3 seconds')}
           {products.length > 1 && <span className="ml-3">{String(activeIndex + 1).padStart(2, '0')} / {String(products.length).padStart(2, '0')}</span>}
         </p>
-        {products.length > 1 && <div dir="rtl" role="group" className="flex items-center gap-2" aria-label="Featured product navigation">
-          <button type="button" onClick={() => moveFeaturedProduct(1)} disabled={activeIndex >= products.length - 1} aria-label="Next featured product" aria-controls="featured-products-carousel" className="flex h-10 w-10 items-center justify-center border border-[#c9b99e] text-[#3a271b] transition-colors hover:border-[#a94e36] hover:bg-[#e8dac5] disabled:cursor-not-allowed disabled:opacity-40"><ArrowLeft size={15} /></button>
-          <button type="button" onClick={() => moveFeaturedProduct(-1)} disabled={activeIndex <= 0} aria-label="Previous featured product" aria-controls="featured-products-carousel" className="flex h-10 w-10 items-center justify-center border border-[#c9b99e] text-[#3a271b] transition-colors hover:border-[#a94e36] hover:bg-[#e8dac5] disabled:cursor-not-allowed disabled:opacity-40"><ArrowRight size={15} /></button>
+        {products.length > 1 && <div dir="rtl" role="group" className="flex items-center gap-2" aria-label={t('Featured product navigation')}>
+          <button type="button" onClick={() => moveFeaturedProduct(1)} disabled={activeIndex >= products.length - 1} aria-label={t('Next featured product')} aria-controls="featured-products-carousel" className="flex h-10 w-10 items-center justify-center border border-[#c9b99e] text-[#3a271b] transition-colors hover:border-[#a94e36] hover:bg-[#e8dac5] disabled:cursor-not-allowed disabled:opacity-40"><ArrowLeft size={15} /></button>
+          <button type="button" onClick={() => moveFeaturedProduct(-1)} disabled={activeIndex <= 0} aria-label={t('Previous featured product')} aria-controls="featured-products-carousel" className="flex h-10 w-10 items-center justify-center border border-[#c9b99e] text-[#3a271b] transition-colors hover:border-[#a94e36] hover:bg-[#e8dac5] disabled:cursor-not-allowed disabled:opacity-40"><ArrowRight size={15} /></button>
         </div>}
       </div>
     </div>
@@ -373,6 +381,7 @@ function prepareBouquetMotion(source: string) {
 
 function HeroMotionSequence() {
   const [, navigate] = useLocation();
+  const { t } = useLocale();
   const sectionRef = useRef<HTMLElement | null>(null);
   const frameRef = useRef<HTMLIFrameElement | null>(null);
   const [motionHtml, setMotionHtml] = useState('');
@@ -425,17 +434,17 @@ function HeroMotionSequence() {
     };
   }, [motionHtml]);
 
-  return <section id="floral-motion" ref={sectionRef} aria-label="Foli FLORA bouquet motion" className="relative bg-[#f0e8d9]" style={{ height: '500vh' }}>
+  return <section id="floral-motion" ref={sectionRef} aria-label={t('Foli FLORA bouquet motion')} className="relative bg-[#f0e8d9]" style={{ height: '500vh' }}>
     <div className="sticky top-0 h-[100dvh] overflow-hidden bg-[#f0e8d9]">
-      {motionHtml && !loadError ? <iframe ref={frameRef} title="Animated floral handoff" srcDoc={motionHtml} sandbox="allow-scripts" tabIndex={-1} className="h-full w-full border-0" /> : loadError ? <p role="alert" className="flex h-full items-center justify-center px-6 text-center text-sm text-[#806955]">The floral motion could not be loaded.</p> : <p role="status" className="flex h-full items-center justify-center text-xs uppercase tracking-[.18em] text-[#806955]">Preparing the floral motion</p>}
+        {motionHtml && !loadError ? <iframe ref={frameRef} title={t('Animated floral handoff')} srcDoc={motionHtml} sandbox="allow-scripts" tabIndex={-1} className="h-full w-full border-0" /> : loadError ? <p role="alert" className="flex h-full items-center justify-center px-6 text-center text-sm text-[#806955]">{t('The bouquet motion could not be loaded.')}</p> : <p role="status" className="flex h-full items-center justify-center text-xs uppercase tracking-[.18em] text-[#806955]">{t('Preparing the floral motion')}</p>}
       {motionHtml && !loadError && <div className="pointer-events-none absolute inset-0 z-10" aria-live="off">
         {([
-          ['noire', 'BOUQUET NOIRE'],
-          ['rose', 'BOUQUET ROSE'],
-          ['blanc', 'BOUQUET BLANC'],
+          ['noire', t('BOUQUET NOIRE')],
+          ['rose', t('BOUQUET ROSE')],
+          ['blanc', t('BOUQUET BLANC')],
         ] as const).map(([bouquet, title]) => <div key={bouquet} className={`motion-bouquet-info ${activeBouquet === bouquet ? 'is-active' : ''}`} aria-hidden={activeBouquet !== bouquet}>
           <h2 className="motion-bouquet-title mono">{title}</h2>
-          <button type="button" onClick={() => navigate('/PRODUCTS')} className="motion-bouquet-explore">EXPLORE <ArrowRight size={14} /></button>
+          <button type="button" onClick={() => navigate('/PRODUCTS')} className="motion-bouquet-explore">{t('EXPLORE')} <ArrowRight size={14} /></button>
         </div>)}
       </div>}
     </div>
@@ -444,6 +453,7 @@ function HeroMotionSequence() {
 
 function Checkout({ lines, onClose, onSuccess }: { lines: CartLine[]; onClose: () => void; onSuccess: () => void }) {
   const client = useQueryClient();
+  const { t, locale } = useLocale();
   const placeOrder = usePlaceOrder();
   const [completeOrder, setCompleteOrder] = useState('');
   const [error, setError] = useState('');
@@ -470,16 +480,16 @@ function Checkout({ lines, onClose, onSuccess }: { lines: CartLine[]; onClose: (
   }
   return <div className="fixed inset-0 z-50 overflow-y-auto bg-[#241811]/65 p-3 sm:p-6">
     <section className="mx-auto my-4 max-w-4xl border border-[#d8c9b5] bg-[#f5ecde] shadow-2xl">
-      <div className="flex items-center justify-between border-b border-[#d5c4ae] px-5 py-4 sm:px-8"><div><p className="mono text-[9px] uppercase tracking-[.19em] text-[#a94e36]">A note for the atelier</p><h2 className="serif mt-1 text-3xl">{completeOrder ? 'Your order is with us.' : 'Delivery details'}</h2></div><button type="button" onClick={onClose} className="p-2" aria-label="Close order form"><X size={19} /></button></div>
-      {completeOrder ? <div className="px-6 py-14 text-center"><span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-[#98ae91] text-[#55765f]"><Check size={21} /></span><p className="mono mt-6 text-[9px] uppercase tracking-[.18em] text-[#55765f]">Request received</p><p className="serif mt-2 text-4xl">{completeOrder}</p><p className="mx-auto mt-3 max-w-md text-xs leading-5 text-[#806955]">Your flowers are reserved. The atelier will be in touch to confirm the details and delivery.</p><button className="mt-7 border-b border-[#a94e36] pb-1 text-[10px] uppercase tracking-[.16em] text-[#a94e36]" onClick={onClose} type="button">Return to the collection</button></div> : <form onSubmit={submit} className="grid gap-8 px-5 py-6 sm:px-8 lg:grid-cols-[1fr_.8fr]">
-        <div><p className="mono mb-5 text-[9px] uppercase tracking-[.18em]">01 / Your details</p><div className="grid gap-4 sm:grid-cols-2">
-          <label className="sm:col-span-2"><span className="mb-2 block text-[10px] text-[#685646]">Name</span><input className="w-full border-b border-[#c9b99e] bg-transparent py-2 text-xs focus:border-[#a94e36] focus:outline-none" required minLength={2} maxLength={160} value={form.customerName} onChange={(e) => setForm({ ...form, customerName: e.target.value })} /></label>
-          <label><span className="mb-2 block text-[10px] text-[#685646]">Email, if you use it</span><input className="w-full border-b border-[#c9b99e] bg-transparent py-2 text-xs focus:border-[#a94e36] focus:outline-none" type="email" maxLength={254} value={form.customerEmail} onChange={(e) => setForm({ ...form, customerEmail: e.target.value })} /></label>
-          <label><span className="mb-2 block text-[10px] text-[#685646]">Phone</span><input className="w-full border-b border-[#c9b99e] bg-transparent py-2 text-xs focus:border-[#a94e36] focus:outline-none" type="tel" required minLength={5} maxLength={40} value={form.customerPhone} onChange={(e) => setForm({ ...form, customerPhone: e.target.value })} /></label>
-          <label className="sm:col-span-2"><span className="mb-2 block text-[10px] text-[#685646]">Delivery address</span><textarea className="w-full resize-y border-b border-[#c9b99e] bg-transparent py-2 text-xs focus:border-[#a94e36] focus:outline-none" required minLength={5} maxLength={1000} rows={3} value={form.deliveryAddress} onChange={(e) => setForm({ ...form, deliveryAddress: e.target.value })} /></label>
-          <label className="sm:col-span-2"><span className="mb-2 block text-[10px] text-[#685646]">A message for the card <span className="text-[#9a846e]">(optional)</span></span><textarea className="w-full resize-y border-b border-[#c9b99e] bg-transparent py-2 text-xs focus:border-[#a94e36] focus:outline-none" maxLength={1000} rows={2} value={form.customerMessage} onChange={(e) => setForm({ ...form, customerMessage: e.target.value })} /></label>
+      <div className="flex items-center justify-between border-b border-[#d5c4ae] px-5 py-4 sm:px-8"><div><p className="mono text-[9px] uppercase tracking-[.19em] text-[#a94e36]">{t('A note for the atelier')}</p><h2 className="serif mt-1 text-3xl">{t(completeOrder ? 'Your order is with us.' : 'Delivery details')}</h2></div><button type="button" onClick={onClose} className="p-2" aria-label={t('Close order form')}><X size={19} /></button></div>
+      {completeOrder ? <div className="px-6 py-14 text-center"><span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-[#98ae91] text-[#55765f]"><Check size={21} /></span><p className="mono mt-6 text-[9px] uppercase tracking-[.18em] text-[#55765f]">{t('Request received')}</p><p className="serif mt-2 text-4xl">{completeOrder}</p><p className="mx-auto mt-3 max-w-md text-xs leading-5 text-[#806955]">{t('Your flowers are reserved. The atelier will be in touch to confirm the details and delivery.')}</p><button className="mt-7 border-b border-[#a94e36] pb-1 text-[10px] uppercase tracking-[.16em] text-[#a94e36]" onClick={onClose} type="button">{t('Return to the collection')}</button></div> : <form onSubmit={submit} className="grid gap-8 px-5 py-6 sm:px-8 lg:grid-cols-[1fr_.8fr]">
+        <div><p className="mono mb-5 text-[9px] uppercase tracking-[.18em]">{t('01 / Your details')}</p><div className="grid gap-4 sm:grid-cols-2">
+          <label className="sm:col-span-2"><span className="mb-2 block text-[10px] text-[#685646]">{t('Name')}</span><input className="w-full border-b border-[#c9b99e] bg-transparent py-2 text-xs focus:border-[#a94e36] focus:outline-none" required minLength={2} maxLength={160} value={form.customerName} onChange={(e) => setForm({ ...form, customerName: e.target.value })} /></label>
+          <label><span className="mb-2 block text-[10px] text-[#685646]">{t('Email, if you use it')}</span><input className="w-full border-b border-[#c9b99e] bg-transparent py-2 text-xs focus:border-[#a94e36] focus:outline-none" type="email" maxLength={254} value={form.customerEmail} onChange={(e) => setForm({ ...form, customerEmail: e.target.value })} /></label>
+          <label><span className="mb-2 block text-[10px] text-[#685646]">{t('Phone')}</span><input className="w-full border-b border-[#c9b99e] bg-transparent py-2 text-xs focus:border-[#a94e36] focus:outline-none" type="tel" required minLength={5} maxLength={40} value={form.customerPhone} onChange={(e) => setForm({ ...form, customerPhone: e.target.value })} /></label>
+          <label className="sm:col-span-2"><span className="mb-2 block text-[10px] text-[#685646]">{t('Delivery address')}</span><textarea className="w-full resize-y border-b border-[#c9b99e] bg-transparent py-2 text-xs focus:border-[#a94e36] focus:outline-none" required minLength={5} maxLength={1000} rows={3} value={form.deliveryAddress} onChange={(e) => setForm({ ...form, deliveryAddress: e.target.value })} /></label>
+          <label className="sm:col-span-2"><span className="mb-2 block text-[10px] text-[#685646]">{t('A message for the card')} <span className="text-[#9a846e]">{t('(optional)')}</span></span><textarea className="w-full resize-y border-b border-[#c9b99e] bg-transparent py-2 text-xs focus:border-[#a94e36] focus:outline-none" maxLength={1000} rows={2} value={form.customerMessage} onChange={(e) => setForm({ ...form, customerMessage: e.target.value })} /></label>
         </div></div>
-        <aside className="self-start bg-[#ece0ce] p-5"><p className="mono text-[9px] uppercase tracking-[.18em]">02 / Your selection</p><div className="mt-5 divide-y divide-[#d6c4ac]">{lines.map(({ product, quantity }) => <div key={product.id} className="flex items-start justify-between gap-4 py-3"><span><span className="serif text-xl">{product.name}</span><span className="mt-1 block text-[10px] text-[#806955]">Quantity {quantity}</span></span><span className="mono pt-1 text-[10px]">{money(product.priceDzd)} each</span></div>)}</div><p className="mt-4 text-[10px] leading-5 text-[#806955]">The atelier will confirm availability and the complete total before fulfillment. No payment is taken online.</p>{error && <p className="mt-4 text-[10px] text-[#a94e36]" role="alert">{error}</p>}<button type="submit" disabled={placeOrder.isPending} className="mt-5 flex w-full items-center justify-center gap-2 bg-[#a94e36] py-3.5 text-[10px] uppercase tracking-[.16em] text-[#fff7ed] transition-colors hover:bg-[#843b2a] disabled:opacity-60">{placeOrder.isPending ? <LoaderCircle size={15} className="animate-spin" /> : null}Send order request <ArrowRight size={14} /></button></aside>
+        <aside className="self-start bg-[#ece0ce] p-5"><p className="mono text-[9px] uppercase tracking-[.18em]">{t('02 / Your selection')}</p><div className="mt-5 divide-y divide-[#d6c4ac]">{lines.map(({ product, quantity }) => <div key={product.id} className="flex items-start justify-between gap-4 py-3"><span><span className="serif text-xl">{product.name}</span><span className="mt-1 block text-[10px] text-[#806955]">{t('Quantity')} {quantity}</span></span><span className="mono pt-1 text-[10px]">{money(product.priceDzd, locale)} {t('each')}</span></div>)}</div><p className="mt-4 text-[10px] leading-5 text-[#806955]">{t('The atelier will confirm availability and the complete total before fulfillment. No payment is taken online.')}</p>{error && <p className="mt-4 text-[10px] text-[#a94e36]" role="alert">{t(error)}</p>}<button type="submit" disabled={placeOrder.isPending} className="mt-5 flex w-full items-center justify-center gap-2 bg-[#a94e36] py-3.5 text-[10px] uppercase tracking-[.16em] text-[#fff7ed] transition-colors hover:bg-[#843b2a] disabled:opacity-60">{placeOrder.isPending ? <LoaderCircle size={15} className="animate-spin" /> : null}{t('Send order request')} <ArrowRight size={14} /></button></aside>
       </form>}
     </section>
   </div>;
@@ -487,6 +497,7 @@ function Checkout({ lines, onClose, onSuccess }: { lines: CartLine[]; onClose: (
 
 function PublicHome() {
   const [location, navigate] = useLocation();
+  const { t, locale } = useLocale();
   const catalogOnly = stripBase(location).toUpperCase() === '/PRODUCTS';
   const productsQuery = useListStoreProducts();
   const categoriesQuery = useListStoreCategories();
@@ -535,9 +546,9 @@ function PublicHome() {
   };
   const adjustLine = (id: number, amount: number) => setCart((previous) => previous.flatMap((line) => line.product.id === id ? (line.quantity + amount > 0 ? [{ ...line, quantity: Math.min(line.product.availableStock, line.quantity + amount) }] : []) : [line]));
   return <div className="grain min-h-[100dvh] bg-[#f0e8d9] text-[#3a271b]">
-    {!catalogOnly && splashState === 'visible' && <div className="store-loader fixed inset-0 z-[100] overflow-hidden bg-white" role="dialog" aria-modal="true" aria-label="Foli FLORA animated introduction">
+    {!catalogOnly && splashState === 'visible' && <div className="store-loader fixed inset-0 z-[100] overflow-hidden bg-white" role="dialog" aria-modal="true" aria-label={t('Foli FLORA animated introduction')}>
       <iframe
-        title="Foli FLORA animated introduction"
+        title={t('Foli FLORA animated introduction')}
         src={`${import.meta.env.BASE_URL}assets/foli-flora-drawing-motion.html`}
         className="h-full w-full border-0"
         onLoad={(event) => {
@@ -586,67 +597,93 @@ function PublicHome() {
       {!catalogOnly && <section className={`flora-hero relative overflow-hidden text-[#f4ead9] ${splashState === 'hidden' ? 'hero-motion-ready' : ''}`}>
         <div className="hero-layout relative mx-auto grid max-w-[1440px] items-start gap-7 px-5 pb-10 pt-[118px] sm:px-10 sm:pt-[138px] lg:min-h-[690px] lg:grid-cols-[1fr_.92fr] lg:items-center lg:px-20 lg:py-16">
           <div className="hero-heading relative z-10 order-0 col-span-full">
-            <div className="hero-eyebrow"><span className="hero-eyebrow-line" /><span className="hero-eyebrow-mark" /><p className="mono">Real flowers, thoughtfully arranged</p></div>
-            <h1 className="serif hero-title">Give a little<br /><i className="hero-script">wonder.</i></h1>
+            <div className="hero-eyebrow"><span className="hero-eyebrow-line" /><span className="hero-eyebrow-mark" /><p className="mono">{t('Real flowers, thoughtfully arranged')}</p></div>
+            <h1 className="serif hero-title">{t('Give a little')}<br /><i className="hero-script">{t('wonder.')}</i></h1>
           </div>
           <div className="hero-copy relative z-10 order-2">
-            <p className="hero-description">Flowers, chocolate, and objects for the moment that deserves <i>more than a delivery notification.</i></p>
+            <p className="hero-description">{t('Flowers, chocolate, and objects for the moment that deserves')} <i>{t('more than a delivery notification.')}</i></p>
             <div className="hero-actions">
-              <button data-testid="button-explore-collection" type="button" onClick={() => navigate('/PRODUCTS')} className="hero-cta group inline-flex items-center justify-between gap-6">Explore the collection <span className="hero-cta-arrow flex h-8 w-8 items-center justify-center rounded-full"><ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" /></span></button>
-              <span className="hero-origin mono"><span className="hero-origin-mark" />Composed by hand <span className="hero-origin-divider" /> Algeria</span>
+              <button data-testid="button-explore-collection" type="button" onClick={() => navigate('/PRODUCTS')} className="hero-cta group inline-flex items-center justify-between gap-6">{t('Explore the collection')} <span className="hero-cta-arrow flex h-8 w-8 items-center justify-center rounded-full"><ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" /></span></button>
+              <span className="hero-origin mono"><span className="hero-origin-mark" />{t('Composed by hand')} <span className="hero-origin-divider" /> {t('Algeria')}</span>
             </div>
           </div>
-          <div className="hero-collage relative mx-auto order-1 w-full max-w-[560px]" aria-label="A glimpse of the Foli FLORA floral collection">
+          <div className="hero-collage relative mx-auto order-1 w-full max-w-[560px]" aria-label={t('A glimpse of the Foli FLORA floral collection')}>
             <div className="hero-main-photo absolute overflow-hidden">
-              <video autoPlay loop muted playsInline preload="metadata" poster={`${import.meta.env.BASE_URL}assets/box-saffron.jpg`} aria-label="A flower arrangement being prepared by hand" className="h-full w-full object-cover"><source src={`${import.meta.env.BASE_URL}assets/hero-flower-bag.mp4`} type="video/mp4" /></video>
+              <video autoPlay loop muted playsInline preload="metadata" poster={`${import.meta.env.BASE_URL}assets/box-saffron.jpg`} aria-label={t('A flower arrangement being prepared by hand')} className="h-full w-full object-cover"><source src={`${import.meta.env.BASE_URL}assets/hero-flower-bag.mp4`} type="video/mp4" /></video>
             </div>
             <div className="hero-secondary-photo absolute overflow-hidden">
-              <video autoPlay loop muted playsInline preload="metadata" poster={`${import.meta.env.BASE_URL}assets/bouquet-terracotta.jpg`} aria-label="A close view of a seasonal flower arrangement" className="h-full w-full object-cover"><source src={`${import.meta.env.BASE_URL}assets/hero-floral-edit.mp4`} type="video/mp4" /></video>
+              <video autoPlay loop muted playsInline preload="metadata" poster={`${import.meta.env.BASE_URL}assets/bouquet-terracotta.jpg`} aria-label={t('A close view of a seasonal flower arrangement')} className="h-full w-full object-cover"><source src={`${import.meta.env.BASE_URL}assets/hero-floral-edit.mp4`} type="video/mp4" /></video>
             </div>
-            <span className="hero-keepsake absolute flex items-center justify-center rounded-full text-center"><span className="serif text-lg italic leading-5">made<br />to keep</span></span>
+            <span className="hero-keepsake absolute flex items-center justify-center rounded-full text-center"><span className="serif text-lg italic leading-5">{t('made')}<br />{t('to keep')}</span></span>
           </div>
         </div>
-        <div className="overflow-hidden border-t border-[#98724b]/35 py-3 text-[#d2aa73]"><div className="marquee flex min-w-max items-center gap-10 whitespace-nowrap">{Array.from({ length: 2 }, (_, i) => <span key={i} className="mono text-[8px] uppercase tracking-[.3em]">FOLI FLORA <i className="px-4 text-[#af4d28]">·</i> FLOWERS WITH A MEMORY <i className="px-4 text-[#af4d28]">·</i> COMPOSED BY HAND</span>)}</div></div>
+        <div className="overflow-hidden border-t border-[#98724b]/35 py-3 text-[#d2aa73]"><div className="marquee flex min-w-max items-center gap-10 whitespace-nowrap">{Array.from({ length: 2 }, (_, i) => <span key={i} className="mono text-[8px] uppercase tracking-[.3em]">{t('FOLI FLORA')} <i className="px-4 text-[#af4d28]">·</i> {t('FLOWERS WITH A MEMORY')} <i className="px-4 text-[#af4d28]">·</i> {t('COMPOSED BY HAND')}</span>)}</div></div>
       </section>}
       {!catalogOnly && featuredProducts.length > 0 && <FeaturedProducts products={featuredProducts} onAdd={add} />}
       {!catalogOnly && <HeroMotionSequence />}
       {catalogOnly && <section id="products" className="mx-auto max-w-[1440px] px-6 pb-20 pt-12 sm:px-10 sm:pb-24 sm:pt-14 lg:px-20">
         <div className="mb-10 space-y-8">
-          <h1 className="serif text-[clamp(2.4rem,9vw,7rem)] font-bold uppercase leading-[.84] tracking-[-.035em] text-[#332218]">The collection</h1>
-          <div className="flex flex-wrap gap-2">{categories.map((category) => <button key={category} type="button" onClick={() => setActiveCategory(category)} className={`shrink-0 border px-5 py-3 text-[10px] uppercase tracking-[.12em] transition-colors ${category === activeCategory ? 'border-[#3a271b] bg-[#3a271b] text-[#f6ecdd]' : 'border-[#c9b99e] text-[#685646] hover:border-[#a94e36]'}`}>{category}</button>)}</div>
+          <h1 className="serif text-[clamp(2.4rem,9vw,7rem)] font-bold uppercase leading-[.84] tracking-[-.035em] text-[#332218]">{t('The collection')}</h1>
+          <div className="flex flex-wrap gap-2">{categories.map((category) => <button key={category} type="button" onClick={() => setActiveCategory(category)} className={`shrink-0 border px-5 py-3 text-[10px] uppercase tracking-[.12em] transition-colors ${category === activeCategory ? 'border-[#3a271b] bg-[#3a271b] text-[#f6ecdd]' : 'border-[#c9b99e] text-[#685646] hover:border-[#a94e36]'}`}>{category === 'All pieces' ? t('All pieces') : category}</button>)}</div>
         </div>
-        {productsQuery.isLoading ? <ProductSkeletons /> : productsQuery.isError ? <StoreError error={productsQuery.error} retry={() => void productsQuery.refetch()} /> : visible.length ? <div className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">{visible.map((product) => <ProductCard key={product.id} product={product} onAdd={add} />)}</div> : <div className="border border-dashed border-[#c9b99e] py-16 text-center"><p className="serif text-3xl italic">{activeCategory === 'All pieces' ? 'The next collection is taking shape.' : `${activeCategory} is waiting for its first piece.`}</p><p className="mt-3 text-xs text-[#806955]">Check back soon for the atelier’s current pieces.</p></div>}
+        {productsQuery.isLoading ? <ProductSkeletons /> : productsQuery.isError ? <StoreError error={productsQuery.error} retry={() => void productsQuery.refetch()} /> : visible.length ? <div className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">{visible.map((product) => <ProductCard key={product.id} product={product} onAdd={add} />)}</div> : <div className="border border-dashed border-[#c9b99e] py-16 text-center"><p className="serif text-3xl italic">{activeCategory === 'All pieces' ? t('The next collection is taking shape.') : `${activeCategory} ${t('is waiting for its first piece.')}`}</p><p className="mt-3 text-xs text-[#806955]">{t('Check back soon for the atelier’s current pieces.')}</p></div>}
       </section>}
       {!catalogOnly && <>
       <section id="atelier" className="bg-[#dfcfb8] text-[#332218]">
         <div className="mx-auto grid max-w-[1440px] items-center gap-12 px-6 py-20 sm:px-10 lg:grid-cols-[.8fr_1.2fr] lg:px-20 lg:py-28">
           <div className="relative mx-auto w-full max-w-[370px]">
             <div className="aspect-[.8] overflow-hidden rounded-[48%_48%_2%_2%/38%_38%_2%_2%] bg-[#8e4b2d]">
-              <img src={`${import.meta.env.BASE_URL}assets/atelier-bouquet-keepsake.jpg`} alt="A white rose and baby's breath arranged over a burgundy keepsake" className="h-full w-full object-cover" />
+              <img src={`${import.meta.env.BASE_URL}assets/atelier-bouquet-keepsake.jpg`} alt={t("A white rose and baby's breath arranged over a burgundy keepsake")} className="h-full w-full object-cover" />
             </div>
-            <div className="absolute -bottom-5 -right-4 flex h-24 w-24 rotate-6 items-center justify-center rounded-full border border-[#a85230] bg-[#dfcfb8] text-center"><span className="serif text-lg italic leading-5">slow<br />flowers</span></div>
+            <div className="absolute -bottom-5 -right-4 flex h-24 w-24 rotate-6 items-center justify-center rounded-full border border-[#a85230] bg-[#dfcfb8] text-center"><span className="serif text-lg italic leading-5">{t('slow flowers')}</span></div>
           </div>
           <div className="max-w-xl">
-            <p className="mono mb-4 text-[9px] uppercase tracking-[.27em] text-[#a94e36]">02 / Our point of view</p>
-            <h2 className="serif text-5xl leading-[.9] sm:text-7xl">Small gestures<br /><i className="text-[#a94e36]">stay.</i></h2>
-            <p className="mt-7 max-w-md text-[13px] leading-7 text-[#614b3b]">Foli FLORA began at a long kitchen table, with an instinct for the things people hold onto: a ribbon, a scent, the card tucked behind a stem. Every piece is composed by hand, in the rhythm of the season.</p>
+            <p className="mono mb-4 text-[9px] uppercase tracking-[.27em] text-[#a94e36]">{t('02 / Our point of view')}</p>
+            <h2 className="serif text-5xl leading-[.9] sm:text-7xl">{t('Small gestures')}<br /><i className="text-[#a94e36]">{t('stay.')}</i></h2>
+            <p className="mt-7 max-w-md text-[13px] leading-7 text-[#614b3b]">{t('Foli FLORA began at a long kitchen table, with an instinct for the things people hold onto: a ribbon, a scent, the card tucked behind a stem. Every piece is composed by hand, in the rhythm of the season.')}</p>
             <div className="mt-8 grid max-w-md grid-cols-2 gap-7 border-t border-[#b39b7d] pt-5">
-              <div><p className="serif text-3xl">01</p><p className="mono mt-2 text-[8px] uppercase leading-4 tracking-[.14em] text-[#806955]">Composed in<br />small numbers</p></div>
-              <div><p className="serif text-3xl">02</p><p className="mono mt-2 text-[8px] uppercase leading-4 tracking-[.14em] text-[#806955]">Wrapped for<br />the unwrapping</p></div>
+              <div><p className="serif text-3xl">01</p><p className="mono mt-2 text-[8px] uppercase leading-4 tracking-[.14em] text-[#806955]">{t('Composed in small numbers')}</p></div>
+              <div><p className="serif text-3xl">02</p><p className="mono mt-2 text-[8px] uppercase leading-4 tracking-[.14em] text-[#806955]">{t('Wrapped for the unwrapping')}</p></div>
             </div>
           </div>
         </div>
       </section>
-      <section className="mx-auto grid max-w-[1440px] gap-8 px-6 py-16 sm:px-10 md:grid-cols-[1fr_1fr] lg:px-20"><div><p className="mono text-[9px] uppercase tracking-[.2em] text-[#a94e36]">A letter from the atelier</p><h2 className="serif mt-3 text-4xl">A little note, when it matters.</h2><p className="mt-3 max-w-sm text-xs leading-6 text-[#806955]">Every order is handled by a person in the flower room. Reach us directly for a thoughtful delivery or a particular occasion.</p></div><div className="flex flex-col justify-center border-t border-[#c9b99e] pt-5 md:border-l md:border-t-0 md:pl-8 md:pt-0"><p className="admin-kicker">Store contact</p>{settingsQuery.isLoading ? <div className="mt-3 h-4 w-48 animate-pulse bg-[#e1d2bd]" /> : settingsQuery.isError ? <p className="mt-3 text-xs text-[#a94e36]">Contact details are temporarily unavailable.</p> : <><p className="serif mt-3 text-2xl">{settingsQuery.data?.storeName}</p><a className="mt-2 w-fit text-xs text-[#a94e36] underline underline-offset-4" href={`mailto:${settingsQuery.data?.contactEmail}`}>{settingsQuery.data?.contactEmail}</a>{settingsQuery.data?.contactPhone && <a className="mt-2 w-fit text-xs text-[#685646]" href={`tel:${settingsQuery.data.contactPhone}`}>{settingsQuery.data.contactPhone}</a>}<p className="mt-3 text-[10px] text-[#887767]">Delivery fee {money(settingsQuery.data?.deliveryFeeDzd ?? 0)} · prices in {settingsQuery.data?.currency || 'DZD'}</p></>}</div></section>
+      <section className="mx-auto grid max-w-[1440px] gap-8 px-6 py-16 sm:px-10 md:grid-cols-[1fr_1fr] lg:px-20"><div><p className="mono text-[9px] uppercase tracking-[.2em] text-[#a94e36]">{t('A letter from the atelier')}</p><h2 className="serif mt-3 text-4xl">{t('A little note, when it matters.')}</h2><p className="mt-3 max-w-sm text-xs leading-6 text-[#806955]">{t('Every order is handled by a person in the flower room. Reach us directly for a thoughtful delivery or a particular occasion.')}</p></div><div className="flex flex-col justify-center border-t border-[#c9b99e] pt-5 md:border-l md:border-t-0 md:pl-8 md:pt-0"><p className="admin-kicker">{t('Store contact')}</p>{settingsQuery.isLoading ? <div className="mt-3 h-4 w-48 animate-pulse bg-[#e1d2bd]" /> : settingsQuery.isError ? <p className="mt-3 text-xs text-[#a94e36]">{t('Contact details are temporarily unavailable.')}</p> : <><p className="serif mt-3 text-2xl">{settingsQuery.data?.storeName}</p><a className="mt-2 w-fit text-xs text-[#a94e36] underline underline-offset-4" href={`mailto:${settingsQuery.data?.contactEmail}`}>{settingsQuery.data?.contactEmail}</a>{settingsQuery.data?.contactPhone && <a className="mt-2 w-fit text-xs text-[#685646]" href={`tel:${settingsQuery.data.contactPhone}`}>{settingsQuery.data.contactPhone}</a>}<p className="mt-3 text-[10px] text-[#887767]">{t('Delivery fee')} {money(settingsQuery.data?.deliveryFeeDzd ?? 0, locale)} · {t('prices in')} {settingsQuery.data?.currency || 'DZD'}</p></>}</div></section>
       </>}
     </main>
     <StoreFooter />
-    {cartOpen && <div className="fixed inset-0 z-40"><button type="button" onClick={() => setCartOpen(false)} className="absolute inset-0 bg-[#241811]/45" aria-label="Close bag overlay" /><aside className="cart-panel absolute right-0 top-0 flex h-full w-full max-w-[450px] flex-col bg-[#f5ecde] shadow-2xl"><div className="flex items-center justify-between border-b border-[#c9b99e] px-6 py-5"><div><p className="mono text-[9px] uppercase tracking-[.18em] text-[#a94e36]">A selection</p><h2 className="serif mt-1 text-3xl">Your bag <span className="text-[#a94e36]">({cartCount})</span></h2></div><button type="button" onClick={() => setCartOpen(false)} className="p-2" aria-label="Close bag"><X size={19} /></button></div><div className="flex-1 overflow-y-auto px-5 py-5">{cart.length === 0 ? <div className="flex h-full flex-col items-center justify-center text-center"><p className="serif text-4xl italic text-[#a94e36]">A little room.</p><p className="mt-3 text-xs text-[#806955]">Your bag is ready for something thoughtful.</p><button type="button" onClick={() => setCartOpen(false)} className="mt-6 border-b border-[#a94e36] pb-1 text-[9px] uppercase tracking-[.15em] text-[#a94e36]">Browse flowers</button></div> : <div className="space-y-5">{cart.map(({ product, quantity }) => <div key={product.id} className="flex gap-4 border-b border-[#dbcdb9] pb-5">{productImage(product) ? <img src={productImage(product)} alt="" className="h-24 w-20 object-cover" /> : <div className="flex h-24 w-20 items-center justify-center bg-[#e1d2bd] text-[#a94e36]"><Flower2 /></div>}<div className="min-w-0 flex-1"><div className="flex justify-between gap-3"><p className="serif text-xl">{product.name}</p><p className="mono text-[10px]">{money(product.priceDzd)} each</p></div><div className="mt-4 flex items-center justify-between"><div className="flex items-center border border-[#c9b99e]"><button type="button" onClick={() => adjustLine(product.id, -1)} className="p-2" aria-label={`Decrease ${product.name}`}><Minus size={12} /></button><span className="mono w-7 text-center text-[10px]">{quantity}</span><button type="button" disabled={quantity >= product.availableStock} onClick={() => adjustLine(product.id, 1)} className="p-2 disabled:opacity-35" aria-label={`Increase ${product.name}`}><Plus size={12} /></button></div><button type="button" onClick={() => setCart((items) => items.filter((line) => line.product.id !== product.id))} className="text-[9px] uppercase tracking-[.1em] text-[#9a846e] hover:text-[#a94e36]">Remove</button></div></div></div>)}</div>}</div>{cart.length > 0 && <div className="border-t border-[#c9b99e] px-6 py-5"><p className="text-[10px] leading-5 text-[#806955]">The atelier confirms the final total and delivery details with you before fulfillment.</p><button type="button" onClick={() => { setCartOpen(false); setCheckout(true); }} className="mt-4 flex w-full items-center justify-center gap-3 bg-[#a94e36] py-4 text-[10px] uppercase tracking-[.17em] text-[#fff7ed] hover:bg-[#843b2a]">Continue to order <ArrowRight size={15} /></button></div>}</aside></div>}
+    {cartOpen && <div className="fixed inset-0 z-40">
+      <button type="button" onClick={() => setCartOpen(false)} className="absolute inset-0 bg-[#241811]/45" aria-label={t('Close bag overlay')} />
+      <aside className="cart-panel absolute right-0 top-0 flex h-full w-full max-w-[450px] flex-col bg-[#f5ecde] shadow-2xl">
+        <div className="flex items-center justify-between border-b border-[#c9b99e] px-6 py-5">
+          <div><p className="mono text-[9px] uppercase tracking-[.18em] text-[#a94e36]">{t('A selection')}</p><h2 className="serif mt-1 text-3xl">{t('Your bag')} <span className="text-[#a94e36]">({cartCount})</span></h2></div>
+          <button type="button" onClick={() => setCartOpen(false)} className="p-2" aria-label={t('Close bag')}><X size={19} /></button>
+        </div>
+        <div className="flex-1 overflow-y-auto px-5 py-5">
+          {cart.length === 0 ? <div className="flex h-full flex-col items-center justify-center text-center">
+            <p className="serif text-4xl italic text-[#a94e36]">{t('A little room.')}</p>
+            <p className="mt-3 text-xs text-[#806955]">{t('Your bag is ready for something thoughtful.')}</p>
+            <button type="button" onClick={() => setCartOpen(false)} className="mt-6 border-b border-[#a94e36] pb-1 text-[9px] uppercase tracking-[.15em] text-[#a94e36]">{t('Browse flowers')}</button>
+          </div> : <div className="space-y-5">{cart.map(({ product, quantity }) => <div key={product.id} className="flex gap-4 border-b border-[#dbcdb9] pb-5">
+            {productImage(product) ? <img src={productImage(product)} alt="" className="h-24 w-20 object-cover" /> : <div className="flex h-24 w-20 items-center justify-center bg-[#e1d2bd] text-[#a94e36]"><Flower2 /></div>}
+            <div className="min-w-0 flex-1"><div className="flex justify-between gap-3"><p className="serif text-xl">{product.name}</p><p className="mono text-[10px]">{money(product.priceDzd, locale)} {t('each')}</p></div>
+              <div className="mt-4 flex items-center justify-between"><div className="flex items-center border border-[#c9b99e]">
+                <button type="button" onClick={() => adjustLine(product.id, -1)} className="p-2" aria-label={t('Decrease {name}').replace('{name}', product.name)}><Minus size={12} /></button>
+                <span className="mono w-7 text-center text-[10px]">{quantity}</span>
+                <button type="button" disabled={quantity >= product.availableStock} onClick={() => adjustLine(product.id, 1)} className="p-2 disabled:opacity-35" aria-label={t('Increase {name}').replace('{name}', product.name)}><Plus size={12} /></button>
+              </div><button type="button" onClick={() => setCart((items) => items.filter((line) => line.product.id !== product.id))} className="text-[9px] uppercase tracking-[.1em] text-[#9a846e] hover:text-[#a94e36]">{t('Remove')}</button></div>
+            </div>
+          </div>)}</div>}
+        </div>
+        {cart.length > 0 && <div className="border-t border-[#c9b99e] px-6 py-5"><p className="text-[10px] leading-5 text-[#806955]">{t('The atelier confirms the final total and delivery details with you before fulfillment.')}</p><button type="button" onClick={() => { setCartOpen(false); setCheckout(true); }} className="mt-4 flex w-full items-center justify-center gap-3 bg-[#a94e36] py-4 text-[10px] uppercase tracking-[.17em] text-[#fff7ed] hover:bg-[#843b2a]">{t('Continue to order')} <ArrowRight size={15} /></button></div>}
+      </aside>
+    </div>}
     {checkout && <Checkout lines={cart} onClose={() => setCheckout(false)} onSuccess={() => setCart([])} />}
   </div>;
 }
 
 function ProductPage() {
+  const { t, locale } = useLocale();
   const { slug = '' } = useParams<{ slug: string }>();
   const query = useGetStoreProduct(slug);
   const [count, setCount] = useState(1);
@@ -658,12 +695,12 @@ function ProductPage() {
   }, [slug]);
   return <div className="grain min-h-[100dvh] bg-[#f0e8d9] text-[#3a271b]"><Header />
     <main className="mx-auto max-w-[1280px] px-5 py-7 sm:px-9 sm:py-10 lg:px-16">
-      <a href={`${basePath || ''}/PRODUCTS`} className="group mb-8 flex w-fit items-center gap-2 text-[9px] uppercase tracking-[.16em] text-[#806955] hover:text-[#a94e36]"><ArrowLeft size={14} /> Back to the collection</a>
+      <a href={`${basePath || ''}/PRODUCTS`} className="group mb-8 flex w-fit items-center gap-2 text-[9px] uppercase tracking-[.16em] text-[#806955] hover:text-[#a94e36]"><ArrowLeft size={14} /> {t('Back to the collection')}</a>
       {query.isLoading ? <div className="grid gap-8 lg:grid-cols-2"><div className="aspect-[.9] animate-pulse bg-[#e1d2bd]" /><div className="space-y-4"><div className="h-3 w-32 animate-pulse bg-[#e1d2bd]" /><div className="h-16 w-2/3 animate-pulse bg-[#e1d2bd]" /><div className="h-4 w-full animate-pulse bg-[#e1d2bd]" /></div></div> : query.isError || !product ? <StoreError error={query.error} retry={() => void query.refetch()} /> : <div className="grid gap-10 lg:grid-cols-[1.1fr_.9fr] lg:gap-16">
         <div className="grid grid-cols-2 gap-3">{product.images.length ? product.images.slice(0, 5).map((image, index) => <div key={`${image}-${index}`} className={`${index === 0 ? 'col-span-2 aspect-[1.08]' : 'aspect-[.85]'} store-image overflow-hidden`}><img className="h-full w-full object-cover" src={imageUrl(image)} alt={`${product.name} detail ${index + 1}`} /></div>) : <div className="col-span-2 flex aspect-[1.08] items-center justify-center bg-[#e1d2bd] text-[#a94e36]"><Flower2 size={52} strokeWidth={1} /></div>}</div>
-        <div className="lg:sticky lg:top-28 lg:self-start"><p className="mono text-[9px] uppercase tracking-[.25em] text-[#a94e36]">{product.categoryName}</p><h1 className="serif mt-4 text-[clamp(3.5rem,7vw,6rem)] leading-[.85] tracking-[-.045em]">{product.name}</h1><p className="mt-7 max-w-md text-[13px] leading-7 text-[#806955]">{product.description}</p><div className="mt-8 flex items-end justify-between border-y border-[#c9b99e] py-5"><div><p className="mono text-[8px] uppercase tracking-[.17em] text-[#9a846e]">Atelier price</p><p className="serif mt-1 text-3xl">{money(product.priceDzd)}</p></div><p className="mono pb-1 text-[9px] uppercase tracking-[.12em] text-[#a94e36]">{product.availableStock > 0 ? `${product.availableStock} available` : 'Unavailable'}</p></div>
-          {product.availableStock > 0 && <><div className="mt-6 flex items-center justify-between"><span className="mono text-[9px] uppercase tracking-[.15em] text-[#594738]">Quantity</span><div className="flex items-center border border-[#c9b99e]"><button type="button" aria-label="Reduce quantity" className="p-3" disabled={count <= 1} onClick={() => setCount((current) => Math.max(1, current - 1))}><Minus size={13} /></button><span className="mono w-9 text-center text-[10px]">{count}</span><button type="button" aria-label="Add quantity" className="p-3" disabled={count >= product.availableStock} onClick={() => setCount((current) => Math.min(product.availableStock, current + 1))}><Plus size={13} /></button></div></div><button type="button" onClick={() => setCheckout(true)} className="mt-7 flex w-full items-center justify-center gap-3 bg-[#a94e36] py-4 text-[10px] uppercase tracking-[.17em] text-[#fff7ed] transition-colors hover:bg-[#843b2a]">Request this arrangement <ArrowRight size={15} /></button><p className="mt-3 text-center text-[10px] text-[#8b7967]">No online payment. The atelier will confirm with you directly.</p></>}
-          {product.availableStock <= 0 && <div className="mt-7 border border-[#c9b99e] p-4 text-center text-xs text-[#806955]">This piece is between seasons. Please check back soon.</div>}
+        <div className="lg:sticky lg:top-28 lg:self-start"><p className="mono text-[9px] uppercase tracking-[.25em] text-[#a94e36]">{product.categoryName}</p><h1 className="serif mt-4 text-[clamp(3.5rem,7vw,6rem)] leading-[.85] tracking-[-.045em]">{product.name}</h1><p className="mt-7 max-w-md text-[13px] leading-7 text-[#806955]">{product.description}</p><div className="mt-8 flex items-end justify-between border-y border-[#c9b99e] py-5"><div><p className="mono text-[8px] uppercase tracking-[.17em] text-[#9a846e]">{t('Atelier price')}</p><p className="serif mt-1 text-3xl">{money(product.priceDzd, locale)}</p></div><p className="mono pb-1 text-[9px] uppercase tracking-[.12em] text-[#a94e36]">{product.availableStock > 0 ? `${product.availableStock} ${t('available')}` : t('Unavailable')}</p></div>
+          {product.availableStock > 0 && <><div className="mt-6 flex items-center justify-between"><span className="mono text-[9px] uppercase tracking-[.15em] text-[#594738]">{t('Quantity')}</span><div className="flex items-center border border-[#c9b99e]"><button type="button" aria-label={t('Reduce quantity')} className="p-3" disabled={count <= 1} onClick={() => setCount((current) => Math.max(1, current - 1))}><Minus size={13} /></button><span className="mono w-9 text-center text-[10px]">{count}</span><button type="button" aria-label={t('Add quantity')} className="p-3" disabled={count >= product.availableStock} onClick={() => setCount((current) => Math.min(product.availableStock, current + 1))}><Plus size={13} /></button></div></div><button type="button" onClick={() => setCheckout(true)} className="mt-7 flex w-full items-center justify-center gap-3 bg-[#a94e36] py-4 text-[10px] uppercase tracking-[.17em] text-[#fff7ed] transition-colors hover:bg-[#843b2a]">{t('Request this arrangement')} <ArrowRight size={15} /></button><p className="mt-3 text-center text-[10px] text-[#8b7967]">{t('No online payment. The atelier will confirm with you directly.')}</p></>}
+          {product.availableStock <= 0 && <div className="mt-7 border border-[#c9b99e] p-4 text-center text-xs text-[#806955]">{t('This piece is between seasons. Please check back soon.')}</div>}
         </div>
       </div>}
     </main><StoreFooter className="mt-12" />
@@ -672,10 +709,10 @@ function ProductPage() {
 }
 
 function SignInPage() {
-  return <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-[#f0e8d9] px-4 py-10"><a href={`${basePath || ''}/`} className="mb-7 serif text-3xl">Foli <i className="text-[#a94e36]">FLORA</i></a><SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} forceRedirectUrl={`${basePath}/admin`} /></div>;
+  return <div className="relative flex min-h-[100dvh] flex-col items-center justify-center bg-[#f0e8d9] px-4 py-10"><div className="absolute right-4 top-4"><LanguageSwitcher /></div><a href={`${basePath || ''}/`} className="mb-7 serif text-3xl">Foli <i className="text-[#a94e36]">FLORA</i></a><SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} forceRedirectUrl={`${basePath}/admin`} /></div>;
 }
 function SignUpPage() {
-  return <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-[#f0e8d9] px-4 py-10"><a href={`${basePath || ''}/`} className="mb-7 serif text-3xl">Foli <i className="text-[#a94e36]">FLORA</i></a><SignUp routing="path" path={`${basePath}/sign-up`} signInUrl={`${basePath}/sign-in`} forceRedirectUrl={`${basePath}/admin`} /></div>;
+  return <div className="relative flex min-h-[100dvh] flex-col items-center justify-center bg-[#f0e8d9] px-4 py-10"><div className="absolute right-4 top-4"><LanguageSwitcher /></div><a href={`${basePath || ''}/`} className="mb-7 serif text-3xl">Foli <i className="text-[#a94e36]">FLORA</i></a><SignUp routing="path" path={`${basePath}/sign-up`} signInUrl={`${basePath}/sign-in`} forceRedirectUrl={`${basePath}/admin`} /></div>;
 }
 function ProtectedAdmin() {
   const auth = useAuth();
@@ -699,13 +736,14 @@ function ClerkCacheInvalidator() {
 }
 function AppRoutes() {
   const [, setLocation] = useLocation();
+  const { t } = useLocale();
   return <ClerkProvider
     publishableKey={clerkPubKey}
     proxyUrl={clerkProxyUrl}
     appearance={clerkAppearance}
     signInUrl={`${basePath}/sign-in`}
     signUpUrl={`${basePath}/sign-up`}
-    localization={{ signIn: { start: { title: 'Welcome back', subtitle: 'Sign in to manage the flower room' } }, signUp: { start: { title: 'Create your account', subtitle: 'Join Foli FLORA' } } }}
+    localization={{ signIn: { start: { title: t('Welcome back'), subtitle: t('Sign in to manage the flower room') } }, signUp: { start: { title: t('Create your account'), subtitle: t('Join Foli FLORA') } } }}
     routerPush={(to) => setLocation(stripBase(to))}
     routerReplace={(to) => setLocation(stripBase(to), { replace: true })}
   >
@@ -728,7 +766,7 @@ function AppRoutes() {
 
 const queryClient = new QueryClient();
 function App() {
-  return <TooltipProvider><WouterRouter base={basePath}><AppRoutes /></WouterRouter></TooltipProvider>;
+  return <LocaleProvider><TooltipProvider><WouterRouter base={basePath}><AppRoutes /></WouterRouter></TooltipProvider></LocaleProvider>;
 }
 
 export default App;
