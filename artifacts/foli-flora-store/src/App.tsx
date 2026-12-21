@@ -358,7 +358,6 @@ function PublicHome() {
             <div className="hero-secondary-photo absolute overflow-hidden">
               <video autoPlay loop muted playsInline preload="metadata" poster={`${import.meta.env.BASE_URL}assets/bouquet-terracotta.jpg`} aria-label="A close view of a seasonal flower arrangement" className="h-full w-full object-cover"><source src={`${import.meta.env.BASE_URL}assets/hero-floral-edit.mp4`} type="video/mp4" /></video>
             </div>
-            <img src={`${import.meta.env.BASE_URL}assets/hero-red-rose.png`} alt="" className="hero-rose-sprig absolute object-contain" />
             <span className="hero-keepsake absolute flex items-center justify-center rounded-full text-center"><span className="serif text-lg italic leading-5">made<br />to keep</span></span>
           </div>
         </div>
