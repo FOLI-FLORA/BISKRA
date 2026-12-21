@@ -241,7 +241,7 @@
   text-shadow: 0 1px 4px rgba(0, 0, 0, .55);
 }
 .store-header--hero .header-wordmark {
-  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, .42));
+  filter: brightness(0) invert(1) drop-shadow(0 1px 3px rgba(0, 0, 0, .45));
   transition: filter .25s ease;
 }
 .store-header--hero.is-scrolled .header-icon,
@@ -250,7 +250,7 @@
   text-shadow: none;
 }
 .store-header--hero.is-scrolled .header-wordmark {
-  filter: saturate(.93) contrast(1.04);
+  filter: none;
 }
 .header-icon { color: #39271c; }
 .header-wordmark {
@@ -258,7 +258,7 @@
   width: clamp(146px, 24vw, 250px);
   height: 58px;
   object-fit: contain;
-  filter: saturate(.93) contrast(1.04);
+  filter: none;
 }
 .wordmark-link { line-height: 0; }
 .header-bag { color: #39271c; }
