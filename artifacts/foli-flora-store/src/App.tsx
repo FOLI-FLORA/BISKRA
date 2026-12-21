@@ -177,15 +177,17 @@ function StoreFooter({ className = '' }: { className?: string }) {
         </div>
       </div>
     </section>
-    <div className="footer-main mx-auto grid max-w-[1440px] grid-cols-2 gap-8 px-6 py-10 md:grid-cols-[1.2fr_.8fr_.8fr_1fr] md:gap-10 sm:px-10 sm:py-12 lg:px-20">
-      <div className="col-span-2 md:col-span-1">
-        <a href={homeHref} className="serif inline-block text-3xl italic text-[#d5b478]">Foli Flora</a>
-        <p className="mono mt-2 text-[8px] uppercase tracking-[.2em] text-[#9c856e]">{t('Flowers, thoughtfully arranged')}</p>
-        <p className="mt-4 max-w-xs text-[10px] leading-5 text-[#ad9882]">{t('Composed by hand in Algeria. Made slowly, and given generously.')}</p>
-        <p className="mt-4 text-[11px] leading-5 text-[#d4c5b3]">Fleurs naturelles<br />Préparation des espaces verts</p>
+    <div className="footer-main mx-auto grid max-w-[1440px] grid-cols-2 gap-8 px-6 py-10 text-center md:grid-cols-[1.2fr_.8fr_.8fr_1fr] md:gap-10 sm:px-10 sm:py-12 lg:px-20">
+      <div className="col-span-2 flex flex-col items-center md:col-span-1">
+        <a href={homeHref} aria-label={t('Foli FLORA home')} className="inline-flex justify-center">
+          <img src={`${import.meta.env.BASE_URL}assets/foli-flora-wordmark-white.png`} alt="Foli FLORA" className="footer-wordmark" />
+        </a>
+        <p className="mono mt-2 text-[8px] font-semibold uppercase tracking-[.2em] text-[#b9a58e]">{t('Flowers, thoughtfully arranged')}</p>
+        <p className="mt-4 max-w-xs text-[10px] font-semibold leading-5 text-[#d4c5b3]">{t('Composed by hand in Algeria. Made slowly, and given generously.')}</p>
+        <p className="mt-4 text-[11px] font-semibold leading-5 text-[#e0d3c3]">Fleurs naturelles<br />Préparation des espaces verts</p>
       </div>
       <nav aria-label={t('Quick links')}>
-        <h3 className="mono mb-4 text-[9px] uppercase tracking-[.18em] text-[#d5b478]">{t('Quick links')}</h3>
+        <h3 className="mono mb-4 text-[9px] font-bold uppercase tracking-[.18em] text-[#d5b478]">{t('Quick links')}</h3>
         <ul className="space-y-3">
           <li><a className="footer-link" href={homeHref}>{t('Home')}</a></li>
           <li><a className="footer-link" href={collectionHref}>{t('The collection')}</a></li>
@@ -193,21 +195,21 @@ function StoreFooter({ className = '' }: { className?: string }) {
         </ul>
       </nav>
       <nav aria-label={t('Support')}>
-        <h3 className="mono mb-4 text-[9px] uppercase tracking-[.18em] text-[#d5b478]">{t('Support')}</h3>
+        <h3 className="mono mb-4 text-[9px] font-bold uppercase tracking-[.18em] text-[#d5b478]">{t('Support')}</h3>
         <ul className="space-y-3">
           <li><a className="footer-link" href={atelierHref}>{t('Delivery information')}</a></li>
           <li><a className="footer-link" href={atelierHref}>{t('Contact the atelier')}</a></li>
           <li><a className="footer-link" href={collectionHref}>{t('Ordering details')}</a></li>
         </ul>
       </nav>
-      <div className="col-span-2 md:col-span-1">
-        <h3 className="mono mb-4 text-[9px] uppercase tracking-[.18em] text-[#d5b478]">{t('Contact')}</h3>
+      <div className="col-span-2 flex flex-col items-center md:col-span-1">
+        <h3 className="mono mb-4 text-[9px] font-bold uppercase tracking-[.18em] text-[#d5b478]">{t('Contact')}</h3>
         <ul className="space-y-3">
           <li><a className="footer-link" href="tel:+213550208263">0550 20 82 63</a></li>
           <li><a className="footer-link" href="tel:+21333101363">033 101 363</a></li>
         </ul>
-        <p className="mono mb-3 mt-6 text-[8px] uppercase tracking-[.16em] text-[#9c856e]">{t('Follow us')}</p>
-        <ul className="flex items-center gap-3">
+        <p className="mono mb-3 mt-6 text-[8px] font-semibold uppercase tracking-[.16em] text-[#b9a58e]">{t('Follow us')}</p>
+        <ul className="flex items-center justify-center gap-3">
           <li><a className="footer-social-icon" href="https://www.instagram.com/foli_flora_biskra/" target="_blank" rel="noopener noreferrer" aria-label="Instagram" title="Instagram"><FaInstagram size={15} aria-hidden="true" /></a></li>
           <li><a className="footer-social-icon" href="https://www.facebook.com/p/Foli-Flora-100063689257926/" target="_blank" rel="noopener noreferrer" aria-label="Facebook" title="Facebook"><FaFacebookF size={15} aria-hidden="true" /></a></li>
           <li><a className="footer-social-icon" href="https://www.tiktok.com/@foli_flora_biskra" target="_blank" rel="noopener noreferrer" aria-label="TikTok" title="TikTok"><FaTiktok size={15} aria-hidden="true" /></a></li>
@@ -219,7 +221,7 @@ function StoreFooter({ className = '' }: { className?: string }) {
         <path d="M0 26 C170 3 245 45 420 23 S690 5 860 27 S1120 42 1440 13" fill="none" stroke="currentColor" strokeOpacity=".45" strokeWidth="1" />
         <path d="M0 36 C200 17 310 50 500 31 S800 14 980 35 S1240 45 1440 25" fill="none" stroke="currentColor" strokeOpacity=".22" strokeWidth="1" />
       </svg>
-      <p className="relative mono text-[8px] uppercase tracking-[.14em] text-[#9c856e]">© {new Date().getFullYear()} Foli FLORA · {t('Composed by hand, in Algeria')}</p>
+      <p className="relative mono text-center text-[8px] font-semibold uppercase tracking-[.14em] text-[#b9a58e]">© {new Date().getFullYear()} Foli FLORA · {t('Composed by hand, in Algeria')}</p>
     </div>
   </footer>;
 }

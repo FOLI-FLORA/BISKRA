@@ -181,6 +181,13 @@
   background: #21160f;
   color: #f4ead9;
 }
+.footer-wordmark {
+  display: block;
+  width: 158px;
+  max-width: 60vw;
+  height: auto;
+  object-fit: contain;
+}
 .footer-note {
   background: linear-gradient(110deg, #241810 0%, #2d1d13 58%, #352115 100%);
 }
@@ -214,8 +221,9 @@
   box-shadow: 0 5px 14px rgba(0, 0, 0, .16);
 }
 .footer-link {
-  color: #ad9882;
+  color: #d4c5b3;
   font-size: 10px;
+  font-weight: 600;
   transition: color .18s ease;
 }
 .footer-link:hover { color: #f0d09a; }
