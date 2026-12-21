@@ -11,6 +11,7 @@ export const storeSettingsTable = pgTable("store_settings", {
   currency: text("currency").notNull().default("DZD"),
   deliveryFeeDzd: integer("delivery_fee_dzd").notNull().default(0),
   lowStockThreshold: integer("low_stock_threshold").notNull().default(5),
+  featuredProductIds: integer("featured_product_ids").array(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 }, (table) => [
   check(

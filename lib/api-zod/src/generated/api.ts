@@ -515,13 +515,17 @@ export const UpdateOrderStatusResponse = zod.object({
 /**
  * @summary Get public store contact and delivery settings
  */
+
+
+
 export const GetStoreSettingsResponse = zod.object({
   "storeName": zod.string(),
   "contactEmail": zod.string(),
   "contactPhone": zod.string(),
   "currency": zod.string(),
   "deliveryFeeDzd": zod.int(),
-  "lowStockThreshold": zod.int()
+  "lowStockThreshold": zod.int(),
+  "featuredProductIds": zod.array(zod.int().min(1)).nullable()
 })
 
 
@@ -540,13 +544,18 @@ export const updateStoreSettingsBodyLowStockThresholdMin = 0;
 
 
 
+
 export const UpdateStoreSettingsBody = zod.object({
   "storeName": zod.string().min(1).max(updateStoreSettingsBodyStoreNameMax),
   "contactEmail": zod.string().max(updateStoreSettingsBodyContactEmailMax),
   "contactPhone": zod.string().max(updateStoreSettingsBodyContactPhoneMax),
   "deliveryFeeDzd": zod.int().min(updateStoreSettingsBodyDeliveryFeeDzdMin),
-  "lowStockThreshold": zod.int().min(updateStoreSettingsBodyLowStockThresholdMin)
+  "lowStockThreshold": zod.int().min(updateStoreSettingsBodyLowStockThresholdMin),
+  "featuredProductIds": zod.array(zod.int().min(1))
 })
+
+
+
 
 export const UpdateStoreSettingsResponse = zod.object({
   "storeName": zod.string(),
@@ -554,7 +563,8 @@ export const UpdateStoreSettingsResponse = zod.object({
   "contactPhone": zod.string(),
   "currency": zod.string(),
   "deliveryFeeDzd": zod.int(),
-  "lowStockThreshold": zod.int()
+  "lowStockThreshold": zod.int(),
+  "featuredProductIds": zod.array(zod.int().min(1)).nullable()
 })
 
 

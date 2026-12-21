@@ -16,7 +16,7 @@ import {
   useAdjustProductStock, useArchiveProduct, useCreateCategory, useCreateProduct,
   useDeleteCategory, useGetAdminDashboard, useListAdminProducts, useListCategories,
   useGetStoreSettings, useListOrders, useListStockMovements, useRequestProductImageUpload, useUpdateCategory,
-  useUpdateOrderStatus, useUpdateProduct, useUpdateStoreSettings,
+  useUpdateOrderStatus, useUpdateProduct, useUpdateStoreSettings, useListStoreProducts,
 } from '@workspace/api-client-react';
 import type {
   AdminProduct, Category, CategoryInput, Order, OrderStatus, ProductInput, StoreSettings,
@@ -420,21 +420,58 @@ function InventoryPage() {
 function SettingsPage() {
   const client = useQueryClient();
   const query = useGetStoreSettings();
+  const adminProductsQuery = useListAdminProducts({ includeArchived: true });
+  const storefrontProductsQuery = useListStoreProducts();
   const update = useUpdateStoreSettings();
   const [draft, setDraft] = useState<StoreSettingsInput | null>(null);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
-  useEffect(() => { if (query.data && !draft) { const { storeName, contactEmail, contactPhone, deliveryFeeDzd, lowStockThreshold } = query.data; setDraft({ storeName, contactEmail, contactPhone, deliveryFeeDzd, lowStockThreshold }); } }, [query.data, draft]);
+  useEffect(() => {
+    if (!query.data || draft) return;
+    if (query.data.featuredProductIds === null && storefrontProductsQuery.isLoading) return;
+    const featuredProductIds = query.data.featuredProductIds ?? (storefrontProductsQuery.data ?? []).slice(0, 3).map((product) => product.id);
+    const { storeName, contactEmail, contactPhone, deliveryFeeDzd, lowStockThreshold } = query.data;
+    setDraft({ storeName, contactEmail, contactPhone, deliveryFeeDzd, lowStockThreshold, featuredProductIds: [...featuredProductIds] });
+  }, [query.data, storefrontProductsQuery.data, storefrontProductsQuery.isLoading, draft]);
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!draft) return; setSaved(false); setError('');
-    update.mutate({ data: { ...draft, deliveryFeeDzd: Number(draft.deliveryFeeDzd), lowStockThreshold: Number(draft.lowStockThreshold) } }, { onSuccess: (settings: StoreSettings) => { setDraft({ storeName: settings.storeName, contactEmail: settings.contactEmail, contactPhone: settings.contactPhone, deliveryFeeDzd: settings.deliveryFeeDzd, lowStockThreshold: settings.lowStockThreshold }); setSaved(true); void Promise.all([client.invalidateQueries({ queryKey: getGetStoreSettingsQueryKey() }), client.invalidateQueries({ queryKey: getGetAdminDashboardQueryKey() })]); }, onError: (e) => setError(e.message) });
+    update.mutate({ data: { ...draft, deliveryFeeDzd: Number(draft.deliveryFeeDzd), lowStockThreshold: Number(draft.lowStockThreshold) } }, { onSuccess: (settings: StoreSettings) => { setDraft({ storeName: settings.storeName, contactEmail: settings.contactEmail, contactPhone: settings.contactPhone, deliveryFeeDzd: settings.deliveryFeeDzd, lowStockThreshold: settings.lowStockThreshold, featuredProductIds: [...(settings.featuredProductIds ?? [])] }); setSaved(true); void Promise.all([client.invalidateQueries({ queryKey: getGetStoreSettingsQueryKey() }), client.invalidateQueries({ queryKey: getGetAdminDashboardQueryKey() })]); }, onError: (e) => setError(e.message) });
   }
-  if (query.isLoading) return <><PageHeading eyebrow="Shop identity / operations" title="Store settings" text="The information customers see at checkout." /><div className="admin-panel"><LoadingRows rows={4} /></div></>;
+  function toggleFeaturedProduct(productId: number, checked: boolean) {
+    setDraft((current) => {
+      if (!current) return current;
+      const selected = new Set(current.featuredProductIds);
+      if (checked) selected.add(productId);
+      else selected.delete(productId);
+      return { ...current, featuredProductIds: [...selected] };
+    });
+  }
+  const adminProducts = adminProductsQuery.data ?? [];
+  if (query.isLoading || (!draft && query.data?.featuredProductIds === null && storefrontProductsQuery.isLoading)) return <><PageHeading eyebrow="Shop identity / operations" title="Store settings" text="The information customers see at checkout." /><div className="admin-panel"><LoadingRows rows={4} /></div></>;
   if (query.isError || !draft) return <><PageHeading eyebrow="Shop identity / operations" title="Store settings" text="The information customers see at checkout." /><ErrorState error={query.error} retry={() => void query.refetch()} /></>;
   return <div><PageHeading eyebrow="Shop identity / operations" title="Store settings" text="Contact details and a couple of practical defaults for the daily shop." />
     <form onSubmit={save} className="grid gap-5 xl:grid-cols-[1.25fr_.75fr]">
       <section className="admin-panel p-5 sm:p-7"><p className="admin-kicker">Public details</p><h2 className="serif mt-1 text-2xl">What customers see</h2><div className="mt-6 space-y-5"><Field label="Store name"><input className="admin-input" required maxLength={120} value={draft.storeName} onChange={(e) => setDraft({ ...draft, storeName: e.target.value })} /></Field><div className="grid gap-4 sm:grid-cols-2"><Field label="Contact email"><input className="admin-input" type="email" value={draft.contactEmail} onChange={(e) => setDraft({ ...draft, contactEmail: e.target.value })} /></Field><Field label="Contact phone"><input className="admin-input" type="tel" value={draft.contactPhone} onChange={(e) => setDraft({ ...draft, contactPhone: e.target.value })} /></Field></div><div className="border-t border-[#e5dacb] pt-5"><p className="admin-kicker">Language & currency</p><p className="mt-2 text-xs">Prices are shown in <strong>{query.data?.currency || 'DZD'}</strong>. Currency is managed by the store configuration.</p></div></div></section>
-      <div className="space-y-5"><section className="admin-panel p-5 sm:p-7"><p className="admin-kicker">Delivery & care</p><h2 className="serif mt-1 text-2xl">Working defaults</h2><div className="mt-6 space-y-5"><Field label="Delivery fee (DZD)"><input className="admin-input" type="number" min="0" step="1" value={draft.deliveryFeeDzd} onChange={(e) => setDraft({ ...draft, deliveryFeeDzd: Number(e.target.value) })} /></Field><Field label="Low-stock threshold"><input className="admin-input" type="number" min="0" step="1" value={draft.lowStockThreshold} onChange={(e) => setDraft({ ...draft, lowStockThreshold: Number(e.target.value) })} /></Field><p className="text-[10px] leading-5 text-[#887767]">The dashboard uses this threshold to call attention to pieces that need a restock.</p></div></section><div className="admin-panel bg-[#e9dfd0] p-5"><p className="admin-kicker">Your changes</p><p className="mt-2 text-xs leading-5 text-[#766655]">Updates are shared with the public storefront as soon as they are saved.</p><button type="submit" className="admin-button admin-button-primary mt-5 w-full" disabled={update.isPending}>{update.isPending && <LoaderCircle size={14} className="animate-spin" />}{saved ? <Check size={14} /> : null}{saved ? 'Saved' : 'Save store settings'}</button>{error && <p className="mt-3 text-[10px] text-[#a94e36]" role="alert">{error}</p>}</div></div>
+      <div className="space-y-5">
+        <section className="admin-panel p-5 sm:p-7"><p className="admin-kicker">Delivery & care</p><h2 className="serif mt-1 text-2xl">Working defaults</h2><div className="mt-6 space-y-5"><Field label="Delivery fee (DZD)"><input className="admin-input" type="number" min="0" step="1" value={draft.deliveryFeeDzd} onChange={(e) => setDraft({ ...draft, deliveryFeeDzd: Number(e.target.value) })} /></Field><Field label="Low-stock threshold"><input className="admin-input" type="number" min="0" step="1" value={draft.lowStockThreshold} onChange={(e) => setDraft({ ...draft, lowStockThreshold: Number(e.target.value) })} /></Field><p className="text-[10px] leading-5 text-[#887767]">The dashboard uses this threshold to call attention to pieces that need a restock.</p></div></section>
+      </div>
+      <section className="admin-panel p-5 sm:p-7 xl:col-span-2">
+        <p className="admin-kicker">Homepage presentation</p><h2 className="serif mt-1 text-2xl">Featured product samples</h2>
+        <p className="mt-2 max-w-2xl text-xs leading-5 text-[#887767]">Choose the products to show just below the hero. They appear in collection order, with a staggered reveal. Leave all unchecked to hide this section.</p>
+        {adminProductsQuery.isLoading ? <LoadingRows rows={3} /> : adminProductsQuery.isError ? <div className="mt-4"><ErrorState error={adminProductsQuery.error} retry={() => void adminProductsQuery.refetch()} /></div> : adminProducts.length === 0 ? <EmptyState title="No products to feature" copy="Create a product before adding homepage samples." /> : <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {adminProducts.map((product) => {
+            const selected = draft.featuredProductIds.includes(product.id);
+            return <label key={product.id} className={`flex cursor-pointer items-center gap-3 border p-3 transition-colors ${selected ? 'border-[#a94e36] bg-[#f4e8d8]' : 'border-[#e5dacb] hover:border-[#c9b99e]'} ${!product.isActive && !selected ? 'cursor-not-allowed opacity-55' : ''}`}>
+              <input type="checkbox" checked={selected} disabled={!product.isActive && !selected} onChange={(event) => toggleFeaturedProduct(product.id, event.target.checked)} className="h-4 w-4 accent-[#a94e36]" />
+              <span className="min-w-0"><span className="block truncate text-xs font-medium">{product.name}</span><span className="mt-1 block text-[9px] uppercase tracking-[.1em] text-[#887767]">{product.categoryName} · {product.isActive ? 'Active' : 'Archived'}</span></span>
+            </label>;
+          })}
+        </div>}
+      </section>
+      <div className="admin-panel flex flex-col gap-4 bg-[#e9dfd0] p-5 sm:flex-row sm:items-center sm:justify-between xl:col-span-2">
+        <div><p className="admin-kicker">Your changes</p><p className="mt-2 text-xs leading-5 text-[#766655]">Updates are shared with the public storefront as soon as they are saved.</p>{error && <p className="mt-2 text-[10px] text-[#a94e36]" role="alert">{error}</p>}</div>
+        <button type="submit" className="admin-button admin-button-primary w-full sm:w-auto" disabled={update.isPending}>{update.isPending && <LoaderCircle size={14} className="animate-spin" />}{saved ? <Check size={14} /> : null}{saved ? 'Saved' : 'Save store settings'}</button>
+      </div>
     </form>
   </div>;
 }

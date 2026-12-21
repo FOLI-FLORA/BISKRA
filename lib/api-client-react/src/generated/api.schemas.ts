@@ -263,6 +263,8 @@ export interface StoreSettings {
   currency: string;
   deliveryFeeDzd: number;
   lowStockThreshold: number;
+  /** @items.minimum 1 */
+  featuredProductIds: number[] | null;
 }
 
 export interface StoreSettingsInput {
@@ -279,6 +281,8 @@ export interface StoreSettingsInput {
   deliveryFeeDzd: number;
   /** @minimum 0 */
   lowStockThreshold: number;
+  /** @items.minimum 1 */
+  featuredProductIds: number[];
 }
 
 export type UploadUrlInputContentType = typeof UploadUrlInputContentType[keyof typeof UploadUrlInputContentType];

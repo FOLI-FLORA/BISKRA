@@ -20,4 +20,6 @@ export interface StoreSettingsInput {
   deliveryFeeDzd: number;
   /** @minimum 0 */
   lowStockThreshold: number;
+  /** @items.minimum 1 */
+  featuredProductIds: number[];
 }

@@ -215,6 +215,41 @@ function ProductCard({ product, onAdd }: { product: StoreProduct; onAdd: (produc
   </article>;
 }
 
+function FeaturedProducts({ products, onAdd }: { products: StoreProduct[]; onAdd: (product: StoreProduct) => void }) {
+  const [, navigate] = useLocation();
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const [revealed, setRevealed] = useState(false);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    if (!('IntersectionObserver' in window)) {
+      setRevealed(true);
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setRevealed(true);
+        observer.disconnect();
+      }
+    }, { threshold: 0.12 });
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, []);
+
+  return <section ref={sectionRef} className="border-t border-[#c9b99e] bg-[#f0e8d9]">
+    <div className="mx-auto max-w-[1440px] px-6 py-16 sm:px-10 lg:px-20 lg:py-20">
+      <div className="mb-9 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+        <div><p className="mono mb-3 text-[9px] uppercase tracking-[.24em] text-[#a94e36]">Selected by the atelier</p><h2 className="serif text-4xl leading-none sm:text-5xl">A few favorites.</h2><p className="mt-3 max-w-md text-[12px] leading-6 text-[#806955]">Thoughtful arrangements chosen from the current collection.</p></div>
+        <button type="button" onClick={() => navigate('/PRODUCTS')} className="flex w-fit items-center gap-2 border-b border-[#a94e36] pb-1 text-[9px] uppercase tracking-[.15em] text-[#a94e36] hover:text-[#843b2a]">View the collection <ArrowRight size={13} /></button>
+      </div>
+      <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+        {products.map((product, index) => <div key={product.id} className={`featured-product-reveal ${revealed ? 'is-visible' : ''}`} style={{ transitionDelay: `${index * 140}ms` }}><ProductCard product={product} onAdd={onAdd} /></div>)}
+      </div>
+    </div>
+  </section>;
+}
+
 function prepareBouquetMotion(source: string) {
   const assetBase = `${import.meta.env.BASE_URL}assets/hero-motion/`;
   let html = source.replace('<head>', `<head><base href="${assetBase}">`);
@@ -372,6 +407,12 @@ function PublicHome() {
   const products = productsQuery.data ?? [];
   const categories = useMemo(() => ['All pieces', ...new Set(products.map((product) => product.categoryName))], [products]);
   const visible = products.filter((product) => activeCategory === 'All pieces' || product.categoryName === activeCategory);
+  const featuredProductIds = settingsQuery.data?.featuredProductIds;
+  const featuredProducts = featuredProductIds === null
+    ? products.slice(0, 3)
+    : featuredProductIds
+      ? products.filter((product) => featuredProductIds.includes(product.id))
+      : [];
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
   const add = (product: StoreProduct) => {
     if (product.availableStock < 1) return;
@@ -457,6 +498,7 @@ function PublicHome() {
         </div>
         <div className="overflow-hidden border-t border-[#98724b]/35 py-3 text-[#d2aa73]"><div className="marquee flex min-w-max items-center gap-10 whitespace-nowrap">{Array.from({ length: 2 }, (_, i) => <span key={i} className="mono text-[8px] uppercase tracking-[.3em]">FOLI FLORA <i className="px-4 text-[#af4d28]">·</i> FLOWERS WITH A MEMORY <i className="px-4 text-[#af4d28]">·</i> COMPOSED BY HAND</span>)}</div></div>
       </section>}
+      {!catalogOnly && featuredProducts.length > 0 && <FeaturedProducts products={featuredProducts} onAdd={add} />}
       {!catalogOnly && <HeroMotionSequence />}
       {catalogOnly && <section id="products" className="mx-auto max-w-[1440px] px-6 py-20 sm:px-10 lg:px-20 lg:py-24">
         <div className="mb-10 flex flex-col justify-between gap-8 lg:flex-row lg:items-end"><div><p className="mono mb-4 text-[9px] uppercase tracking-[.27em] text-[#a94e36]">01 / The collection</p><h2 className="serif text-5xl leading-[.9] sm:text-6xl">A little more<br /><i className="text-[#a94e36]">than flowers.</i></h2><p className="mt-6 max-w-sm text-[12px] leading-6 text-[#806955]">Considered arrangements for birthdays, thresholds, and the everyday that deserves a little ceremony.</p></div>

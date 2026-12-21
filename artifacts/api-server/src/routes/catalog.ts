@@ -67,6 +67,7 @@ router.get("/store/settings", async (_req, res): Promise<void> => {
     currency: "DZD",
     deliveryFeeDzd: 0,
     lowStockThreshold: 5,
+    featuredProductIds: null,
   };
   res.json(GetStoreSettingsResponse.parse(publicSettings));
 });
