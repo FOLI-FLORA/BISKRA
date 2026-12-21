@@ -104,6 +104,7 @@ function Header({ cartCount, onCart, overHero = false }: { cartCount?: number; o
   const goTo = (target: string) => {
     setMenuOpen(false);
     if (target === 'sign-in') navigate('/sign-in');
+    else if (target === 'collections') navigate('/PRODUCTS');
     else if (window.location.pathname === '/' || window.location.pathname === basePath || window.location.pathname === `${basePath}/`) {
       document.getElementById(target)?.scrollIntoView({ behavior: 'smooth' });
     } else navigate(`${basePath || ''}/#${target}`);
@@ -137,7 +138,7 @@ function Header({ cartCount, onCart, overHero = false }: { cartCount?: number; o
 
 function StoreFooter({ className = '' }: { className?: string }) {
   const homeHref = `${basePath || ''}/`;
-  const collectionHref = `${homeHref}#collections`;
+  const collectionHref = `${basePath || ''}/PRODUCTS`;
   const atelierHref = `${homeHref}#atelier`;
 
   return <footer id="site-footer" className={`flora-footer ${className}`}>
@@ -258,15 +259,20 @@ function Checkout({ lines, onClose, onSuccess }: { lines: CartLine[]; onClose: (
 }
 
 function PublicHome() {
+  const [location, navigate] = useLocation();
+  const catalogOnly = stripBase(location).toUpperCase() === '/PRODUCTS';
   const productsQuery = useListStoreProducts();
   const settingsQuery = useGetStoreSettings();
-  const [splashState, setSplashState] = useState<'visible' | 'hidden'>(() => hasShownStoreSplash ? 'hidden' : 'visible');
+  const [splashState, setSplashState] = useState<'visible' | 'hidden'>(() => catalogOnly || hasShownStoreSplash ? 'hidden' : 'visible');
   const [enterRequestedAt, setEnterRequestedAt] = useState<number | null>(null);
   const [cart, setCart] = useState<CartLine[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [checkout, setCheckout] = useState(false);
   const [activeCategory, setActiveCategory] = useState('All pieces');
   const isLoading = productsQuery.isLoading || settingsQuery.isLoading;
+  useEffect(() => {
+    if (catalogOnly) window.scrollTo(0, 0);
+  }, [catalogOnly]);
   useEffect(() => {
     if (splashState !== 'visible' || enterRequestedAt === null || isLoading) return;
     const enterAnimationDuration = 6500;
@@ -292,7 +298,7 @@ function PublicHome() {
   };
   const adjustLine = (id: number, amount: number) => setCart((previous) => previous.flatMap((line) => line.product.id === id ? (line.quantity + amount > 0 ? [{ ...line, quantity: Math.min(line.product.availableStock, line.quantity + amount) }] : []) : [line]));
   return <div className="grain min-h-[100dvh] bg-[#f0e8d9] text-[#3a271b]">
-    {splashState === 'visible' && <div className="store-loader fixed inset-0 z-[100] overflow-hidden bg-white" role="dialog" aria-modal="true" aria-label="Foli FLORA animated introduction">
+    {!catalogOnly && splashState === 'visible' && <div className="store-loader fixed inset-0 z-[100] overflow-hidden bg-white" role="dialog" aria-modal="true" aria-label="Foli FLORA animated introduction">
       <iframe
         title="Foli FLORA animated introduction"
         src={`${import.meta.env.BASE_URL}assets/foli-flora-drawing-motion.html`}
@@ -338,9 +344,9 @@ function PublicHome() {
         }}
       />
     </div>}
-    <Header cartCount={cartCount} onCart={() => setCartOpen(true)} overHero />
+    <Header cartCount={cartCount} onCart={() => setCartOpen(true)} overHero={!catalogOnly} />
     <main>
-      <section className={`flora-hero relative overflow-hidden text-[#f4ead9] ${splashState === 'hidden' ? 'hero-motion-ready' : ''}`}>
+      {!catalogOnly && <section className={`flora-hero relative overflow-hidden text-[#f4ead9] ${splashState === 'hidden' ? 'hero-motion-ready' : ''}`}>
         <div className="hero-layout relative mx-auto grid max-w-[1440px] items-start gap-7 px-5 pb-10 pt-[118px] sm:px-10 sm:pt-[138px] lg:min-h-[690px] lg:grid-cols-[1fr_.92fr] lg:items-center lg:px-20 lg:py-16">
           <div className="hero-heading relative z-10 order-0 col-span-full">
             <div className="hero-eyebrow"><span className="hero-eyebrow-line" /><span className="hero-eyebrow-mark" /><p className="mono">Real flowers, thoughtfully arranged</p></div>
@@ -349,7 +355,7 @@ function PublicHome() {
           <div className="hero-copy relative z-10 order-2">
             <p className="hero-description">Flowers, chocolate, and objects for the moment that deserves <i>more than a delivery notification.</i></p>
             <div className="hero-actions">
-              <button data-testid="button-explore-collection" type="button" onClick={() => document.getElementById('collections')?.scrollIntoView({ behavior: 'smooth' })} className="hero-cta group inline-flex items-center justify-between gap-6">Explore the collection <span className="hero-cta-arrow flex h-8 w-8 items-center justify-center rounded-full"><ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" /></span></button>
+              <button data-testid="button-explore-collection" type="button" onClick={() => navigate('/PRODUCTS')} className="hero-cta group inline-flex items-center justify-between gap-6">Explore the collection <span className="hero-cta-arrow flex h-8 w-8 items-center justify-center rounded-full"><ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" /></span></button>
               <span className="hero-origin mono"><span className="hero-origin-mark" />Composed by hand <span className="hero-origin-divider" /> Algeria</span>
             </div>
           </div>
@@ -364,16 +370,18 @@ function PublicHome() {
           </div>
         </div>
         <div className="overflow-hidden border-t border-[#98724b]/35 py-3 text-[#d2aa73]"><div className="marquee flex min-w-max items-center gap-10 whitespace-nowrap">{Array.from({ length: 2 }, (_, i) => <span key={i} className="mono text-[8px] uppercase tracking-[.3em]">FOLI FLORA <i className="px-4 text-[#af4d28]">·</i> FLOWERS WITH A MEMORY <i className="px-4 text-[#af4d28]">·</i> COMPOSED BY HAND</span>)}</div></div>
-      </section>
-      <section id="collections" className="mx-auto max-w-[1440px] px-6 py-20 sm:px-10 lg:px-20 lg:py-24">
+      </section>}
+      {catalogOnly && <section id="products" className="mx-auto max-w-[1440px] px-6 py-20 sm:px-10 lg:px-20 lg:py-24">
         <div className="mb-10 flex flex-col justify-between gap-8 lg:flex-row lg:items-end"><div><p className="mono mb-4 text-[9px] uppercase tracking-[.27em] text-[#a94e36]">01 / The collection</p><h2 className="serif text-5xl leading-[.9] sm:text-6xl">A little more<br /><i className="text-[#a94e36]">than flowers.</i></h2><p className="mt-6 max-w-sm text-[12px] leading-6 text-[#806955]">Considered arrangements for birthdays, thresholds, and the everyday that deserves a little ceremony.</p></div>
           <div className="flex gap-2 overflow-x-auto pb-1">{categories.map((category) => <button key={category} type="button" onClick={() => setActiveCategory(category)} className={`shrink-0 border px-3 py-2 text-[9px] uppercase tracking-[.12em] transition-colors ${category === activeCategory ? 'border-[#3a271b] bg-[#3a271b] text-[#f6ecdd]' : 'border-[#c9b99e] text-[#685646] hover:border-[#a94e36]'}`}>{category}</button>)}</div>
         </div>
         <div className="mb-10 grid border-y border-[#c9b99e] py-3 text-[9px] uppercase tracking-[.15em] text-[#806d5b] sm:grid-cols-3"><span className="border-b border-[#c9b99e] py-2 sm:border-b-0 sm:border-r sm:pl-3">Composed in small numbers</span><span className="border-b border-[#c9b99e] py-2 sm:border-b-0 sm:border-r sm:pl-5">Seasonal stems, always</span><span className="py-2 sm:pl-5">Wrapped in the atelier</span></div>
         {productsQuery.isLoading ? <ProductSkeletons /> : productsQuery.isError ? <StoreError error={productsQuery.error} retry={() => void productsQuery.refetch()} /> : products.length === 0 ? <div className="border border-dashed border-[#c9b99e] py-16 text-center"><p className="serif text-3xl italic">The next collection is taking shape.</p><p className="mt-3 text-xs text-[#806955]">Check back soon for the atelier’s current pieces.</p></div> : visible.length ? <div className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">{visible.map((product) => <ProductCard key={product.id} product={product} onAdd={add} />)}</div> : <p className="py-14 text-center text-sm text-[#806955]">There are no pieces in this collection just yet.</p>}
-      </section>
+      </section>}
+      {!catalogOnly && <>
       <section id="atelier" className="bg-[#dfcfb8] text-[#332218]"><div className="mx-auto grid max-w-[1440px] items-center gap-12 px-6 py-20 sm:px-10 lg:grid-cols-[.8fr_1.2fr] lg:px-20 lg:py-28"><div className="relative mx-auto w-full max-w-[370px]"><div className="aspect-[.8] overflow-hidden rounded-[48%_48%_2%_2%/38%_38%_2%_2%] bg-[#8e4b2d]"><img src={`${import.meta.env.BASE_URL}assets/atelier-vase.jpg`} alt="Seasonal flowers arranged in the atelier" className="h-full w-full object-cover" /></div><div className="absolute -bottom-5 -right-4 flex h-24 w-24 rotate-6 items-center justify-center rounded-full border border-[#a85230] bg-[#dfcfb8] text-center"><span className="serif text-lg italic leading-5">slow<br />flowers</span></div></div><div className="max-w-xl"><p className="mono mb-4 text-[9px] uppercase tracking-[.27em] text-[#a94e36]">02 / Our point of view</p><h2 className="serif text-5xl leading-[.9] sm:text-7xl">Small gestures<br /><i className="text-[#a94e36]">stay.</i></h2><p className="mt-7 max-w-md text-[13px] leading-7 text-[#614b3b]">Foli FLORA began at a long kitchen table, with an instinct for the things people hold onto: a ribbon, a scent, the card tucked behind a stem. Every piece is composed by hand, in the rhythm of the season.</p><div className="mt-8 grid max-w-md grid-cols-2 gap-7 border-t border-[#b39b7d] pt-5"><div><p className="serif text-3xl">01</p><p className="mono mt-2 text-[8px] uppercase leading-4 tracking-[.14em] text-[#806955]">Composed in<br />small numbers</p></div><div><p className="serif text-3xl">02</p><p className="mono mt-2 text-[8px] uppercase leading-4 tracking-[.14em] text-[#806955]">Wrapped for<br />the unwrapping</p></div></div></div></div></section>
       <section className="mx-auto grid max-w-[1440px] gap-8 px-6 py-16 sm:px-10 md:grid-cols-[1fr_1fr] lg:px-20"><div><p className="mono text-[9px] uppercase tracking-[.2em] text-[#a94e36]">A letter from the atelier</p><h2 className="serif mt-3 text-4xl">A little note, when it matters.</h2><p className="mt-3 max-w-sm text-xs leading-6 text-[#806955]">Every order is handled by a person in the flower room. Reach us directly for a thoughtful delivery or a particular occasion.</p></div><div className="flex flex-col justify-center border-t border-[#c9b99e] pt-5 md:border-l md:border-t-0 md:pl-8 md:pt-0"><p className="admin-kicker">Store contact</p>{settingsQuery.isLoading ? <div className="mt-3 h-4 w-48 animate-pulse bg-[#e1d2bd]" /> : settingsQuery.isError ? <p className="mt-3 text-xs text-[#a94e36]">Contact details are temporarily unavailable.</p> : <><p className="serif mt-3 text-2xl">{settingsQuery.data?.storeName}</p><a className="mt-2 w-fit text-xs text-[#a94e36] underline underline-offset-4" href={`mailto:${settingsQuery.data?.contactEmail}`}>{settingsQuery.data?.contactEmail}</a>{settingsQuery.data?.contactPhone && <a className="mt-2 w-fit text-xs text-[#685646]" href={`tel:${settingsQuery.data.contactPhone}`}>{settingsQuery.data.contactPhone}</a>}<p className="mt-3 text-[10px] text-[#887767]">Delivery fee {money(settingsQuery.data?.deliveryFeeDzd ?? 0)} · prices in {settingsQuery.data?.currency || 'DZD'}</p></>}</div></section>
+      </>}
     </main>
     <StoreFooter />
     {cartOpen && <div className="fixed inset-0 z-40"><button type="button" onClick={() => setCartOpen(false)} className="absolute inset-0 bg-[#241811]/45" aria-label="Close bag overlay" /><aside className="cart-panel absolute right-0 top-0 flex h-full w-full max-w-[450px] flex-col bg-[#f5ecde] shadow-2xl"><div className="flex items-center justify-between border-b border-[#c9b99e] px-6 py-5"><div><p className="mono text-[9px] uppercase tracking-[.18em] text-[#a94e36]">A selection</p><h2 className="serif mt-1 text-3xl">Your bag <span className="text-[#a94e36]">({cartCount})</span></h2></div><button type="button" onClick={() => setCartOpen(false)} className="p-2" aria-label="Close bag"><X size={19} /></button></div><div className="flex-1 overflow-y-auto px-5 py-5">{cart.length === 0 ? <div className="flex h-full flex-col items-center justify-center text-center"><p className="serif text-4xl italic text-[#a94e36]">A little room.</p><p className="mt-3 text-xs text-[#806955]">Your bag is ready for something thoughtful.</p><button type="button" onClick={() => setCartOpen(false)} className="mt-6 border-b border-[#a94e36] pb-1 text-[9px] uppercase tracking-[.15em] text-[#a94e36]">Browse flowers</button></div> : <div className="space-y-5">{cart.map(({ product, quantity }) => <div key={product.id} className="flex gap-4 border-b border-[#dbcdb9] pb-5">{productImage(product) ? <img src={productImage(product)} alt="" className="h-24 w-20 object-cover" /> : <div className="flex h-24 w-20 items-center justify-center bg-[#e1d2bd] text-[#a94e36]"><Flower2 /></div>}<div className="min-w-0 flex-1"><div className="flex justify-between gap-3"><p className="serif text-xl">{product.name}</p><p className="mono text-[10px]">{money(product.priceDzd)} each</p></div><div className="mt-4 flex items-center justify-between"><div className="flex items-center border border-[#c9b99e]"><button type="button" onClick={() => adjustLine(product.id, -1)} className="p-2" aria-label={`Decrease ${product.name}`}><Minus size={12} /></button><span className="mono w-7 text-center text-[10px]">{quantity}</span><button type="button" disabled={quantity >= product.availableStock} onClick={() => adjustLine(product.id, 1)} className="p-2 disabled:opacity-35" aria-label={`Increase ${product.name}`}><Plus size={12} /></button></div><button type="button" onClick={() => setCart((items) => items.filter((line) => line.product.id !== product.id))} className="text-[9px] uppercase tracking-[.1em] text-[#9a846e] hover:text-[#a94e36]">Remove</button></div></div></div>)}</div>}</div>{cart.length > 0 && <div className="border-t border-[#c9b99e] px-6 py-5"><p className="text-[10px] leading-5 text-[#806955]">The atelier confirms the final total and delivery details with you before fulfillment.</p><button type="button" onClick={() => { setCartOpen(false); setCheckout(true); }} className="mt-4 flex w-full items-center justify-center gap-3 bg-[#a94e36] py-4 text-[10px] uppercase tracking-[.17em] text-[#fff7ed] hover:bg-[#843b2a]">Continue to order <ArrowRight size={15} /></button></div>}</aside></div>}
@@ -390,7 +398,7 @@ function ProductPage() {
   useEffect(() => { setCount(1); }, [slug]);
   return <div className="grain min-h-[100dvh] bg-[#f0e8d9] text-[#3a271b]"><Header />
     <main className="mx-auto max-w-[1280px] px-5 py-7 sm:px-9 sm:py-10 lg:px-16">
-      <a href={`${basePath || ''}/#collections`} className="group mb-8 flex w-fit items-center gap-2 text-[9px] uppercase tracking-[.16em] text-[#806955] hover:text-[#a94e36]"><ArrowLeft size={14} /> Back to the collection</a>
+      <a href={`${basePath || ''}/PRODUCTS`} className="group mb-8 flex w-fit items-center gap-2 text-[9px] uppercase tracking-[.16em] text-[#806955] hover:text-[#a94e36]"><ArrowLeft size={14} /> Back to the collection</a>
       {query.isLoading ? <div className="grid gap-8 lg:grid-cols-2"><div className="aspect-[.9] animate-pulse bg-[#e1d2bd]" /><div className="space-y-4"><div className="h-3 w-32 animate-pulse bg-[#e1d2bd]" /><div className="h-16 w-2/3 animate-pulse bg-[#e1d2bd]" /><div className="h-4 w-full animate-pulse bg-[#e1d2bd]" /></div></div> : query.isError || !product ? <StoreError error={query.error} retry={() => void query.refetch()} /> : <div className="grid gap-10 lg:grid-cols-[1.1fr_.9fr] lg:gap-16">
         <div className="grid grid-cols-2 gap-3">{product.images.length ? product.images.slice(0, 5).map((image, index) => <div key={`${image}-${index}`} className={`${index === 0 ? 'col-span-2 aspect-[1.08]' : 'aspect-[.85]'} store-image overflow-hidden`}><img className="h-full w-full object-cover" src={imageUrl(image)} alt={`${product.name} detail ${index + 1}`} /></div>) : <div className="col-span-2 flex aspect-[1.08] items-center justify-center bg-[#e1d2bd] text-[#a94e36]"><Flower2 size={52} strokeWidth={1} /></div>}</div>
         <div className="lg:sticky lg:top-28 lg:self-start"><p className="mono text-[9px] uppercase tracking-[.25em] text-[#a94e36]">{product.categoryName}</p><h1 className="serif mt-4 text-[clamp(3.5rem,7vw,6rem)] leading-[.85] tracking-[-.045em]">{product.name}</h1><p className="mt-7 max-w-md text-[13px] leading-7 text-[#806955]">{product.description}</p><div className="mt-8 flex items-end justify-between border-y border-[#c9b99e] py-5"><div><p className="mono text-[8px] uppercase tracking-[.17em] text-[#9a846e]">Atelier price</p><p className="serif mt-1 text-3xl">{money(product.priceDzd)}</p></div><p className="mono pb-1 text-[9px] uppercase tracking-[.12em] text-[#a94e36]">{product.availableStock > 0 ? `${product.availableStock} available` : 'Unavailable'}</p></div>
@@ -445,6 +453,7 @@ function AppRoutes() {
       <ErrorBoundary>
         <Switch>
           <Route path="/" component={HomeRedirect} />
+          <Route path="/PRODUCTS" component={HomeRedirect} />
           <Route path="/product/:slug" component={ProductPage} />
           <Route path="/admin/*?" component={ProtectedAdmin} />
           <Route path="/sign-in/*?" component={SignInPage} />
