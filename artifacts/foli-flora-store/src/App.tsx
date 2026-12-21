@@ -595,11 +595,11 @@ function PublicHome() {
       </section>}
       {!catalogOnly && featuredProducts.length > 0 && <FeaturedProducts products={featuredProducts} onAdd={add} />}
       {!catalogOnly && <HeroMotionSequence />}
-      {catalogOnly && <section id="products" className="mx-auto max-w-[1440px] px-6 py-20 sm:px-10 lg:px-20 lg:py-24">
-        <div className="mb-10 flex flex-col justify-between gap-8 lg:flex-row lg:items-end"><div><p className="mono mb-4 text-[9px] uppercase tracking-[.27em] text-[#a94e36]">01 / The collection</p><h2 className="serif text-5xl leading-[.9] sm:text-6xl">A little more<br /><i className="text-[#a94e36]">than flowers.</i></h2><p className="mt-6 max-w-sm text-[12px] leading-6 text-[#806955]">Considered arrangements for birthdays, thresholds, and the everyday that deserves a little ceremony.</p></div>
+      {catalogOnly && <section id="products" className="mx-auto max-w-[1440px] px-6 pb-20 pt-12 sm:px-10 sm:pb-24 sm:pt-14 lg:px-20">
+        <div className="mb-10 flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
+          <h1 className="serif text-[clamp(2.4rem,9vw,7rem)] font-bold uppercase leading-[.84] tracking-[-.035em] text-[#332218]">The collection</h1>
           <div className="flex gap-2 overflow-x-auto pb-1">{categories.map((category) => <button key={category} type="button" onClick={() => setActiveCategory(category)} className={`shrink-0 border px-3 py-2 text-[9px] uppercase tracking-[.12em] transition-colors ${category === activeCategory ? 'border-[#3a271b] bg-[#3a271b] text-[#f6ecdd]' : 'border-[#c9b99e] text-[#685646] hover:border-[#a94e36]'}`}>{category}</button>)}</div>
         </div>
-        <div className="mb-10 grid border-y border-[#c9b99e] py-3 text-[9px] uppercase tracking-[.15em] text-[#806d5b] sm:grid-cols-3"><span className="border-b border-[#c9b99e] py-2 sm:border-b-0 sm:border-r sm:pl-3">Composed in small numbers</span><span className="border-b border-[#c9b99e] py-2 sm:border-b-0 sm:border-r sm:pl-5">Seasonal stems, always</span><span className="py-2 sm:pl-5">Wrapped in the atelier</span></div>
         {productsQuery.isLoading ? <ProductSkeletons /> : productsQuery.isError ? <StoreError error={productsQuery.error} retry={() => void productsQuery.refetch()} /> : products.length === 0 ? <div className="border border-dashed border-[#c9b99e] py-16 text-center"><p className="serif text-3xl italic">The next collection is taking shape.</p><p className="mt-3 text-xs text-[#806955]">Check back soon for the atelier’s current pieces.</p></div> : visible.length ? <div className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">{visible.map((product) => <ProductCard key={product.id} product={product} onAdd={add} />)}</div> : <p className="py-14 text-center text-sm text-[#806955]">There are no pieces in this collection just yet.</p>}
       </section>}
       {!catalogOnly && <>
