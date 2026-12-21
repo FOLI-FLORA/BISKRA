@@ -29,6 +29,7 @@ export const ListStoreProductsResponseItem = zod.object({
   "description": zod.string(),
   "priceDzd": zod.int(),
   "availableStock": zod.int(),
+  "hasPendingReservation": zod.boolean(),
   "images": zod.array(zod.string())
 })
 export const ListStoreProductsResponse = zod.array(ListStoreProductsResponseItem)
@@ -78,6 +79,7 @@ export const GetStoreProductResponse = zod.object({
   "description": zod.string(),
   "priceDzd": zod.int(),
   "availableStock": zod.int(),
+  "hasPendingReservation": zod.boolean(),
   "images": zod.array(zod.string())
 })
 

@@ -78,6 +78,7 @@ export interface StoreProduct {
   description: string;
   priceDzd: number;
   availableStock: number;
+  hasPendingReservation: boolean;
   images: string[];
 }
 

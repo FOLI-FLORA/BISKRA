@@ -598,7 +598,7 @@ components:
         isActive: { type: boolean }
     StoreProduct:
       type: object
-      required: [id, categoryId, categoryName, slug, name, description, priceDzd, availableStock, images]
+      required: [id, categoryId, categoryName, slug, name, description, priceDzd, availableStock, hasPendingReservation, images]
       properties:
         id: { type: integer }
         categoryId: { type: integer }
@@ -608,6 +608,7 @@ components:
         description: { type: string }
         priceDzd: { type: integer }
         availableStock: { type: integer }
+        hasPendingReservation: { type: boolean }
         images: { type: array, items: { type: string } }
     ProductInput:
       type: object

@@ -21,6 +21,7 @@ const storeProductFields = {
   description: productsTable.description,
   priceDzd: productsTable.priceDzd,
   availableStock: sql<number>`${productsTable.stockOnHand} - ${productsTable.reservedStock}`.mapWith(Number),
+  hasPendingReservation: sql<boolean>`${productsTable.reservedStock} > 0`,
   images: productsTable.images,
 };
 

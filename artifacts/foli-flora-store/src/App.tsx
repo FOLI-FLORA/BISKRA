@@ -177,6 +177,7 @@ function ProductSkeletons() {
 function ProductCard({ product, onAdd }: { product: StoreProduct; onAdd: (product: StoreProduct) => void }) {
   const [, navigate] = useLocation();
   const { t, locale } = useLocale();
+  const isPendingConfirmation = product.hasPendingReservation && product.availableStock <= 0;
   return <article className="product-card group">
     <div className="store-image relative aspect-[.88] overflow-hidden">
       <button type="button" onClick={() => navigate(`/product/${encodeURIComponent(product.slug)}`)} className="absolute inset-0 w-full cursor-pointer text-left" aria-label={t('View {name}').replace('{name}', product.name)}>
@@ -188,7 +189,7 @@ function ProductCard({ product, onAdd }: { product: StoreProduct; onAdd: (produc
     <button type="button" onClick={() => navigate(`/product/${encodeURIComponent(product.slug)}`)} className="mt-4 flex w-full items-start justify-between gap-4 text-left">
       <span><span className="serif block text-2xl leading-none">{product.name}</span><span className="mt-2 block line-clamp-2 text-[11px] leading-5 text-[#806955]">{product.description}</span></span><span className="mono whitespace-nowrap pt-1 text-[10px]">{money(product.priceDzd, locale)}</span>
     </button>
-    <div className="mt-3 flex justify-between text-[9px] uppercase tracking-[.12em]"><span className="text-[#a94e36]">{t(product.availableStock > 0 ? 'Composed to order' : 'Temporarily unavailable')}</span><span className="text-[#887767]">{product.availableStock > 0 ? `${product.availableStock} ${t('available')}` : t('Restocking soon')}</span></div>
+    <div className="mt-3 flex justify-between text-[9px] uppercase tracking-[.12em]"><span className="text-[#a94e36]">{t(isPendingConfirmation ? 'Awaiting atelier confirmation' : product.availableStock > 0 ? 'Composed to order' : 'Temporarily unavailable')}</span><span className="text-[#887767]">{product.availableStock > 0 ? `${product.availableStock} ${t('available')}` : t(isPendingConfirmation ? 'Reserved until order review' : 'Restocking soon')}</span></div>
   </article>;
 }
 
@@ -679,6 +680,7 @@ function ProductPage() {
   const [count, setCount] = useState(1);
   const [checkout, setCheckout] = useState(false);
   const product = query.data;
+  const isPendingConfirmation = Boolean(product?.hasPendingReservation && product.availableStock <= 0);
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
     setCount(1);
@@ -688,9 +690,9 @@ function ProductPage() {
       <a href={`${basePath || ''}/PRODUCTS`} className="group mb-8 flex w-fit items-center gap-2 text-[9px] uppercase tracking-[.16em] text-[#806955] hover:text-[#a94e36]"><ArrowLeft size={14} /> {t('Back to the collection')}</a>
       {query.isLoading ? <div className="grid gap-8 lg:grid-cols-2"><div className="aspect-[.9] animate-pulse bg-[#e1d2bd]" /><div className="space-y-4"><div className="h-3 w-32 animate-pulse bg-[#e1d2bd]" /><div className="h-16 w-2/3 animate-pulse bg-[#e1d2bd]" /><div className="h-4 w-full animate-pulse bg-[#e1d2bd]" /></div></div> : query.isError || !product ? <StoreError error={query.error} retry={() => void query.refetch()} /> : <div className="grid gap-10 lg:grid-cols-[1.1fr_.9fr] lg:gap-16">
         <div className="grid grid-cols-2 gap-3">{product.images.length ? product.images.slice(0, 5).map((image, index) => <div key={`${image}-${index}`} className={`${index === 0 ? 'col-span-2 aspect-[1.08]' : 'aspect-[.85]'} store-image overflow-hidden`}><img className="h-full w-full object-cover" src={imageUrl(image)} alt={`${product.name} detail ${index + 1}`} /></div>) : <div className="col-span-2 flex aspect-[1.08] items-center justify-center bg-[#e1d2bd] text-[#a94e36]"><Flower2 size={52} strokeWidth={1} /></div>}</div>
-        <div className="lg:sticky lg:top-28 lg:self-start"><p className="mono text-[9px] uppercase tracking-[.25em] text-[#a94e36]">{product.categoryName === 'Bouquet du jour' ? t('Bouquet du jour') : product.categoryName}</p><h1 className="serif mt-4 text-[clamp(3.5rem,7vw,6rem)] leading-[.85] tracking-[-.045em]">{product.name}</h1><p className="mt-7 max-w-md text-[13px] leading-7 text-[#806955]">{product.description}</p><div className="mt-8 flex items-end justify-between border-y border-[#c9b99e] py-5"><div><p className="mono text-[8px] uppercase tracking-[.17em] text-[#9a846e]">{t('Atelier price')}</p><p className="serif mt-1 text-3xl">{money(product.priceDzd, locale)}</p></div><p className="mono pb-1 text-[9px] uppercase tracking-[.12em] text-[#a94e36]">{product.availableStock > 0 ? `${product.availableStock} ${t('available')}` : t('Unavailable')}</p></div>
+        <div className="lg:sticky lg:top-28 lg:self-start"><p className="mono text-[9px] uppercase tracking-[.25em] text-[#a94e36]">{product.categoryName === 'Bouquet du jour' ? t('Bouquet du jour') : product.categoryName}</p><h1 className="serif mt-4 text-[clamp(3.5rem,7vw,6rem)] leading-[.85] tracking-[-.045em]">{product.name}</h1><p className="mt-7 max-w-md text-[13px] leading-7 text-[#806955]">{product.description}</p><div className="mt-8 flex items-end justify-between border-y border-[#c9b99e] py-5"><div><p className="mono text-[8px] uppercase tracking-[.17em] text-[#9a846e]">{t('Atelier price')}</p><p className="serif mt-1 text-3xl">{money(product.priceDzd, locale)}</p></div><p className="mono pb-1 text-[9px] uppercase tracking-[.12em] text-[#a94e36]">{isPendingConfirmation ? t('Awaiting atelier confirmation') : product.availableStock > 0 ? `${product.availableStock} ${t('available')}` : t('Unavailable')}</p></div>
           {product.availableStock > 0 && <><div className="mt-6 flex items-center justify-between"><span className="mono text-[9px] uppercase tracking-[.15em] text-[#594738]">{t('Quantity')}</span><div className="flex items-center border border-[#c9b99e]"><button type="button" aria-label={t('Reduce quantity')} className="p-3" disabled={count <= 1} onClick={() => setCount((current) => Math.max(1, current - 1))}><Minus size={13} /></button><span className="mono w-9 text-center text-[10px]">{count}</span><button type="button" aria-label={t('Add quantity')} className="p-3" disabled={count >= product.availableStock} onClick={() => setCount((current) => Math.min(product.availableStock, current + 1))}><Plus size={13} /></button></div></div><button type="button" onClick={() => setCheckout(true)} className="mt-7 flex w-full items-center justify-center gap-3 bg-[#a94e36] py-4 text-[10px] uppercase tracking-[.17em] text-[#fff7ed] transition-colors hover:bg-[#843b2a]">{t('Request this arrangement')} <ArrowRight size={15} /></button><p className="mt-3 text-center text-[10px] text-[#8b7967]">{t('No online payment. The atelier will confirm with you directly.')}</p></>}
-          {product.availableStock <= 0 && <div className="mt-7 border border-[#c9b99e] p-4 text-center text-xs text-[#806955]">{t('This piece is between seasons. Please check back soon.')}</div>}
+          {product.availableStock <= 0 && <div className="mt-7 border border-[#c9b99e] p-4 text-center text-xs text-[#806955]">{t(isPendingConfirmation ? 'Reserved while the atelier reviews a customer request.' : 'This piece is between seasons. Please check back soon.')}</div>}
         </div>
       </div>}
     </main><StoreFooter className="mt-12" />
