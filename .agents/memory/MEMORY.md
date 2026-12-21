@@ -1,1 +1,2 @@
 - [Vite React cache mismatch](vite-react-cache.md) — after changing React peers, clear stale optimized dependencies before judging runtime version errors.
+- [Shared admin password choice](admin-auth-choice.md) — the store owner selected one Replit-secret password for the admin panel instead of individual Clerk accounts.
