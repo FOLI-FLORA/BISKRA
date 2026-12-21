@@ -50,7 +50,7 @@ paths:
     get:
       operationId: listCustomBouquetStems
       tags: [products]
-      summary: List stems available for custom bouquets
+      summary: List flower stems available for custom bouquets and individual purchase
       responses:
         "200":
           description: Stem varieties and available quantities.
@@ -388,8 +388,8 @@ paths:
     post:
       operationId: placeOrder
       tags: [orders]
-      summary: Place an order and reserve available stock
-      description: Pending orders reserve stock. Rejected or cancelled orders release their reservation.
+      summary: Place a product, individual flower, or custom bouquet order
+      description: Available product and stem stock is reserved for pending orders. Low-stock stem requests remain pending for review; rejected or cancelled orders release reservations.
       requestBody:
         required: true
         content:
@@ -664,6 +664,7 @@ components:
         unitPriceDzd: { type: integer }
         quantity: { type: integer }
         customDetails: { $ref: "#/components/schemas/CustomBouquetDetails" }
+        flowerDetails: { $ref: "#/components/schemas/FlowerOrderDetails" }
     Order:
       type: object
       required: [id, orderNumber, status, customerName, customerEmail, customerPhone, deliveryAddress, customerMessage, totalDzd, items, createdAt]
@@ -688,6 +689,12 @@ components:
       properties:
         productId: { type: integer, minimum: 1 }
         quantity: { type: integer, minimum: 1, maximum: 50 }
+    FlowerOrderLineInput:
+      type: object
+      required: [stemId, quantity]
+      properties:
+        stemId: { type: string, minLength: 1 }
+        quantity: { type: integer, minimum: 1, maximum: 50 }
     OrderInput:
       type: object
       required: [customerName, customerPhone, deliveryAddress, items]
@@ -701,6 +708,7 @@ components:
         customerMessage: { type: string, maxLength: 1000 }
         items: { type: array, minItems: 0, maxItems: 30, items: { $ref: "#/components/schemas/OrderLineInput" } }
         customBouquets: { type: array, maxItems: 5, items: { $ref: "#/components/schemas/CustomBouquetInput" } }
+        flowerItems: { type: array, maxItems: 30, items: { $ref: "#/components/schemas/FlowerOrderLineInput" } }
     CustomBouquetStem:
       type: object
       required: [id, name, variety, category, unitPriceDzd, color, availableStock]
@@ -765,6 +773,16 @@ components:
               quantity: { type: integer }
               unitPriceDzd: { type: integer }
         floristNote: { type: string }
+        stockReviewRequired: { type: boolean }
+        reservedAtSubmission: { type: boolean }
+    FlowerOrderDetails:
+      type: object
+      required: [stemId, name, variety, color, stockReviewRequired, reservedAtSubmission]
+      properties:
+        stemId: { type: string }
+        name: { type: string }
+        variety: { type: string }
+        color: { type: string }
         stockReviewRequired: { type: boolean }
         reservedAtSubmission: { type: boolean }
     OrderStatusInput:

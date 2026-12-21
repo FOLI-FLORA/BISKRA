@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { CustomBouquetInput } from './customBouquetInput';
+import type { FlowerOrderLineInput } from './flowerOrderLineInput';
 import type { OrderInputFulfillment } from './orderInputFulfillment';
 import type { OrderLineInput } from './orderLineInput';
 
@@ -38,4 +39,6 @@ export interface OrderInput {
   items: OrderLineInput[];
   /** @maxItems 5 */
   customBouquets?: CustomBouquetInput[];
+  /** @maxItems 30 */
+  flowerItems?: FlowerOrderLineInput[];
 }

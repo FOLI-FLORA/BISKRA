@@ -4,7 +4,18 @@ import { sql } from "drizzle-orm";
 import { z } from "zod/v4";
 import { productsTable } from "./products";
 
+export type FlowerOrderDetails = {
+  kind: "flower";
+  stemId: string;
+  name: string;
+  variety: string;
+  color: string;
+  stockReviewRequired?: boolean;
+  reservedAtSubmission?: boolean;
+};
+
 export type CustomBouquetOrderDetails = {
+  kind?: "bouquet";
   mode: "pick" | "florist";
   size: "small" | "medium" | "large";
   wrappingColor: "black" | "white" | "red" | "pink";
@@ -20,7 +31,7 @@ export type CustomBouquetOrderDetails = {
   floristNote: string;
   stockReviewRequired?: boolean;
   reservedAtSubmission?: boolean;
-};
+} | FlowerOrderDetails;
 
 export const ordersTable = pgTable("orders", {
   id: serial("id").primaryKey(),

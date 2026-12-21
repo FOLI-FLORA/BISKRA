@@ -5,10 +5,10 @@ import { ArrowLeft, ArrowRight, Check, Flower2, LoaderCircle, MapPin, Menu, Minu
 import { FaFacebookF, FaInstagram, FaTiktok } from 'react-icons/fa6';
 import { Route, Switch, Router as WouterRouter, Redirect, useLocation, useParams } from 'wouter';
 import {
-  getGetStoreSettingsQueryKey, getListStoreProductsQueryKey, useGetStoreProduct,
-  useGetStoreSettings, useListStoreCategories, useListStoreProducts, usePlaceOrder,
+  getGetStoreSettingsQueryKey, getListCustomBouquetStemsQueryKey, getListStoreProductsQueryKey, useGetStoreProduct,
+  useGetStoreSettings, useListCustomBouquetStems, useListStoreCategories, useListStoreProducts, usePlaceOrder,
 } from '@workspace/api-client-react';
-import type { OrderInput, StoreProduct, StoreSettings } from '@workspace/api-client-react';
+import type { CustomBouquetStem, OrderInput, StoreProduct, StoreSettings } from '@workspace/api-client-react';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { CustomBouquetBuilderFrame } from '@/components/custom-bouquet-builder-frame';
 import { Toaster } from '@/components/ui/toaster';
@@ -18,10 +18,15 @@ import type { Locale } from '@/lib/locale';
 import NotFound from '@/pages/not-found';
 import { AdminApp } from '@/pages/admin';
 
-type CartLine = { product: StoreProduct; quantity: number };
+type CartLine = { kind: 'product'; product: StoreProduct; quantity: number } | { kind: 'flower'; stem: CustomBouquetStem; quantity: number };
 let hasShownStoreSplash = false;
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
 const money = (amount: number, locale: Locale) => `${Math.round(amount).toLocaleString(`${locale}-DZ`)} ${locale === 'ar' ? 'دج' : 'DA'}`;
+const cartLineKey = (line: CartLine) => line.kind === 'product' ? `product-${line.product.id}` : `flower-${line.stem.id}`;
+const cartLineName = (line: CartLine) => line.kind === 'product' ? line.product.name : `${line.stem.name} · ${line.stem.variety}`;
+const cartLinePrice = (line: CartLine) => line.kind === 'product' ? line.product.priceDzd : line.stem.unitPriceDzd;
+const cartLineStock = (line: CartLine) => line.kind === 'product' ? line.product.availableStock : line.stem.availableStock;
+const flowersCategory = 'Flowers';
 const imageUrl = (url?: string) => {
   if (!url) return '';
   if (/^(https?:|data:|blob:)/i.test(url)) return url;
@@ -190,6 +195,29 @@ function ProductCard({ product, onAdd }: { product: StoreProduct; onAdd: (produc
       <span><span className="serif block text-2xl leading-none">{product.name}</span><span className="mt-2 block line-clamp-2 text-[11px] leading-5 text-[#806955]">{product.description}</span></span><span className="mono whitespace-nowrap pt-1 text-[10px]">{money(product.priceDzd, locale)}</span>
     </button>
     <div className="mt-3 flex justify-between text-[9px] uppercase tracking-[.12em]"><span className="text-[#a94e36]">{t(isPendingConfirmation ? 'Awaiting atelier confirmation' : product.availableStock > 0 ? 'Composed to order' : 'Temporarily unavailable')}</span><span className="text-[#887767]">{product.availableStock > 0 ? `${product.availableStock} ${t('available')}` : t(isPendingConfirmation ? 'Reserved until order review' : 'Restocking soon')}</span></div>
+  </article>;
+}
+
+function FlowerCard({ stem, onAdd }: { stem: CustomBouquetStem; onAdd: (stem: CustomBouquetStem) => void }) {
+  const { t, locale } = useLocale();
+  const iconColor = ['#f4f1ea', '#fbf8f3', '#f3f1e0', '#ffffff'].includes(stem.color.toLowerCase()) ? '#8e5a42' : stem.color;
+  return <article className="product-card group" data-testid={`card-flower-${stem.id}`}>
+    <div className="store-image relative flex aspect-[.88] items-center justify-center overflow-hidden bg-[#e1d2bd]">
+      <div className="absolute inset-0 opacity-50" style={{ background: `radial-gradient(circle at 50% 45%, ${stem.color} 0%, transparent 48%)` }} />
+      <span className="relative flex h-40 w-40 items-center justify-center rounded-full border border-[#f5ecde]/70 bg-[#f5ecde]/65" style={{ color: iconColor }}>
+        <Flower2 size={78} strokeWidth={1.1} aria-hidden="true" />
+      </span>
+      <span className="mono absolute left-3 top-3 bg-[#f5ecde]/90 px-2 py-1 text-[8px] uppercase tracking-[.13em] text-[#594738]">{t('Flowers')}</span>
+      <button type="button" onClick={() => onAdd(stem)} disabled={stem.availableStock <= 0} data-testid={`button-add-flower-${stem.id}`} className="absolute bottom-3 right-3 flex h-10 w-10 items-center justify-center bg-[#a94e36] text-[#fff7ed] transition-colors hover:bg-[#843b2a] disabled:cursor-not-allowed disabled:bg-[#9b8b79]" aria-label={t('Add {name} to bag').replace('{name}', `${stem.name} ${stem.variety}`)}><Plus size={18} /></button>
+    </div>
+    <div className="mt-4 flex items-start justify-between gap-4">
+      <div><h2 className="serif text-2xl leading-none">{stem.name}</h2><p className="mt-2 text-[11px] leading-5 text-[#806955]">{stem.variety}</p></div>
+      <span className="mono whitespace-nowrap pt-1 text-[10px]">{money(stem.unitPriceDzd, locale)} / {t('stem')}</span>
+    </div>
+    <div className="mt-3 flex items-center justify-between border-t border-[#c9b99e]/60 pt-3 text-[9px] uppercase tracking-[.12em]">
+      <span className="flex items-center gap-2 text-[#806955]"><span className="h-3 w-3 rounded-full border border-black/10" style={{ backgroundColor: stem.color }} />{t('Color')}</span>
+      <span className={stem.availableStock > 0 ? 'text-[#a94e36]' : 'text-[#887767]'}>{stem.availableStock} {t('available')}</span>
+    </div>
   </article>;
 }
 
@@ -431,12 +459,17 @@ function Checkout({ lines, onClose, onSuccess }: { lines: CartLine[]; onClose: (
       customerPhone: form.customerPhone,
       deliveryAddress: form.deliveryAddress,
       customerMessage: form.customerMessage,
-      items: lines.map(({ product, quantity }) => ({ productId: product.id, quantity })),
+      items: lines.flatMap((line) => line.kind === 'product' ? [{ productId: line.product.id, quantity: line.quantity }] : []),
+      flowerItems: lines.flatMap((line) => line.kind === 'flower' ? [{ stemId: line.stem.id, quantity: line.quantity }] : []),
     };
     placeOrder.mutate({ data: order }, {
       onSuccess: (result) => {
         setCompleteOrder(result.orderNumber);
-        void Promise.all([client.invalidateQueries({ queryKey: getListStoreProductsQueryKey() }), client.invalidateQueries({ queryKey: getGetStoreSettingsQueryKey() })]);
+        void Promise.all([
+          client.invalidateQueries({ queryKey: getListStoreProductsQueryKey() }),
+          client.invalidateQueries({ queryKey: getListCustomBouquetStemsQueryKey() }),
+          client.invalidateQueries({ queryKey: getGetStoreSettingsQueryKey() }),
+        ]);
         onSuccess();
       },
       onError: (requestError) => setError(requestError.message),
@@ -455,7 +488,7 @@ function Checkout({ lines, onClose, onSuccess }: { lines: CartLine[]; onClose: (
         </div></div>
         <aside className="self-start bg-[#ece0ce] p-5">
           <p className="mono text-[9px] uppercase tracking-[.18em]">{t('02 / Your selection')}</p>
-          <div className="mt-5 divide-y divide-[#d6c4ac]">{lines.map(({ product, quantity }) => <div key={product.id} className="flex items-start justify-between gap-4 py-3"><span><span className="serif text-xl">{product.name}</span><span className="mt-1 block text-[10px] text-[#806955]">{t('Quantity')} {quantity}</span></span><span className="mono pt-1 text-[10px]">{money(product.priceDzd, locale)} {t('each')}</span></div>)}</div>
+          <div className="mt-5 divide-y divide-[#d6c4ac]">{lines.map((line) => <div key={cartLineKey(line)} className="flex items-start justify-between gap-4 py-3"><span><span className="serif text-xl">{cartLineName(line)}</span><span className="mt-1 block text-[10px] text-[#806955]">{t('Quantity')} {line.quantity}</span></span><span className="mono pt-1 text-[10px]">{money(cartLinePrice(line), locale)} {t('each')}</span></div>)}</div>
           <p className="mt-4 text-[10px] leading-5 text-[#806955]">{t('The atelier will confirm availability and the complete total before fulfillment. No payment is taken online.')}</p>{error && <p className="mt-4 text-[10px] text-[#a94e36]" role="alert">{t(error)}</p>}<button type="submit" disabled={placeOrder.isPending} className="mt-5 flex w-full items-center justify-center gap-2 bg-[#a94e36] py-3.5 text-[10px] uppercase tracking-[.16em] text-[#fff7ed] transition-colors hover:bg-[#843b2a] disabled:opacity-60">{placeOrder.isPending ? <LoaderCircle size={15} className="animate-spin" /> : null}{t('Send order request')} <ArrowRight size={14} /></button>
         </aside>
       </form>}
@@ -468,6 +501,7 @@ function PublicHome() {
   const { t, locale } = useLocale();
   const catalogOnly = stripBase(location).toUpperCase() === '/PRODUCTS';
   const productsQuery = useListStoreProducts();
+  const stemsQuery = useListCustomBouquetStems();
   const categoriesQuery = useListStoreCategories();
   const settingsQuery = useGetStoreSettings();
   const [splashState, setSplashState] = useState<'visible' | 'hidden'>(() => catalogOnly || hasShownStoreSplash ? 'hidden' : 'visible');
@@ -501,9 +535,16 @@ function PublicHome() {
         })
         .map((category) => category.name)
       : products.map((product) => product.categoryName);
+    if (!names.includes(flowersCategory)) {
+      const bouquetIndex = names.findIndex((name) => name === 'Bouquet du jour');
+      names.splice(bouquetIndex < 0 ? 0 : bouquetIndex + 1, 0, flowersCategory);
+    }
     return ['All pieces', ...new Set(names)];
   }, [categoriesQuery.data, products]);
   const visible = products.filter((product) => activeCategory === 'All pieces' || product.categoryName === activeCategory);
+  const showFlowers = activeCategory === 'All pieces' || activeCategory === flowersCategory;
+  const visibleStems = showFlowers ? stemsQuery.data ?? [] : [];
+  const collectionLoading = productsQuery.isLoading || (showFlowers && stemsQuery.isLoading);
   const bouquetCategory = categoriesQuery.data?.find((category) => category.slug === 'bouquet-du-jour' || category.name === 'Bouquet du jour');
   const bouquetCategoryName = bouquetCategory?.name ?? 'Bouquet du jour';
   const bouquetProducts = products.filter((product) =>
@@ -515,13 +556,24 @@ function PublicHome() {
   const add = (product: StoreProduct) => {
     if (product.availableStock < 1) return;
     setCart((previous) => {
-      const found = previous.find((line) => line.product.id === product.id);
-      if (found) return previous.map((line) => line.product.id === product.id ? { ...line, quantity: Math.min(product.availableStock, line.quantity + 1) } : line);
-      return [...previous, { product, quantity: 1 }];
+      const key = `product-${product.id}`;
+      const found = previous.find((line) => cartLineKey(line) === key);
+      if (found) return previous.map((line) => cartLineKey(line) === key ? { ...line, quantity: Math.min(product.availableStock, line.quantity + 1) } : line);
+      return [...previous, { kind: 'product', product, quantity: 1 }];
     });
     setCartOpen(true);
   };
-  const adjustLine = (id: number, amount: number) => setCart((previous) => previous.flatMap((line) => line.product.id === id ? (line.quantity + amount > 0 ? [{ ...line, quantity: Math.min(line.product.availableStock, line.quantity + amount) }] : []) : [line]));
+  const addFlower = (stem: CustomBouquetStem) => {
+    if (stem.availableStock < 1) return;
+    setCart((previous) => {
+      const key = `flower-${stem.id}`;
+      const found = previous.find((line) => cartLineKey(line) === key);
+      if (found) return previous.map((line) => cartLineKey(line) === key ? { ...line, quantity: Math.min(stem.availableStock, line.quantity + 1) } : line);
+      return [...previous, { kind: 'flower', stem, quantity: 1 }];
+    });
+    setCartOpen(true);
+  };
+  const adjustLine = (key: string, amount: number) => setCart((previous) => previous.flatMap((line) => cartLineKey(line) === key ? (line.quantity + amount > 0 ? [{ ...line, quantity: Math.min(cartLineStock(line), line.quantity + amount) }] : []) : [line]));
   return <div className="grain min-h-[100dvh] bg-[#f0e8d9] text-[#3a271b]">
     {!catalogOnly && splashState === 'visible' && <div className="store-loader fixed inset-0 z-[100] overflow-hidden bg-white" role="dialog" aria-modal="true" aria-label={t('Foli FLORA animated introduction')}>
       <iframe
@@ -605,9 +657,9 @@ function PublicHome() {
       {catalogOnly && <section id="products" className="mx-auto max-w-[1440px] px-6 pb-20 pt-12 sm:px-10 sm:pb-24 sm:pt-14 lg:px-20">
         <div className="mb-10 space-y-8">
           <h1 className="serif text-[clamp(2.4rem,9vw,7rem)] font-bold uppercase leading-[.84] tracking-[-.035em] text-[#332218]">{t('The collection')}</h1>
-          <div className="flex flex-wrap gap-2">{categories.map((category) => <button key={category} type="button" onClick={() => setActiveCategory(category)} className={`shrink-0 border px-5 py-3 text-[10px] uppercase tracking-[.12em] transition-colors ${category === activeCategory ? 'border-[#3a271b] bg-[#3a271b] text-[#f6ecdd]' : 'border-[#c9b99e] text-[#685646] hover:border-[#a94e36]'}`}>{category === 'All pieces' ? t('All pieces') : category === 'Bouquet du jour' ? t('Bouquet du jour') : category}</button>)}</div>
+          <div className="flex flex-wrap gap-2">{categories.map((category) => <button key={category} type="button" data-testid={`button-category-${category.toLowerCase().replaceAll(' ', '-')}`} onClick={() => setActiveCategory(category)} className={`shrink-0 border px-5 py-3 text-[10px] uppercase tracking-[.12em] transition-colors ${category === activeCategory ? 'border-[#3a271b] bg-[#3a271b] text-[#f6ecdd]' : 'border-[#c9b99e] text-[#685646] hover:border-[#a94e36]'}`}>{t(category)}</button>)}</div>
         </div>
-        {productsQuery.isLoading ? <ProductSkeletons /> : productsQuery.isError ? <StoreError error={productsQuery.error} retry={() => void productsQuery.refetch()} /> : visible.length ? <div className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">{visible.map((product) => <ProductCard key={product.id} product={product} onAdd={add} />)}</div> : <div className="border border-dashed border-[#c9b99e] py-16 text-center"><p className="serif text-3xl italic">{activeCategory === 'All pieces' ? t('The next collection is taking shape.') : `${activeCategory} ${t('is waiting for its first piece.')}`}</p><p className="mt-3 text-xs text-[#806955]">{t('Check back soon for the atelier’s current pieces.')}</p></div>}
+        {collectionLoading ? <ProductSkeletons /> : productsQuery.isError ? <StoreError error={productsQuery.error} retry={() => void productsQuery.refetch()} /> : activeCategory === flowersCategory && stemsQuery.isError ? <StoreError error={stemsQuery.error} retry={() => void stemsQuery.refetch()} /> : visible.length || visibleStems.length ? <div className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">{visible.map((product) => <ProductCard key={product.id} product={product} onAdd={add} />)}{visibleStems.map((stem) => <FlowerCard key={stem.id} stem={stem} onAdd={addFlower} />)}</div> : <div className="border border-dashed border-[#c9b99e] py-16 text-center"><p className="serif text-3xl italic">{activeCategory === 'All pieces' ? t('The next collection is taking shape.') : `${t(activeCategory)} ${t('is waiting for its first piece.')}`}</p><p className="mt-3 text-xs text-[#806955]">{t('Check back soon for the atelier’s current pieces.')}</p></div>}
       </section>}
       {!catalogOnly && <>
       <section id="atelier" className="bg-[#dfcfb8] text-[#332218]">
@@ -631,16 +683,26 @@ function PublicHome() {
       </section>
       <section id="atelier-map" aria-label="MAPS" className="border-t border-[#c9b99e] bg-[#f0e8d9]">
         <div className="mx-auto max-w-[1440px] px-6 py-14 sm:px-10 sm:py-16 lg:px-20">
-          <a href="https://www.google.com/maps/place/Foli+Flora+biskra/@34.8466811,5.7034343,17z/data=!3m1!4b1!4m6!3m5!1s0x12f50920b8da4369:0x8b33a09206deac5!8m2!3d34.8466811!4d5.7060146!16s%2Fg%2F11nxr0gbqv?authuser=0&entry=tts&g_ep=EgoyMDI2MTIwMi4wIOC7DCoASAFQAw%3D%3D&skid=f562e012-1f03-4714-9f4a-c9cdd0e01e79" target="_blank" rel="noopener noreferrer" className="group flex items-center justify-between gap-6 border border-[#c9b99e] bg-[#dfcfb8] px-5 py-6 transition-colors hover:border-[#a94e36] hover:bg-[#e8dac5] sm:px-8 sm:py-8">
+          <div className="mb-6 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
             <div>
               <p className="mono text-[9px] uppercase tracking-[.24em] text-[#a94e36]">MAPS</p>
               <h2 className="serif mt-2 text-3xl text-[#332218] sm:text-4xl">Foli FLORA · Biskra</h2>
               <p className="mt-2 text-[11px] text-[#806955]">34.8466811 · 5.7060146</p>
             </div>
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#a94e36] text-[#a94e36] transition-colors group-hover:bg-[#a94e36] group-hover:text-[#f6ecdd]">
-              <MapPin size={20} aria-hidden="true" />
-            </span>
-          </a>
+            <a href="https://www.google.com/maps/place/Foli+Flora+biskra/@34.8466811,5.7034343,17z/data=!3m1!4b1!4m6!3m5!1s0x12f50920b8da4369:0x8b33a09206deac5!8m2!3d34.8466811!4d5.7060146!16s%2Fg%2F11nxr0gbqv?authuser=0&entry=tts&g_ep=EgoyMDI2MTIwMi4wIOC7DCoASAFQAw%3D%3D&skid=f562e012-1f03-4714-9f4a-c9cdd0e01e79" target="_blank" rel="noopener noreferrer" className="group inline-flex w-fit items-center gap-3 border border-[#c9b99e] bg-[#dfcfb8] px-5 py-3 text-[10px] uppercase tracking-[.14em] text-[#594738] transition-colors hover:border-[#a94e36] hover:bg-[#e8dac5]">
+              <MapPin size={16} aria-hidden="true" />{t('Open in Google Maps')}<ArrowRight size={13} aria-hidden="true" />
+            </a>
+          </div>
+          <div className="overflow-hidden border border-[#c9b99e] bg-[#dfcfb8] shadow-[0_18px_50px_rgba(58,39,27,.08)]">
+            <iframe
+              title={t('Foli FLORA location map')}
+              src="https://maps.google.com/maps?q=34.8466811%2C5.7060146&z=17&output=embed"
+              className="block h-[320px] w-full border-0 sm:h-[420px] lg:h-[520px]"
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              allowFullScreen
+            />
+          </div>
         </div>
       </section>
       <section className="mx-auto grid max-w-[1440px] gap-8 px-6 py-16 sm:px-10 md:grid-cols-[1fr_1fr] lg:px-20"><div><p className="mono text-[9px] uppercase tracking-[.2em] text-[#a94e36]">{t('A letter from the atelier')}</p><h2 className="serif mt-3 text-4xl">{t('A little note, when it matters.')}</h2><p className="mt-3 max-w-sm text-xs leading-6 text-[#806955]">{t('Every order is handled by a person in the flower room. Reach us directly for a thoughtful delivery or a particular occasion.')}</p></div><div className="flex flex-col justify-center border-t border-[#c9b99e] pt-5 md:border-l md:border-t-0 md:pl-8 md:pt-0"><p className="admin-kicker">{t('Store contact')}</p>{settingsQuery.isLoading ? <div className="mt-3 h-4 w-48 animate-pulse bg-[#e1d2bd]" /> : settingsQuery.isError ? <p className="mt-3 text-xs text-[#a94e36]">{t('Contact details are temporarily unavailable.')}</p> : <><p className="serif mt-3 text-2xl">{settingsQuery.data?.storeName}</p><a className="mt-2 w-fit text-xs text-[#a94e36] underline underline-offset-4" href={`mailto:${settingsQuery.data?.contactEmail}`}>{settingsQuery.data?.contactEmail}</a>{settingsQuery.data?.contactPhone && <a className="mt-2 w-fit text-xs text-[#685646]" href={`tel:${settingsQuery.data.contactPhone}`}>{settingsQuery.data.contactPhone}</a>}<p className="mt-3 text-[10px] text-[#887767]">{t('Delivery fee')} {money(settingsQuery.data?.deliveryFeeDzd ?? 0, locale)} · {t('prices in')} {settingsQuery.data?.currency || 'DZD'}</p></>}</div></section>
@@ -659,16 +721,21 @@ function PublicHome() {
             <p className="serif text-4xl italic text-[#a94e36]">{t('A little room.')}</p>
             <p className="mt-3 text-xs text-[#806955]">{t('Your bag is ready for something thoughtful.')}</p>
             <button type="button" onClick={() => setCartOpen(false)} className="mt-6 border-b border-[#a94e36] pb-1 text-[9px] uppercase tracking-[.15em] text-[#a94e36]">{t('Browse flowers')}</button>
-          </div> : <div className="space-y-5">{cart.map(({ product, quantity }) => <div key={product.id} className="flex gap-4 border-b border-[#dbcdb9] pb-5">
-            {productImage(product) ? <img src={productImage(product)} alt="" className="h-24 w-20 object-cover" /> : <div className="flex h-24 w-20 items-center justify-center bg-[#e1d2bd] text-[#a94e36]"><Flower2 /></div>}
-            <div className="min-w-0 flex-1"><div className="flex justify-between gap-3"><p className="serif text-xl">{product.name}</p><p className="mono text-[10px]">{money(product.priceDzd, locale)} {t('each')}</p></div>
-              <div className="mt-4 flex items-center justify-between"><div className="flex items-center border border-[#c9b99e]">
-                <button type="button" onClick={() => adjustLine(product.id, -1)} className="p-2" aria-label={t('Decrease {name}').replace('{name}', product.name)}><Minus size={12} /></button>
-                <span className="mono w-7 text-center text-[10px]">{quantity}</span>
-                <button type="button" disabled={quantity >= product.availableStock} onClick={() => adjustLine(product.id, 1)} className="p-2 disabled:opacity-35" aria-label={t('Increase {name}').replace('{name}', product.name)}><Plus size={12} /></button>
-              </div><button type="button" onClick={() => setCart((items) => items.filter((line) => line.product.id !== product.id))} className="text-[9px] uppercase tracking-[.1em] text-[#9a846e] hover:text-[#a94e36]">{t('Remove')}</button></div>
-            </div>
-          </div>)}</div>}
+          </div> : <div className="space-y-5">{cart.map((line) => {
+            const key = cartLineKey(line);
+            const name = cartLineName(line);
+            const image = line.kind === 'product' ? productImage(line.product) : '';
+            return <div key={key} className="flex gap-4 border-b border-[#dbcdb9] pb-5">
+              {image ? <img src={image} alt="" className="h-24 w-20 object-cover" /> : <div className="flex h-24 w-20 items-center justify-center bg-[#e1d2bd] text-[#a94e36]" style={line.kind === 'flower' ? { color: line.stem.color } : undefined}><Flower2 /></div>}
+              <div className="min-w-0 flex-1"><div className="flex justify-between gap-3"><p className="serif text-xl">{name}</p><p className="mono text-[10px]">{money(cartLinePrice(line), locale)} {t('each')}</p></div>
+                <div className="mt-4 flex items-center justify-between"><div className="flex items-center border border-[#c9b99e]">
+                  <button type="button" onClick={() => adjustLine(key, -1)} data-testid={`button-decrease-${key}`} className="p-2" aria-label={t('Decrease {name}').replace('{name}', name)}><Minus size={12} /></button>
+                  <span className="mono w-7 text-center text-[10px]">{line.quantity}</span>
+                  <button type="button" disabled={line.quantity >= cartLineStock(line)} onClick={() => adjustLine(key, 1)} data-testid={`button-increase-${key}`} className="p-2 disabled:opacity-35" aria-label={t('Increase {name}').replace('{name}', name)}><Plus size={12} /></button>
+                </div><button type="button" onClick={() => setCart((items) => items.filter((item) => cartLineKey(item) !== key))} data-testid={`button-remove-${key}`} className="text-[9px] uppercase tracking-[.1em] text-[#9a846e] hover:text-[#a94e36]">{t('Remove')}</button></div>
+              </div>
+            </div>;
+          })}</div>}
         </div>
         {cart.length > 0 && <div className="border-t border-[#c9b99e] px-6 py-5"><p className="text-[10px] leading-5 text-[#806955]">{t('The atelier confirms the final total and delivery details with you before fulfillment.')}</p><button type="button" onClick={() => { setCartOpen(false); setCheckout(true); }} className="mt-4 flex w-full items-center justify-center gap-3 bg-[#a94e36] py-4 text-[10px] uppercase tracking-[.17em] text-[#fff7ed] hover:bg-[#843b2a]">{t('Continue to order')} <ArrowRight size={15} /></button></div>}
       </aside>
@@ -700,7 +767,7 @@ function ProductPage() {
         </div>
       </div>}
     </main><StoreFooter className="mt-12" />
-    {checkout && product && <Checkout lines={[{ product, quantity: count }]} onClose={() => setCheckout(false)} onSuccess={() => setCount(1)} />}
+    {checkout && product && <Checkout lines={[{ kind: 'product', product, quantity: count }]} onClose={() => setCheckout(false)} onSuccess={() => setCount(1)} />}
   </div>;
 }
 

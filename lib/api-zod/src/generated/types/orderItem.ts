@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { CustomBouquetDetails } from './customBouquetDetails';
+import type { FlowerOrderDetails } from './flowerOrderDetails';
 
 export interface OrderItem {
   /** @nullable */
@@ -14,4 +15,5 @@ export interface OrderItem {
   unitPriceDzd: number;
   quantity: number;
   customDetails?: CustomBouquetDetails;
+  flowerDetails?: FlowerOrderDetails;
 }

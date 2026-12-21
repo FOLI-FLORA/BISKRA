@@ -6,7 +6,7 @@ A luxury static storefront for Foli FLORA flower arrangements, keepsake gifts, p
 
 - Install dependencies with `pnpm install --frozen-lockfile`.
 - In Replit, start the managed workflow `artifacts/foli-flora-store: web` to open the storefront at `/`. It supplies the required `PORT` and `BASE_PATH` values.
-- Public storefront pages run without the API or database. Admin sign-in and management require the API server, PostgreSQL, and the `ADMIN_PASSWORD` and `SESSION_SECRET` Replit Secrets. The cart is stored in the browser; checkout does not save orders or take payments.
+- The storefront loads products, flower-stem availability, settings, and orders through the API and PostgreSQL. Admin sign-in and management require the API server, PostgreSQL, and the `ADMIN_PASSWORD` and `SESSION_SECRET` Replit Secrets. The cart is stored in the browser; checkout saves pending orders and reserves available stock, but does not take online payments.
 - `pnpm --filter @workspace/foli-flora-store run dev` — run the storefront locally (the managed workflow provides `PORT` and `BASE_PATH`)
 - `pnpm --filter @workspace/api-server run dev` — run the optional API server (the managed workflow provides its port)
 - `pnpm run typecheck` — full typecheck across all packages
@@ -35,11 +35,11 @@ A luxury static storefront for Foli FLORA flower arrangements, keepsake gifts, p
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- Individual flower sales reuse the custom-bouquet stem inventory and reservation logic; keep one stock source for custom and standalone orders.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- Customers can browse products, buy individual flower stems, request custom bouquets, and place orders. Admins manage the catalog, stem stock, and order fulfillment.
 
 ## User preferences
 

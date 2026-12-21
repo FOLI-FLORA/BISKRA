@@ -126,6 +126,14 @@ export const GetAdminDashboardResponse = zod.object({
   "floristNote": zod.string(),
   "stockReviewRequired": zod.boolean().optional(),
   "reservedAtSubmission": zod.boolean().optional()
+}).optional(),
+  "flowerDetails": zod.object({
+  "stemId": zod.string(),
+  "name": zod.string(),
+  "variety": zod.string(),
+  "color": zod.string(),
+  "stockReviewRequired": zod.boolean(),
+  "reservedAtSubmission": zod.boolean()
 }).optional()
 })),
   "createdAt": zod.coerce.date(),
@@ -497,6 +505,11 @@ export const placeOrderBodyCustomBouquetsItemFloristNoteMax = 500;
 export const placeOrderBodyCustomBouquetsMax = 5;
 
 
+export const placeOrderBodyFlowerItemsItemQuantityMax = 50;
+
+export const placeOrderBodyFlowerItemsMax = 30;
+
+
 
 export const PlaceOrderBody = zod.object({
   "customerName": zod.string().min(placeOrderBodyCustomerNameMin).max(placeOrderBodyCustomerNameMax),
@@ -520,7 +533,11 @@ export const PlaceOrderBody = zod.object({
   "quantity": zod.int().min(1).max(placeOrderBodyCustomBouquetsItemStemsItemQuantityMax)
 })).min(placeOrderBodyCustomBouquetsItemStemsMin).max(placeOrderBodyCustomBouquetsItemStemsMax),
   "floristNote": zod.string().max(placeOrderBodyCustomBouquetsItemFloristNoteMax).optional()
-})).max(placeOrderBodyCustomBouquetsMax).optional()
+})).max(placeOrderBodyCustomBouquetsMax).optional(),
+  "flowerItems": zod.array(zod.object({
+  "stemId": zod.string().min(1),
+  "quantity": zod.int().min(1).max(placeOrderBodyFlowerItemsItemQuantityMax)
+})).max(placeOrderBodyFlowerItemsMax).optional()
 })
 
 export const PlaceOrderResponse = zod.object({
@@ -556,6 +573,14 @@ export const PlaceOrderResponse = zod.object({
   "floristNote": zod.string(),
   "stockReviewRequired": zod.boolean().optional(),
   "reservedAtSubmission": zod.boolean().optional()
+}).optional(),
+  "flowerDetails": zod.object({
+  "stemId": zod.string(),
+  "name": zod.string(),
+  "variety": zod.string(),
+  "color": zod.string(),
+  "stockReviewRequired": zod.boolean(),
+  "reservedAtSubmission": zod.boolean()
 }).optional()
 })),
   "createdAt": zod.coerce.date(),
@@ -603,6 +628,14 @@ export const ListOrdersResponseItem = zod.object({
   "floristNote": zod.string(),
   "stockReviewRequired": zod.boolean().optional(),
   "reservedAtSubmission": zod.boolean().optional()
+}).optional(),
+  "flowerDetails": zod.object({
+  "stemId": zod.string(),
+  "name": zod.string(),
+  "variety": zod.string(),
+  "color": zod.string(),
+  "stockReviewRequired": zod.boolean(),
+  "reservedAtSubmission": zod.boolean()
 }).optional()
 })),
   "createdAt": zod.coerce.date(),
@@ -651,6 +684,14 @@ export const GetOrderResponse = zod.object({
   "floristNote": zod.string(),
   "stockReviewRequired": zod.boolean().optional(),
   "reservedAtSubmission": zod.boolean().optional()
+}).optional(),
+  "flowerDetails": zod.object({
+  "stemId": zod.string(),
+  "name": zod.string(),
+  "variety": zod.string(),
+  "color": zod.string(),
+  "stockReviewRequired": zod.boolean(),
+  "reservedAtSubmission": zod.boolean()
 }).optional()
 })),
   "createdAt": zod.coerce.date(),
@@ -702,6 +743,14 @@ export const UpdateOrderStatusResponse = zod.object({
   "floristNote": zod.string(),
   "stockReviewRequired": zod.boolean().optional(),
   "reservedAtSubmission": zod.boolean().optional()
+}).optional(),
+  "flowerDetails": zod.object({
+  "stemId": zod.string(),
+  "name": zod.string(),
+  "variety": zod.string(),
+  "color": zod.string(),
+  "stockReviewRequired": zod.boolean(),
+  "reservedAtSubmission": zod.boolean()
 }).optional()
 })),
   "createdAt": zod.coerce.date(),

@@ -26,6 +26,8 @@ export * from './customBouquetStemCategory';
 export * from './customBouquetStemStockInput';
 export * from './dashboardSummary';
 export * from './errorEnvelope';
+export * from './flowerOrderDetails';
+export * from './flowerOrderLineInput';
 export * from './healthStatus';
 export * from './listAdminProductsParams';
 export * from './listOrdersParams';

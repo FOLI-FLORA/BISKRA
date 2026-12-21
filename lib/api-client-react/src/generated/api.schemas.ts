@@ -231,6 +231,15 @@ export interface CustomBouquetDetails {
   reservedAtSubmission?: boolean;
 }
 
+export interface FlowerOrderDetails {
+  stemId: string;
+  name: string;
+  variety: string;
+  color: string;
+  stockReviewRequired: boolean;
+  reservedAtSubmission: boolean;
+}
+
 export interface OrderItem {
   /** @nullable */
   productId?: number | null;
@@ -238,6 +247,7 @@ export interface OrderItem {
   unitPriceDzd: number;
   quantity: number;
   customDetails?: CustomBouquetDetails;
+  flowerDetails?: FlowerOrderDetails;
 }
 
 export type OrderFulfillment = typeof OrderFulfillment[keyof typeof OrderFulfillment];
@@ -269,6 +279,16 @@ export interface Order {
 export interface OrderLineInput {
   /** @minimum 1 */
   productId: number;
+  /**
+     * @minimum 1
+     * @maximum 50
+     */
+  quantity: number;
+}
+
+export interface FlowerOrderLineInput {
+  /** @minLength 1 */
+  stemId: string;
   /**
      * @minimum 1
      * @maximum 50
@@ -367,6 +387,8 @@ export interface OrderInput {
   items: OrderLineInput[];
   /** @maxItems 5 */
   customBouquets?: CustomBouquetInput[];
+  /** @maxItems 30 */
+  flowerItems?: FlowerOrderLineInput[];
 }
 
 export type CustomBouquetStemCategory = typeof CustomBouquetStemCategory[keyof typeof CustomBouquetStemCategory];

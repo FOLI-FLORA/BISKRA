@@ -14,10 +14,10 @@ import {
   UpdateOrderStatusParams,
   UpdateOrderStatusResponse,
 } from "@workspace/api-zod";
-import { db, orderItemsTable, ordersTable, productsTable, stockMovementsTable, storeSettingsTable, customBouquetStemsTable } from "@workspace/db";
+import { db, orderItemsTable, ordersTable, productsTable, stockMovementsTable, storeSettingsTable, customBouquetStemsTable, type CustomBouquetOrderDetails } from "@workspace/db";
 import { CUSTOM_BOUQUET_SIZES, CUSTOM_BOUQUET_STEMS, ensureCustomBouquetStemRows, FLORIST_MIX_STEMS, FLORIST_MIX_UNIT_PRICE_DZD } from "../lib/custom-bouquet";
 import { requireAdmin } from "../middlewares/requireAdmin";
-import { serializeOrder } from "../lib/order-utils";
+import { serializeOrder, serializeOrderItem } from "../lib/order-utils";
 
 const router: IRouter = Router();
 const adminRouter: IRouter = Router();
@@ -28,6 +28,13 @@ const acceptedStatuses = new Set(["confirmed", "preparing", "ready"]);
 const stemById = new Map<string, (typeof CUSTOM_BOUQUET_STEMS)[number]>(
   CUSTOM_BOUQUET_STEMS.map((stem) => [stem.id, stem]),
 );
+
+function stemSelections(details: CustomBouquetOrderDetails, itemQuantity: number) {
+  if ("kind" in details && details.kind === "flower") {
+    return [{ stemId: details.stemId, quantity: itemQuantity }];
+  }
+  return details.stems;
+}
 
 function normalizeCustomBouquet(input: CustomBouquetInput, selected: Map<string, number>): {
   details: CustomBouquetDetails;
@@ -107,8 +114,9 @@ router.post("/orders", async (req, res): Promise<void> => {
     return;
   }
   const customBouquets = parsed.data.customBouquets ?? [];
-  if (parsed.data.items.length === 0 && customBouquets.length === 0) {
-    res.status(400).json({ error: "Add at least one product or custom bouquet." });
+  const flowerOrderLines = parsed.data.flowerItems ?? [];
+  if (parsed.data.items.length === 0 && customBouquets.length === 0 && flowerOrderLines.length === 0) {
+    res.status(400).json({ error: "Add at least one product, flower, or custom bouquet." });
     return;
   }
   if (customBouquets.length > 0) {
@@ -131,8 +139,21 @@ router.post("/orders", async (req, res): Promise<void> => {
       res.status(400).json({ error: "The custom bouquet selection is invalid." });
       return;
     }
-    await ensureCustomBouquetStemRows();
   }
+  const flowerQuantities = new Map<string, number>();
+  for (const item of flowerOrderLines) {
+    if (!stemById.has(item.stemId)) {
+      res.status(400).json({ error: "The selected flower is invalid." });
+      return;
+    }
+    const total = (flowerQuantities.get(item.stemId) ?? 0) + item.quantity;
+    if (total > 50) {
+      res.status(400).json({ error: "An order can contain no more than 50 of one flower." });
+      return;
+    }
+    flowerQuantities.set(item.stemId, total);
+  }
+  if (customBouquets.length > 0 || flowerOrderLines.length > 0) await ensureCustomBouquetStemRows();
 
   const quantities = new Map<number, number>();
   for (const item of parsed.data.items) {
@@ -160,7 +181,7 @@ router.post("/orders", async (req, res): Promise<void> => {
       const manualStemIds = customBouquets.flatMap((bouquet) => bouquet.mode === "pick" ? bouquet.stems.map((stem) => stem.stemId) : []);
       const stemIds = customBouquets.some((bouquet) => bouquet.mode === "florist")
         ? CUSTOM_BOUQUET_STEMS.map((stem) => stem.id).sort()
-        : [...new Set(manualStemIds)].sort();
+        : [...new Set([...manualStemIds, ...flowerQuantities.keys()])].sort();
       for (const stemId of stemIds) {
         const [stem] = await tx.select().from(customBouquetStemsTable)
           .where(eq(customBouquetStemsTable.id, stemId)).for("update").limit(1);
@@ -200,6 +221,24 @@ router.post("/orders", async (req, res): Promise<void> => {
           customDetails: normalized.details,
         };
       });
+      const standaloneFlowerItems = [...flowerQuantities].map(([stemId, quantity]) => {
+        const stem = stemInventory.get(stemId);
+        if (!stem) throw new Error("INVALID_CUSTOM_BOUQUET");
+        customStemQuantities.set(stemId, (customStemQuantities.get(stemId) ?? 0) + quantity);
+        return {
+          productId: null,
+          productName: `${stem.name} · ${stem.variety}`,
+          unitPriceDzd: stem.unitPriceDzd,
+          quantity,
+          customDetails: {
+            kind: "flower" as const,
+            stemId,
+            name: stem.name,
+            variety: stem.variety,
+            color: stem.color,
+          },
+        };
+      });
       const customStockAvailable = [...customStemQuantities].every(([stemId, requested]) => {
         const stem = stemInventory.get(stemId);
         return Boolean(stem && stem.stockOnHand - stem.reservedStock >= requested);
@@ -212,7 +251,15 @@ router.post("/orders", async (req, res): Promise<void> => {
           reservedAtSubmission: customStockAvailable,
         },
       }));
-      const items = [...productItems, ...savedCustomItems];
+      const savedFlowerItems = standaloneFlowerItems.map((item) => ({
+        ...item,
+        customDetails: {
+          ...item.customDetails,
+          stockReviewRequired: !customStockAvailable,
+          reservedAtSubmission: customStockAvailable,
+        },
+      }));
+      const items = [...productItems, ...savedCustomItems, ...savedFlowerItems];
       const deliveryFee = (parsed.data.fulfillment ?? "delivery") === "pickup" ? 0 : settings?.deliveryFeeDzd ?? 0;
       const totalDzd = items.reduce((sum, item) => sum + item.unitPriceDzd * item.quantity, deliveryFee);
       const [order] = await tx.insert(ordersTable).values({
@@ -255,10 +302,7 @@ router.post("/orders", async (req, res): Promise<void> => {
 
     res.status(201).json(PlaceOrderResponse.parse({
       ...created.order,
-      items: created.items.map(({ customDetails, ...item }) => ({
-        ...item,
-        ...(customDetails ? { customDetails } : {}),
-      })),
+      items: created.items.map(serializeOrderItem),
     }));
   } catch (error) {
     if (error instanceof Error && error.message === "INSUFFICIENT_STOCK") {
@@ -340,7 +384,7 @@ adminRouter.patch("/admin/orders/:id/status", async (req, res): Promise<void> =>
       const products = new Map<number, typeof productsTable.$inferSelect>();
       const customStemQuantities = new Map<string, number>();
       for (const item of items) {
-        for (const selection of item.customDetails?.stems ?? []) {
+        for (const selection of item.customDetails ? stemSelections(item.customDetails, item.quantity) : []) {
           customStemQuantities.set(selection.stemId, (customStemQuantities.get(selection.stemId) ?? 0) + selection.quantity);
         }
       }
@@ -361,7 +405,7 @@ adminRouter.patch("/admin/orders/:id/status", async (req, res): Promise<void> =>
 
       for (const item of items) {
         if (item.customDetails) {
-          for (const selection of item.customDetails.stems) {
+          for (const selection of stemSelections(item.customDetails, item.quantity)) {
             const stem = customStems.get(selection.stemId);
             if (!stem) throw new Error("INVENTORY_MISMATCH");
 
@@ -467,7 +511,7 @@ adminRouter.patch("/admin/orders/:id/status", async (req, res): Promise<void> =>
       return;
     }
     if (error instanceof Error && error.message === "INSUFFICIENT_STEM_STOCK") {
-      res.status(409).json({ error: "One or more custom bouquet stems are unavailable. Restock them before confirming this order." });
+      res.status(409).json({ error: "One or more requested flowers or custom bouquet stems are unavailable. Restock them before confirming this order." });
       return;
     }
     req.log.error({ err: error }, "Could not update order status");
