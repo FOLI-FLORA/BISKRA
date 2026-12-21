@@ -289,12 +289,6 @@
   position: relative;
   width: 100%;
   max-width: 650px;
-  overflow: hidden;
-  border: 1px solid rgba(224, 189, 130, .34);
-  padding: clamp(22px, 3vw, 38px);
-  background: linear-gradient(135deg, rgba(16, 9, 5, .62), rgba(34, 19, 11, .34));
-  box-shadow: inset 0 0 0 5px rgba(238, 205, 146, .025), 0 24px 70px rgba(0, 0, 0, .2);
-  backdrop-filter: blur(2px);
 }
 .hero-copy::before {
   content: '';
@@ -306,18 +300,6 @@
   aspect-ratio: 1;
   border-radius: 50%;
   background: radial-gradient(circle, rgba(184, 126, 56, .22) 0%, rgba(134, 81, 36, .1) 37%, transparent 72%);
-  pointer-events: none;
-}
-.hero-copy::after {
-  content: '';
-  position: absolute;
-  z-index: 2;
-  top: -1px;
-  right: -1px;
-  width: 42px;
-  height: 42px;
-  border-top: 2px solid #dfbb79;
-  border-right: 2px solid #dfbb79;
   pointer-events: none;
 }
 .hero-copy > * { position: relative; z-index: 1; }
@@ -349,7 +331,7 @@
 .hero-title {
   max-width: 710px;
   color: #f4ead9;
-  font-size: clamp(5rem, 8.8vw, 8.7rem);
+  font-size: clamp(5rem, 8.8vw, 8.5rem);
   letter-spacing: -.06em;
   line-height: .75;
   text-shadow: 0 8px 34px rgba(0, 0, 0, .28);
@@ -472,12 +454,11 @@
   .footer-note-image { width: 72%; opacity: .42; object-position: 58% center; }
   .footer-note-shade { background: linear-gradient(90deg, rgba(33, 22, 15, .98) 0%, rgba(33, 22, 15, .82) 54%, rgba(33, 22, 15, .42) 100%); }
   .footer-note-inner { min-height: 252px; }
-  .hero-copy { padding: 20px; }
   .hero-copy::before { top: -10%; left: -18%; width: min(125vw, 480px); }
   .hero-eyebrow { gap: 9px; margin-bottom: 23px; padding: 7px 9px; }
   .hero-eyebrow-line { width: 18px; }
   .hero-eyebrow p { font-size: 8px; letter-spacing: .17em; }
-  .hero-title { font-size: clamp(3.6rem, 17.5vw, 5.2rem); }
+  .hero-title { font-size: clamp(4.35rem, 18vw, 6rem); }
   .hero-description { margin-top: 23px; padding-left: 12px; font-size: 15px; line-height: 1.75; }
   .hero-actions { align-items: flex-start; flex-direction: column; gap: 16px; margin-top: 29px; }
   .hero-cta { min-width: 0; width: min(100%, 340px); min-height: 58px; padding-left: 16px; font-size: 9px; letter-spacing: .13em; }
