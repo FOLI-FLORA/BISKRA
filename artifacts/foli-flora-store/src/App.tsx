@@ -342,7 +342,7 @@ function PublicHome() {
     <main>
       <section className={`flora-hero relative overflow-hidden text-[#f4ead9] ${splashState === 'hidden' ? 'hero-motion-ready' : ''}`}>
         <div className="hero-layout relative mx-auto grid max-w-[1440px] items-start gap-7 px-5 pb-10 pt-[118px] sm:px-10 sm:pt-[138px] lg:min-h-[690px] lg:grid-cols-[1fr_.92fr] lg:items-center lg:px-20 lg:py-16">
-          <div className="hero-copy relative z-10">
+          <div className="hero-copy relative z-10 order-2">
             <div className="hero-eyebrow"><span className="hero-eyebrow-line" /><span className="hero-eyebrow-mark" /><p className="mono">Real flowers, thoughtfully arranged</p></div>
             <h1 className="serif hero-title">Give a little<br /><i className="hero-script">wonder.</i></h1>
             <p className="hero-description">Flowers, chocolate, and objects for the moment that deserves <i>more than a delivery notification.</i></p>
@@ -351,7 +351,7 @@ function PublicHome() {
               <span className="hero-origin mono"><span className="hero-origin-mark" />Composed by hand <span className="hero-origin-divider" /> Algeria</span>
             </div>
           </div>
-          <div className="hero-collage relative mx-auto w-full max-w-[560px]" aria-label="A glimpse of the Foli FLORA floral collection">
+          <div className="hero-collage relative mx-auto order-1 w-full max-w-[560px]" aria-label="A glimpse of the Foli FLORA floral collection">
             <div className="hero-main-photo absolute overflow-hidden">
               <video autoPlay loop muted playsInline preload="metadata" poster={`${import.meta.env.BASE_URL}assets/box-saffron.jpg`} aria-label="A flower arrangement being prepared by hand" className="h-full w-full object-cover"><source src={`${import.meta.env.BASE_URL}assets/hero-flower-bag.mp4`} type="video/mp4" /></video>
             </div>
