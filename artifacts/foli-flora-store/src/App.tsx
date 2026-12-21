@@ -215,6 +215,91 @@ function ProductCard({ product, onAdd }: { product: StoreProduct; onAdd: (produc
   </article>;
 }
 
+function prepareBouquetMotion(source: string) {
+  const assetBase = `${import.meta.env.BASE_URL}assets/hero-motion/`;
+  let html = source.replace('<head>', `<head><base href="${assetBase}">`);
+  html = html
+    .replaceAll('images/left-bouquet.png', 'images/left-bouquet.webp')
+    .replaceAll('images/right-bouquet.png', 'images/right-bouquet.webp')
+    .replaceAll('images/arm-extension.png', 'images/arm-extension.webp')
+    .replaceAll('images/right-arm-extension.png', 'images/right-arm-extension.webp')
+    .replace(
+      /html\{height:auto;min-height:100%\}\s*body\{display:block;height:500vh;min-height:500vh;overflow-y:visible\}/,
+      'html{height:100%;min-height:100%;overflow:hidden}body{display:block;height:100dvh;min-height:100dvh;overflow:hidden}',
+    )
+    .replace('function syncScrollScene(){', 'let externalProgress=0;\n  function syncScrollScene(){')
+    .replace(
+      /const maxScroll=Math\.max\(1,document\.documentElement\.scrollHeight-innerHeight\);\s*const progress=clamp01\(scrollY\/maxScroll\);/,
+      'const progress=externalProgress;',
+    )
+    .replace(
+      "addEventListener('scroll',syncScrollScene,{passive:true});",
+      "addEventListener('scroll',syncScrollScene,{passive:true});\n  addEventListener('message',event=>{if(event.source!==parent||event.data?.type!=='foli-flora-motion-progress')return;externalProgress=clamp01(Number(event.data.progress)||0);syncScrollScene()});",
+    );
+
+  if (!html.includes('let externalProgress=0;') || !html.includes('const progress=externalProgress;') || html.includes('images/left-bouquet.png')) {
+    throw new Error('The bouquet motion file could not be adapted for the storefront scroll section.');
+  }
+  return html;
+}
+
+function HeroMotionSequence() {
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const frameRef = useRef<HTMLIFrameElement | null>(null);
+  const [motionHtml, setMotionHtml] = useState('');
+  const [loadError, setLoadError] = useState('');
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(`${import.meta.env.BASE_URL}assets/hero-motion/index.html`, { signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error(`Motion file request failed (${response.status}).`);
+        return response.text();
+      })
+      .then((source) => setMotionHtml(prepareBouquetMotion(source)))
+      .catch((error: unknown) => {
+        if (error instanceof Error && error.name === 'AbortError') return;
+        setLoadError(error instanceof Error ? error.message : 'The bouquet motion could not be loaded.');
+      });
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    if (!motionHtml) return;
+    let frameRequest = 0;
+    const sendProgress = () => {
+      frameRequest = 0;
+      const section = sectionRef.current;
+      const frame = frameRef.current;
+      if (!section || !frame?.contentWindow) return;
+      const scrollDistance = Math.max(1, section.offsetHeight - window.innerHeight);
+      const sectionTop = section.getBoundingClientRect().top + window.scrollY;
+      const progress = Math.max(0, Math.min(1, (window.scrollY - sectionTop) / scrollDistance));
+      frame.contentWindow.postMessage({ type: 'foli-flora-motion-progress', progress }, '*');
+    };
+    const scheduleProgress = () => {
+      if (!frameRequest) frameRequest = window.requestAnimationFrame(sendProgress);
+    };
+    const frame = frameRef.current;
+    window.addEventListener('scroll', scheduleProgress, { passive: true });
+    window.addEventListener('resize', scheduleProgress);
+    frame?.addEventListener('load', scheduleProgress);
+    scheduleProgress();
+    return () => {
+      window.removeEventListener('scroll', scheduleProgress);
+      window.removeEventListener('resize', scheduleProgress);
+      frame?.removeEventListener('load', scheduleProgress);
+      if (frameRequest) window.cancelAnimationFrame(frameRequest);
+    };
+  }, [motionHtml]);
+
+  return <section id="floral-motion" ref={sectionRef} aria-label="Foli FLORA bouquet motion" className="relative bg-white" style={{ height: '500vh' }}>
+    <div className="sticky top-0 h-[100dvh] overflow-hidden bg-white">
+      {motionHtml && !loadError ? <iframe ref={frameRef} title="Animated floral handoff" srcDoc={motionHtml} sandbox="allow-scripts" tabIndex={-1} className="h-full w-full border-0" /> : loadError ? <p role="alert" className="flex h-full items-center justify-center px-6 text-center text-sm text-[#806955]">The floral motion could not be loaded.</p> : <p role="status" className="flex h-full items-center justify-center text-xs uppercase tracking-[.18em] text-[#806955]">Preparing the floral motion</p>}
+    </div>
+  </section>;
+}
+
 function Checkout({ lines, onClose, onSuccess }: { lines: CartLine[]; onClose: () => void; onSuccess: () => void }) {
   const client = useQueryClient();
   const placeOrder = usePlaceOrder();
@@ -371,6 +456,7 @@ function PublicHome() {
         </div>
         <div className="overflow-hidden border-t border-[#98724b]/35 py-3 text-[#d2aa73]"><div className="marquee flex min-w-max items-center gap-10 whitespace-nowrap">{Array.from({ length: 2 }, (_, i) => <span key={i} className="mono text-[8px] uppercase tracking-[.3em]">FOLI FLORA <i className="px-4 text-[#af4d28]">·</i> FLOWERS WITH A MEMORY <i className="px-4 text-[#af4d28]">·</i> COMPOSED BY HAND</span>)}</div></div>
       </section>}
+      {!catalogOnly && <HeroMotionSequence />}
       {catalogOnly && <section id="products" className="mx-auto max-w-[1440px] px-6 py-20 sm:px-10 lg:px-20 lg:py-24">
         <div className="mb-10 flex flex-col justify-between gap-8 lg:flex-row lg:items-end"><div><p className="mono mb-4 text-[9px] uppercase tracking-[.27em] text-[#a94e36]">01 / The collection</p><h2 className="serif text-5xl leading-[.9] sm:text-6xl">A little more<br /><i className="text-[#a94e36]">than flowers.</i></h2><p className="mt-6 max-w-sm text-[12px] leading-6 text-[#806955]">Considered arrangements for birthdays, thresholds, and the everyday that deserves a little ceremony.</p></div>
           <div className="flex gap-2 overflow-x-auto pb-1">{categories.map((category) => <button key={category} type="button" onClick={() => setActiveCategory(category)} className={`shrink-0 border px-3 py-2 text-[9px] uppercase tracking-[.12em] transition-colors ${category === activeCategory ? 'border-[#3a271b] bg-[#3a271b] text-[#f6ecdd]' : 'border-[#c9b99e] text-[#685646] hover:border-[#a94e36]'}`}>{category}</button>)}</div>

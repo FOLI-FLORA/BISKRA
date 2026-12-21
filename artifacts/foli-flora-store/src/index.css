@@ -385,7 +385,7 @@
   min-height: 62px;
   min-width: 300px;
   border: 1px solid #ecd19c;
-  border-radius: 13px;
+  border-radius: 0;
   padding: 0 10px 0 20px;
   background: linear-gradient(115deg, #e2c68e 0%, #cda568 100%);
   box-shadow: 0 12px 32px rgba(13, 8, 5, .32), inset 0 1px rgba(255, 255, 255, .4), inset 0 0 0 2px rgba(255, 249, 232, .18);
@@ -397,10 +397,22 @@
   text-transform: uppercase;
   transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
 }
+.hero-cta::after {
+  position: absolute;
+  inset: -5px;
+  border: 1px solid rgba(236, 209, 156, .72);
+  content: "";
+  pointer-events: none;
+  animation: hero-cta-pulse 2.2s ease-out infinite;
+}
 .hero-cta:hover {
   transform: translateY(-2px);
   background: linear-gradient(115deg, #f0d9a8 0%, #dab779 100%);
   box-shadow: 0 16px 34px rgba(13, 8, 5, .38), inset 0 1px rgba(255, 255, 255, .36);
+}
+@keyframes hero-cta-pulse {
+  0% { opacity: .65; transform: scale(.995); }
+  100% { opacity: 0; transform: scale(1.035); }
 }
 .hero-cta-arrow {
   flex: 0 0 auto;
