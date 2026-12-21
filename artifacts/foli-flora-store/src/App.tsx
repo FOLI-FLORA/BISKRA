@@ -223,23 +223,47 @@ function FeaturedProducts({ products, onAdd }: { products: StoreProduct[]; onAdd
   const scrollSyncFrame = useRef<number | null>(null);
   const [revealed, setRevealed] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [isInView, setIsInView] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+  const [isFocused, setIsFocused] = useState(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
 
   useEffect(() => {
-    const section = sectionRef.current;
-    if (!section) return;
+    const carousel = carouselRef.current;
+    if (!carousel) return;
     if (!('IntersectionObserver' in window)) {
       setRevealed(true);
+      setIsInView(true);
       return;
     }
     const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) {
+      for (const entry of entries) {
+        setIsInView(entry.isIntersecting);
+        if (!entry.isIntersecting) continue;
         setRevealed(true);
-        observer.disconnect();
       }
-    }, { threshold: 0.12 });
-    observer.observe(section);
+    }, { threshold: 0.2 });
+    observer.observe(carousel);
     return () => observer.disconnect();
   }, []);
+
+  useEffect(() => {
+    const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const updateMotionPreference = () => setPrefersReducedMotion(motionPreference.matches);
+    updateMotionPreference();
+    motionPreference.addEventListener('change', updateMotionPreference);
+    return () => motionPreference.removeEventListener('change', updateMotionPreference);
+  }, []);
+
+  useEffect(() => {
+    if (products.length < 2 || !isInView || isHovered || isFocused || prefersReducedMotion) return;
+    const timeout = window.setTimeout(() => {
+      const nextIndex = (activeIndex + 1) % products.length;
+      slidesRef.current[nextIndex]?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' });
+      setActiveIndex(nextIndex);
+    }, 3000);
+    return () => window.clearTimeout(timeout);
+  }, [activeIndex, isFocused, isHovered, isInView, prefersReducedMotion, products.length]);
 
   useEffect(() => () => {
     if (scrollSyncFrame.current !== null) cancelAnimationFrame(scrollSyncFrame.current);
@@ -247,7 +271,7 @@ function FeaturedProducts({ products, onAdd }: { products: StoreProduct[]; onAdd
 
   function moveFeaturedProduct(direction: -1 | 1) {
     const nextIndex = Math.max(0, Math.min(products.length - 1, activeIndex + direction));
-    slidesRef.current[nextIndex]?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' });
+    slidesRef.current[nextIndex]?.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'nearest', inline: 'start' });
     setActiveIndex(nextIndex);
   }
 
@@ -272,22 +296,37 @@ function FeaturedProducts({ products, onAdd }: { products: StoreProduct[]; onAdd
     });
   }
 
-  return <section ref={sectionRef} className="border-t border-[#c9b99e] bg-[#f0e8d9]">
+  return <section
+    ref={sectionRef}
+    onPointerEnter={(event) => { if (event.pointerType === 'mouse') setIsHovered(true); }}
+    onPointerLeave={(event) => { if (event.pointerType === 'mouse') setIsHovered(false); }}
+    onFocusCapture={(event) => {
+      if (event.target instanceof HTMLElement && event.target.matches(':focus-visible')) setIsFocused(true);
+    }}
+    onBlurCapture={(event) => {
+      const nextTarget = event.relatedTarget;
+      if (!(nextTarget instanceof Node) || !event.currentTarget.contains(nextTarget)) setIsFocused(false);
+    }}
+    className="border-t border-[#c9b99e] bg-[#f0e8d9]"
+  >
     <div className="mx-auto max-w-[1440px] px-6 py-16 sm:px-10 lg:px-20 lg:py-20">
       <div className="mb-9 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
         <div><p className="mono mb-3 text-[9px] uppercase tracking-[.24em] text-[#a94e36]">Selected by the atelier</p><h2 className="serif text-4xl leading-none sm:text-5xl">A few favorites.</h2><p className="mt-3 max-w-md text-[12px] leading-6 text-[#806955]">Thoughtful arrangements chosen from the current collection.</p></div>
-        <div className="flex w-fit items-center gap-5">
-          <button type="button" onClick={() => navigate('/PRODUCTS')} className="flex w-fit items-center gap-2 border-b border-[#a94e36] pb-1 text-[9px] uppercase tracking-[.15em] text-[#a94e36] hover:text-[#843b2a]">View the collection <ArrowRight size={13} /></button>
-          {products.length > 1 && <div dir="rtl" role="group" className="flex items-center gap-2" aria-label="Featured product navigation">
-            <button type="button" onClick={() => moveFeaturedProduct(1)} disabled={activeIndex >= products.length - 1} aria-label="Next featured product" aria-controls="featured-products-carousel" className="flex h-10 w-10 items-center justify-center border border-[#c9b99e] text-[#3a271b] transition-colors hover:border-[#a94e36] hover:bg-[#e8dac5] disabled:cursor-not-allowed disabled:opacity-40"><ArrowLeft size={15} /></button>
-            <button type="button" onClick={() => moveFeaturedProduct(-1)} disabled={activeIndex <= 0} aria-label="Previous featured product" aria-controls="featured-products-carousel" className="flex h-10 w-10 items-center justify-center border border-[#c9b99e] text-[#3a271b] transition-colors hover:border-[#a94e36] hover:bg-[#e8dac5] disabled:cursor-not-allowed disabled:opacity-40"><ArrowRight size={15} /></button>
-          </div>}
-        </div>
+        <button type="button" onClick={() => navigate('/PRODUCTS')} className="flex w-fit items-center gap-2 border-b border-[#a94e36] pb-1 text-[9px] uppercase tracking-[.15em] text-[#a94e36] hover:text-[#843b2a]">View the collection <ArrowRight size={13} /></button>
       </div>
       <div ref={carouselRef} id="featured-products-carousel" dir="rtl" onScroll={syncActiveProduct} className="featured-products-track" role="region" aria-label="Featured products" tabIndex={0}>
         {products.map((product, index) => <div key={product.id} dir="ltr" ref={(element) => { slidesRef.current[index] = element; }} className={`featured-product-slide featured-product-reveal ${revealed ? 'is-visible' : ''}`} style={{ transitionDelay: `${index * 140}ms` }} role="group" aria-roledescription="slide" aria-label={`${index + 1} of ${products.length}`}><ProductCard product={product} onAdd={onAdd} /></div>)}
       </div>
-      <p className="sr-only" aria-live="polite">{`Featured product ${activeIndex + 1} of ${products.length}`}</p>
+      <div className="mt-5 flex items-center justify-between gap-4">
+        <p className="mono text-[8px] uppercase tracking-[.15em] text-[#806d5b]">
+          {prefersReducedMotion ? 'Autoplay off · reduced motion' : isHovered || isFocused ? 'Autoplay paused' : 'Autoplay · every 3 seconds'}
+          {products.length > 1 && <span className="ml-3">{String(activeIndex + 1).padStart(2, '0')} / {String(products.length).padStart(2, '0')}</span>}
+        </p>
+        {products.length > 1 && <div dir="rtl" role="group" className="flex items-center gap-2" aria-label="Featured product navigation">
+          <button type="button" onClick={() => moveFeaturedProduct(1)} disabled={activeIndex >= products.length - 1} aria-label="Next featured product" aria-controls="featured-products-carousel" className="flex h-10 w-10 items-center justify-center border border-[#c9b99e] text-[#3a271b] transition-colors hover:border-[#a94e36] hover:bg-[#e8dac5] disabled:cursor-not-allowed disabled:opacity-40"><ArrowLeft size={15} /></button>
+          <button type="button" onClick={() => moveFeaturedProduct(-1)} disabled={activeIndex <= 0} aria-label="Previous featured product" aria-controls="featured-products-carousel" className="flex h-10 w-10 items-center justify-center border border-[#c9b99e] text-[#3a271b] transition-colors hover:border-[#a94e36] hover:bg-[#e8dac5] disabled:cursor-not-allowed disabled:opacity-40"><ArrowRight size={15} /></button>
+        </div>}
+      </div>
     </div>
   </section>;
 }
