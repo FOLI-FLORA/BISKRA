@@ -343,12 +343,12 @@ function PublicHome() {
       <section className="flora-hero relative overflow-hidden text-[#f4ead9]">
         <div className="hero-layout relative mx-auto grid max-w-[1440px] items-start gap-7 px-5 pb-10 pt-[118px] sm:px-10 sm:pt-[138px] lg:min-h-[690px] lg:grid-cols-[1fr_.92fr] lg:items-center lg:px-20 lg:py-16">
           <div className="hero-copy relative z-10">
-            <div className="mb-6 flex items-center gap-4 sm:mb-8"><span className="h-px w-12 bg-[#c79b58]" /><p className="mono text-[9px] uppercase tracking-[.24em] text-[#e0bd82] sm:text-[10px] sm:tracking-[.28em]">Real flowers, thoughtfully arranged</p></div>
-            <h1 className="serif hero-title max-w-[710px] leading-[.78] tracking-[-.055em]">Give a little<br /><i className="hero-script">wonder.</i></h1>
-            <p className="hero-description mt-7 max-w-[470px] text-[15px] leading-[1.8] text-[#e1d4c5] sm:mt-9 sm:text-[17px]">Flowers, chocolate, and objects for the moment that deserves <i className="serif text-[1.12em] text-[#d7aa68]">more than a delivery notification.</i></p>
-            <div className="mt-8 flex flex-col items-start gap-5 sm:mt-10 sm:flex-row sm:items-center sm:gap-7">
-              <button data-testid="button-explore-collection" type="button" onClick={() => document.getElementById('collections')?.scrollIntoView({ behavior: 'smooth' })} className="hero-cta group inline-flex items-center gap-5 border border-[#c79b58]/70 bg-[#c79b58]/[.08] px-5 py-4 text-[10px] font-medium uppercase tracking-[.19em] text-[#f8eddb] transition-colors hover:border-[#e1bd7d] hover:bg-[#c79b58]/[.17] sm:text-[11px]">Explore the collection <span className="hero-cta-arrow flex h-7 w-7 items-center justify-center rounded-full border border-[#c79b58]/55"><ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" /></span></button>
-              <span className="hero-origin mono inline-flex items-center gap-3 text-[9px] uppercase tracking-[.16em] text-[#c3a77e]"><span className="hero-origin-mark h-1.5 w-1.5 rotate-45 bg-[#c79b58]" />Composed by hand in Algeria</span>
+            <div className="hero-eyebrow"><span className="hero-eyebrow-line" /><span className="hero-eyebrow-mark" /><p className="mono">Real flowers, thoughtfully arranged</p></div>
+            <h1 className="serif hero-title">Give a little<br /><i className="hero-script">wonder.</i></h1>
+            <p className="hero-description">Flowers, chocolate, and objects for the moment that deserves <i>more than a delivery notification.</i></p>
+            <div className="hero-actions">
+              <button data-testid="button-explore-collection" type="button" onClick={() => document.getElementById('collections')?.scrollIntoView({ behavior: 'smooth' })} className="hero-cta group inline-flex items-center justify-between gap-6">Explore the collection <span className="hero-cta-arrow flex h-8 w-8 items-center justify-center rounded-full"><ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" /></span></button>
+              <span className="hero-origin mono"><span className="hero-origin-mark" />Composed by hand <span className="hero-origin-divider" /> Algeria</span>
             </div>
           </div>
           <div className="hero-collage relative mx-auto w-full max-w-[560px]" aria-label="A glimpse of the Foli FLORA floral collection">
