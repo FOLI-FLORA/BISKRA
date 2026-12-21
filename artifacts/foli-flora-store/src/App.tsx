@@ -361,10 +361,12 @@ function prepareBouquetMotion(source: string) {
 }
 
 function HeroMotionSequence() {
+  const [, navigate] = useLocation();
   const sectionRef = useRef<HTMLElement | null>(null);
   const frameRef = useRef<HTMLIFrameElement | null>(null);
   const [motionHtml, setMotionHtml] = useState('');
   const [loadError, setLoadError] = useState('');
+  const [activeBouquet, setActiveBouquet] = useState<'noire' | 'rose' | 'blanc' | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -393,6 +395,8 @@ function HeroMotionSequence() {
       const sectionTop = section.getBoundingClientRect().top + window.scrollY;
       const progress = Math.max(0, Math.min(1, (window.scrollY - sectionTop) / scrollDistance));
       frame.contentWindow.postMessage({ type: 'foli-flora-motion-progress', progress }, '*');
+      const scene = progress < 0.16 ? 'noire' : progress >= 0.38 && progress < 0.53 ? 'rose' : progress >= 0.89 ? 'blanc' : null;
+      setActiveBouquet((current) => current === scene ? current : scene);
     };
     const scheduleProgress = () => {
       if (!frameRequest) frameRequest = window.requestAnimationFrame(sendProgress);
@@ -413,6 +417,16 @@ function HeroMotionSequence() {
   return <section id="floral-motion" ref={sectionRef} aria-label="Foli FLORA bouquet motion" className="relative bg-[#f0e8d9]" style={{ height: '500vh' }}>
     <div className="sticky top-0 h-[100dvh] overflow-hidden bg-[#f0e8d9]">
       {motionHtml && !loadError ? <iframe ref={frameRef} title="Animated floral handoff" srcDoc={motionHtml} sandbox="allow-scripts" tabIndex={-1} className="h-full w-full border-0" /> : loadError ? <p role="alert" className="flex h-full items-center justify-center px-6 text-center text-sm text-[#806955]">The floral motion could not be loaded.</p> : <p role="status" className="flex h-full items-center justify-center text-xs uppercase tracking-[.18em] text-[#806955]">Preparing the floral motion</p>}
+      {motionHtml && !loadError && <div className="pointer-events-none absolute inset-0 z-10" aria-live="off">
+        {([
+          ['noire', 'BOUQUET NOIRE'],
+          ['rose', 'BOUQUET ROSE'],
+          ['blanc', 'BOUQUET BLANC'],
+        ] as const).map(([bouquet, title]) => <div key={bouquet} className={`motion-bouquet-info ${activeBouquet === bouquet ? 'is-active' : ''}`} aria-hidden={activeBouquet !== bouquet}>
+          <h2 className="motion-bouquet-title mono">{title}</h2>
+          <button type="button" onClick={() => navigate('/PRODUCTS')} className="motion-bouquet-explore">EXPLORE <ArrowRight size={14} /></button>
+        </div>)}
+      </div>}
     </div>
   </section>;
 }
