@@ -626,7 +626,6 @@ function PublicHome() {
             <p className="hero-description">{t('Flowers, chocolate, and objects for the moment that deserves')} <i>{t('more than a delivery notification.')}</i></p>
             <div className="hero-actions">
               <button data-testid="button-explore-collection" type="button" onClick={() => navigate('/PRODUCTS')} className="hero-cta group inline-flex items-center justify-between gap-6">{t('Explore the collection')} <span className="hero-cta-arrow flex h-8 w-8 items-center justify-center rounded-full"><ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" /></span></button>
-              <button type="button" onClick={() => document.getElementById('custom-bouquet')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })} className="hero-custom-cta text-[9px] uppercase tracking-[.15em] text-[#e4ca9d] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#e4ca9d]">{t('Build your bouquet')} <ArrowRight size={13} className="ml-2 inline" /></button>
               <span className="hero-origin mono"><span className="hero-origin-mark" />{t('Composed by hand')} <span className="hero-origin-divider" /> {t('Algeria')}</span>
             </div>
           </div>
@@ -637,7 +636,9 @@ function PublicHome() {
             <div className="hero-secondary-photo absolute overflow-hidden">
               <video autoPlay loop muted playsInline preload="metadata" poster={`${import.meta.env.BASE_URL}assets/bouquet-terracotta.jpg`} aria-label={t('A close view of a seasonal flower arrangement')} className="h-full w-full object-cover"><source src={`${import.meta.env.BASE_URL}assets/hero-floral-edit.mp4`} type="video/mp4" /></video>
             </div>
-            <span className="hero-keepsake absolute flex items-center justify-center rounded-full text-center"><span className="serif text-lg italic leading-5">{t('made')}<br />{t('to keep')}</span></span>
+            <button type="button" onClick={() => document.getElementById('custom-bouquet')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })} className="hero-bouquet-cta">
+              {t('Build your bouquet')} <ArrowRight size={13} aria-hidden="true" />
+            </button>
           </div>
         </div>
         <div className="overflow-hidden border-t border-[#98724b]/35 py-3 text-[#d2aa73]"><div className="marquee flex min-w-max items-center gap-10 whitespace-nowrap">{Array.from({ length: 2 }, (_, i) => <span key={i} className="mono text-[8px] uppercase tracking-[.3em]">{t('FOLI FLORA')} <i className="px-4 text-[#af4d28]">·</i> {t('FLOWERS WITH A MEMORY')} <i className="px-4 text-[#af4d28]">·</i> {t('COMPOSED BY HAND')}</span>)}</div></div>
