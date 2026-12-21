@@ -474,11 +474,12 @@
   .footer-note-shade { background: linear-gradient(90deg, rgba(33, 22, 15, .98) 0%, rgba(33, 22, 15, .82) 54%, rgba(33, 22, 15, .42) 100%); }
   .footer-note-inner { min-height: 252px; }
   .hero-heading::before { top: -10%; left: -18%; width: min(125vw, 480px); }
+  .hero-copy { margin-top: -8px; }
   .hero-eyebrow { gap: 9px; margin-bottom: 23px; }
   .hero-eyebrow-line { width: 18px; }
   .hero-eyebrow p { font-size: 8px; letter-spacing: .17em; }
   .hero-title { font-size: clamp(4.35rem, 18vw, 6rem); }
-  .hero-description { margin-top: 23px; padding-left: 12px; font-size: 15px; line-height: 1.75; }
+  .hero-description { margin-top: 0; padding-left: 12px; font-size: 15px; line-height: 1.75; }
   .hero-actions { align-items: flex-start; flex-direction: column; gap: 16px; margin-top: 29px; }
   .hero-cta { min-width: 0; width: min(100%, 340px); min-height: 58px; padding-left: 16px; font-size: 9px; letter-spacing: .13em; }
   .hero-origin { gap: 8px; font-size: 8px; letter-spacing: .12em; }
