@@ -637,7 +637,8 @@ function PublicHome() {
               <video autoPlay loop muted playsInline preload="metadata" poster={`${import.meta.env.BASE_URL}assets/bouquet-terracotta.jpg`} aria-label={t('A close view of a seasonal flower arrangement')} className="h-full w-full object-cover"><source src={`${import.meta.env.BASE_URL}assets/hero-floral-edit.mp4`} type="video/mp4" /></video>
             </div>
             <button type="button" onClick={() => document.getElementById('custom-bouquet')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })} className="hero-bouquet-cta">
-              {t('Build your bouquet')} <ArrowRight size={13} aria-hidden="true" />
+              <span>{t('Build your bouquet')}</span>
+              <Plus size={16} strokeWidth={1.6} aria-hidden="true" />
             </button>
           </div>
         </div>
