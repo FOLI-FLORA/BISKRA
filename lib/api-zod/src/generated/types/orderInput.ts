@@ -5,6 +5,8 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { CustomBouquetInput } from './customBouquetInput';
+import type { OrderInputFulfillment } from './orderInputFulfillment';
 import type { OrderLineInput } from './orderLineInput';
 
 export interface OrderInput {
@@ -25,11 +27,15 @@ export interface OrderInput {
      * @maxLength 1000
      */
   deliveryAddress: string;
+  fulfillment?: OrderInputFulfillment;
+  scheduledDate?: Date;
   /** @maxLength 1000 */
   customerMessage?: string;
   /**
-     * @minItems 1
+     * @minItems 0
      * @maxItems 30
      */
   items: OrderLineInput[];
+  /** @maxItems 5 */
+  customBouquets?: CustomBouquetInput[];
 }

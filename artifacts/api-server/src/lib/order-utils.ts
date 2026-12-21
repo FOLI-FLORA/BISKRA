@@ -9,9 +9,16 @@ export async function serializeOrder(order: DbOrder) {
       productName: orderItemsTable.productName,
       unitPriceDzd: orderItemsTable.unitPriceDzd,
       quantity: orderItemsTable.quantity,
+      customDetails: orderItemsTable.customDetails,
     })
     .from(orderItemsTable)
     .where(eq(orderItemsTable.orderId, order.id));
 
-  return GetOrderResponse.parse({ ...order, items });
+  return GetOrderResponse.parse({
+    ...order,
+    items: items.map(({ customDetails, ...item }) => ({
+      ...item,
+      ...(customDetails ? { customDetails } : {}),
+    })),
+  });
 }

@@ -14,14 +14,14 @@ import { LanguageSwitcher, useLocale } from '@/lib/locale';
 import type { Locale } from '@/lib/locale';
 import {
   getGetAdminDashboardQueryKey, getGetStoreSettingsQueryKey, getListAdminProductsQueryKey,
-  getListCategoriesQueryKey, getListOrdersQueryKey, getListStockMovementsQueryKey, getListStoreProductsQueryKey,
+  getListAdminCustomBouquetStemsQueryKey, getListCategoriesQueryKey, getListOrdersQueryKey, getListStockMovementsQueryKey, getListStoreProductsQueryKey,
   useAdjustProductStock, useArchiveProduct, useCreateCategory, useCreateProduct,
   useDeleteCategory, useGetAdminDashboard, useListAdminProducts, useListCategories,
-  useGetStoreSettings, useListOrders, useListStockMovements, useRequestProductImageUpload, useUpdateCategory,
+  useAdjustCustomBouquetStemStock, useListAdminCustomBouquetStems, useGetStoreSettings, useListOrders, useListStockMovements, useRequestProductImageUpload, useUpdateCategory,
   useUpdateOrderStatus, useUpdateProduct, useUpdateStoreSettings, useListStoreProducts,
 } from '@workspace/api-client-react';
 import type {
-  AdminProduct, Category, CategoryInput, Order, OrderStatus, ProductInput, StoreSettings,
+  AdminCustomBouquetStem, AdminProduct, Category, CategoryInput, Order, OrderStatus, ProductInput, StoreSettings,
   StoreSettingsInput,
 } from '@workspace/api-client-react';
 
@@ -392,7 +392,7 @@ function OrdersPage() {
   return <div><PageHeading eyebrow="Customer care / order book" title="Orders" text="Review each request, confirm the details, and move it through preparation and delivery." />
     <div className="mb-4 flex items-center gap-2 overflow-x-auto pb-2">{states.map((state) => <button key={state} type="button" onClick={() => setFilter(state)} className={`shrink-0 border px-3 py-2 text-[9px] uppercase tracking-[.12em] ${filter === state ? 'border-[#34241d] bg-[#34241d] text-[#f8f4ec]' : 'border-[#ded2c0] text-[#7f6d5c] hover:border-[#a94e36]'}`}>{state === 'all' ? t('All orders') : t(statusNames[state])}</button>)}</div>
     {query.isLoading ? <div className="admin-panel"><LoadingRows rows={5} /></div> : query.isError ? <ErrorState error={query.error} retry={() => void query.refetch()} /> : <div className="admin-panel overflow-hidden">{query.data?.length ? <div className="overflow-x-auto"><table className="admin-table w-full min-w-[870px] text-left"><thead><tr>{['Order', 'Customer', 'Pieces', 'Received', 'Total', 'Status', 'Review'].map((head) => <th key={head} className="px-4 py-3">{t(head)}</th>)}</tr></thead><tbody>{query.data.map((order) => <tr key={order.id}><td className="px-4 py-4 text-xs font-semibold">{order.orderNumber}</td><td className="px-4 py-4"><p className="text-xs">{order.customerName}</p><p className="mt-1 text-[10px] text-[#8c7967]">{order.customerPhone}</p></td><td className="px-4 py-4 text-xs">{order.items.reduce((count, item) => count + item.quantity, 0)} {t('items')}</td><td className="px-4 py-4 text-[10px] text-[#8c7967]">{readableDate(order.createdAt, locale)}</td><td className="px-4 py-4 text-xs">{money(order.totalDzd, locale)}</td><td className="px-4 py-4"><span className={statusClass(order.status)}>{t(statusNames[order.status])}</span></td><td className="px-4 py-4"><button className="admin-button !min-h-8" type="button" onClick={() => { setSelected(order); setMessage(''); }}>{t('Open order')}</button></td></tr>)}</tbody></table></div> : <EmptyState title="A quiet order book" copy="New customer orders appear here for review. Inventory is reserved when a customer submits." />}</div>}
-    {selected && <Overlay title={t('Order {number}', { number: selected.orderNumber })} onClose={() => setSelected(null)}><OverlayHeading label={t('Order {number}', { number: selected.orderNumber })} onClose={() => setSelected(null)} /><div className="grid gap-5 px-5 py-5 sm:grid-cols-[1fr_.85fr] sm:px-7"><div><div className="flex items-center justify-between"><div><p className="admin-kicker">{t('Customer')}</p><h3 className="serif mt-1 text-2xl">{selected.customerName}</h3></div><span className={statusClass(selected.status)}>{t(statusNames[selected.status])}</span></div><div className="mt-5 space-y-3 border-y border-[#e5dacb] py-4 text-xs"><p className="flex items-center gap-2"><Mail size={14} className="text-[#a94e36]" />{selected.customerEmail || t('No email provided')}</p><p>{selected.customerPhone}</p><p className="leading-5 text-[#756554]">{selected.deliveryAddress}</p>{selected.customerMessage && <blockquote className="border-l-2 border-[#d6a768] pl-3 italic text-[#766252]">{selected.customerMessage}</blockquote>}</div><p className="admin-kicker mt-5">{t('Items requested')}</p><div className="mt-2 divide-y divide-[#e5dacb]">{selected.items.map((item, index) => <div className="flex justify-between gap-3 py-3 text-xs" key={`${item.productName}-${index}`}><span>{item.productName} <span className="text-[#8d7b69">× {item.quantity}</span></span><span>{money(item.unitPriceDzd, locale)} {t('each')}</span></div>)}</div></div><div className="bg-[#efe5d6] p-4"><p className="admin-kicker">{t('Server total')}</p><p className="serif mt-2 text-3xl">{money(selected.totalDzd, locale)}</p><p className="mt-1 text-[9px] text-[#8b7967]">{t('Prices and total are supplied by the store server.')}</p><p className="admin-kicker mt-6">{t('Move order forward')}</p><div className="mt-3 space-y-2">{(orderNext[selected.status] ?? []).map((status) => <button type="button" key={status} disabled={statusMutation.isPending} onClick={() => change(selected, status)} className={`admin-button w-full ${status === 'confirmed' || status === 'ready' || status === 'delivered' ? 'admin-button-primary' : ''}`}>{statusMutation.isPending && <LoaderCircle size={13} className="animate-spin" />}{status === 'confirmed' ? <Check size={14} /> : null}{t(statusNames[status])}</button>)}</div>{message && <p className="mt-3 text-[10px] text-[#a94e36]" role="alert">{t(message)}</p>}</div></div></Overlay>}
+    {selected && <Overlay title={t('Order {number}', { number: selected.orderNumber })} onClose={() => setSelected(null)}><OverlayHeading label={t('Order {number}', { number: selected.orderNumber })} onClose={() => setSelected(null)} /><div className="grid gap-5 px-5 py-5 sm:grid-cols-[1fr_.85fr] sm:px-7"><div><div className="flex items-center justify-between"><div><p className="admin-kicker">{t('Customer')}</p><h3 className="serif mt-1 text-2xl">{selected.customerName}</h3></div><span className={statusClass(selected.status)}>{t(statusNames[selected.status])}</span></div><div className="mt-5 space-y-3 border-y border-[#e5dacb] py-4 text-xs"><p className="flex items-center gap-2"><Mail size={14} className="text-[#a94e36]" />{selected.customerEmail || t('No email provided')}</p><p>{selected.customerPhone}</p><p className="font-medium text-[#3a271b]">{t(selected.fulfillment === 'pickup' ? 'Pickup from atelier' : 'Delivery')}</p><p className="leading-5 text-[#756554]">{selected.deliveryAddress}</p>{selected.scheduledDate && <p>{t('Requested date')}: {readableDate(selected.scheduledDate, locale)}</p>}{selected.customerMessage && <blockquote className="border-l-2 border-[#d6a768] pl-3 italic text-[#766252]">{selected.customerMessage}</blockquote>}</div><p className="admin-kicker mt-5">{t('Items requested')}</p><div className="mt-2 divide-y divide-[#e5dacb]">{selected.items.map((item, index) => <div className="py-3 text-xs" key={`${item.productName}-${index}`}><div className="flex justify-between gap-3"><span>{item.productName} <span className="text-[#8d7b69]">× {item.quantity}</span></span><span>{money(item.unitPriceDzd, locale)}</span></div>{item.customDetails && <div className="mt-3 border-l-2 border-[#d6a768] pl-3 text-[10px] leading-5 text-[#756554]"><p>{t(item.customDetails.size)} · {t(item.customDetails.mode === 'pick' ? 'I choose my stems' : 'Florist’s choice')} · {t(item.customDetails.wrappingColor)} {t('wrapping')}</p><p>{item.customDetails.stemCount} {t('stems')} · {t('Wrapping')} {money(item.customDetails.wrappingFeeDzd, locale)}</p><ul className="mt-1">{item.customDetails.stems.map((stem) => <li key={stem.stemId}>{stem.name} · {stem.variety} × {stem.quantity} · {money(stem.unitPriceDzd, locale)} / {t('stem')}</li>)}</ul>{item.customDetails.floristNote && <p className="mt-2 italic">{t('Florist note')}: {item.customDetails.floristNote}</p>}</div>}</div>)}</div></div><div className="bg-[#efe5d6] p-4"><p className="admin-kicker">{t('Server total')}</p><p className="serif mt-2 text-3xl">{money(selected.totalDzd, locale)}</p><p className="mt-1 text-[9px] text-[#8b7967]">{t('Prices and total are supplied by the store server.')}</p><p className="admin-kicker mt-6">{t('Move order forward')}</p><div className="mt-3 space-y-2">{(orderNext[selected.status] ?? []).map((status) => <button type="button" key={status} disabled={statusMutation.isPending} onClick={() => change(selected, status)} className={`admin-button w-full ${status === 'confirmed' || status === 'ready' || status === 'delivered' ? 'admin-button-primary' : ''}`}>{statusMutation.isPending && <LoaderCircle size={13} className="animate-spin" />}{status === 'confirmed' ? <Check size={14} /> : null}{t(statusNames[status])}</button>)}</div>{message && <p className="mt-3 text-[10px] text-[#a94e36]" role="alert">{t(message)}</p>}</div></div></Overlay>}
   </div>;
 }
 
@@ -437,10 +437,66 @@ function InventoryPage() {
         <section className="admin-panel overflow-hidden"><div className="flex items-center justify-between border-b border-[#e5dacb] px-5 py-4"><div><p className="admin-kicker">{t('Current levels')}</p><h2 className="serif mt-1 text-2xl">{t('Available to promise')}</h2></div><Boxes size={18} className="text-[#a94e36]" /></div><div className="overflow-x-auto"><table className="admin-table w-full min-w-[450px] text-left"><thead><tr>{['Product', 'On hand', 'Reserved', 'Available'].map((x) => <th key={x} className="px-4 py-3">{t(x)}</th>)}</tr></thead><tbody>{(productsQuery.data ?? []).filter((item) => item.isActive).map((item) => <tr key={item.id}><td className="px-4 py-3 text-xs font-medium">{item.name}</td><td className="px-4 py-3 text-xs">{item.stockOnHand}</td><td className="px-4 py-3 text-xs text-[#9b6428]">{item.reservedStock}</td><td className="px-4 py-3 text-xs font-semibold">{item.availableStock}</td></tr>)}</tbody></table></div></section>
       </div>
     </>}
+    <CustomStemInventoryPanel />
     <section className="admin-panel overflow-hidden"><div className="flex flex-col justify-between gap-3 border-b border-[#e5dacb] px-5 py-4 sm:flex-row sm:items-center"><div><p className="admin-kicker">{t('Every change, accounted for')}</p><h2 className="serif mt-1 text-2xl">{t('Stock movement history')}</h2></div><div className="flex gap-2"><select className="admin-input !w-auto !py-2 text-[10px]" value={filterProduct} onChange={(e) => { setFilterProduct(e.target.value); }}><option value="">{t('All products')}</option>{(productsQuery.data ?? []).map((p) => <option value={p.id} key={p.id}>{p.name}</option>)}</select><select className="admin-input !w-auto !py-2 text-[10px]" value={movementFilter} onChange={(e) => setMovementFilter(e.target.value)}>{movements.map((type) => <option key={type} value={type}>{type === 'all' ? t('All movements') : t(type)}</option>)}</select></div></div>
     {movementQuery.isLoading ? <LoadingRows rows={4} /> : movementQuery.isError ? <div className="p-4"><ErrorState error={movementQuery.error} retry={() => void movementQuery.refetch()} /></div> : <div className="overflow-x-auto"><table className="admin-table w-full min-w-[760px] text-left"><thead><tr>{['When', 'Product', 'Movement', 'Quantity', 'Order / note'].map((x) => <th key={x} className="px-4 py-3">{t(x)}</th>)}</tr></thead><tbody>{filteredMovements.filter((item) => !filterProduct || String(item.productId) === filterProduct).map((item) => <tr key={item.id}><td className="px-4 py-3 text-[10px] text-[#8c7967]">{readableDate(item.createdAt, locale)}</td><td className="px-4 py-3 text-xs">{item.productName}</td><td className="px-4 py-3"><span className="status-pill status-preparing">{t(item.movementType)}</span></td><td className={`px-4 py-3 text-xs font-semibold ${item.quantity < 0 ? 'text-[#a94e36]' : 'text-[#55765f]'}`}>{item.quantity > 0 ? '+' : ''}{item.quantity}</td><td className="max-w-[280px] px-4 py-3 text-[10px] text-[#786858]">{item.orderId ? `${t('Order #')}${item.orderId} · ` : ''}{item.note || '—'}</td></tr>)}</tbody></table>{filteredMovements.length === 0 && <EmptyState title="No movement records" copy="Reservations, sales, releases, and your manual adjustments will be recorded here." />}</div>}
     </section>
   </div>;
+}
+
+function CustomStemInventoryPanel() {
+  const { t, locale } = useLocale();
+  const client = useQueryClient();
+  const query = useListAdminCustomBouquetStems();
+  const adjust = useAdjustCustomBouquetStemStock();
+  const [counts, setCounts] = useState<Record<string, string>>({});
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  function save(stem: AdminCustomBouquetStem, event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const stockOnHand = Number(counts[stem.id] ?? stem.stockOnHand);
+    if (!Number.isInteger(stockOnHand) || stockOnHand < stem.reservedStock) {
+      setErrors((previous) => ({ ...previous, [stem.id]: t('Stock cannot be lower than the quantity reserved for pending orders.') }));
+      return;
+    }
+    setErrors((previous) => ({ ...previous, [stem.id]: '' }));
+    adjust.mutate({ id: stem.id, data: { stockOnHand } }, {
+      onSuccess: () => {
+        void client.invalidateQueries({ queryKey: getListAdminCustomBouquetStemsQueryKey() });
+      },
+      onError: (error) => setErrors((previous) => ({ ...previous, [stem.id]: t(error.message) })),
+    });
+  }
+
+  return <section className="admin-panel mb-6 overflow-hidden">
+    <div className="flex items-center justify-between gap-4 border-b border-[#e5dacb] px-5 py-4">
+      <div><p className="admin-kicker">{t('Custom bouquets')}</p><h2 className="serif mt-1 text-2xl">{t('Flower stem inventory')}</h2></div>
+      <Flower2 size={18} className="text-[#a94e36]" />
+    </div>
+    <p className="border-b border-[#e5dacb] px-5 py-3 text-[10px] leading-5 text-[#887767]">{t('Stem stock starts at zero. Set the on-hand count for each variety; pending bouquet orders reserve stems until confirmed or cancelled.')}</p>
+    {query.isLoading ? <LoadingRows rows={5} /> : query.isError ? <div className="p-5"><ErrorState error={query.error} retry={() => void query.refetch()} /></div> : <div className="grid gap-px bg-[#e5dacb] sm:grid-cols-2">
+      {(query.data ?? []).map((stem) => {
+        const desired = counts[stem.id] ?? String(stem.stockOnHand);
+        const available = stem.stockOnHand - stem.reservedStock;
+        return <form key={stem.id} onSubmit={(event) => save(stem, event)} className="bg-[#fbf8f1] p-4">
+          <div className="flex items-start gap-3">
+            <span className="mt-1 h-7 w-7 shrink-0 rounded-full border border-black/10" style={{ backgroundColor: stem.color }} />
+            <div className="min-w-0 flex-1"><p className="text-xs font-medium">{stem.name} · {stem.variety}</p><p className="mt-1 text-[10px] text-[#887767]">{money(stem.unitPriceDzd, locale)} / {t('stem')}</p></div>
+          </div>
+          <div className="mt-4 grid grid-cols-3 gap-2 border-y border-[#e5dacb] py-3 text-center">
+            <div><p className="admin-kicker !text-[8px]">{t('On hand')}</p><p className="serif mt-1 text-lg">{stem.stockOnHand}</p></div>
+            <div><p className="admin-kicker !text-[8px]">{t('Reserved')}</p><p className="serif mt-1 text-lg text-[#9b6428]">{stem.reservedStock}</p></div>
+            <div><p className="admin-kicker !text-[8px]">{t('Available')}</p><p className="serif mt-1 text-lg">{available}</p></div>
+          </div>
+          <div className="mt-3 flex items-end gap-2">
+            <Field label="New on-hand count"><input className="admin-input" type="number" min={stem.reservedStock} step="1" value={desired} onChange={(event) => { setCounts((previous) => ({ ...previous, [stem.id]: event.target.value })); setErrors((previous) => ({ ...previous, [stem.id]: '' })); }} /></Field>
+            <button type="submit" className="admin-button admin-button-primary mb-px" disabled={adjust.isPending || Number(desired) === stem.stockOnHand || Number(desired) < stem.reservedStock}>{t('Save')}</button>
+          </div>
+          {errors[stem.id] && <p className="mt-2 text-[10px] text-[#a94e36]" role="alert">{errors[stem.id]}</p>}
+        </form>;
+      })}
+    </div>}
+  </section>;
 }
 
 function SettingsPage() {

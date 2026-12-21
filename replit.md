@@ -42,7 +42,7 @@ _Describe the high-level user-facing capabilities of this app once they exist._
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+- When the user provides a visual or HTML reference, preserve its design exactly. Add only requested functionality unless the user explicitly asks for a design change.
 
 ## Gotchas
 

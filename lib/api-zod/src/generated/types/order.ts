@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { OrderFulfillment } from './orderFulfillment';
 import type { OrderItem } from './orderItem';
 import type { OrderStatus } from './orderStatus';
 
@@ -16,6 +17,9 @@ export interface Order {
   customerEmail: string;
   customerPhone: string;
   deliveryAddress: string;
+  fulfillment?: OrderFulfillment;
+  /** @nullable */
+  scheduledDate?: Date | null;
   customerMessage: string;
   totalDzd: number;
   items: OrderItem[];

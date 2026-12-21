@@ -1,8 +1,24 @@
-import { check, integer, pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
+import { check, date, integer, jsonb, pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { sql } from "drizzle-orm";
 import { z } from "zod/v4";
 import { productsTable } from "./products";
+
+export type CustomBouquetOrderDetails = {
+  mode: "pick" | "florist";
+  size: "small" | "medium" | "large";
+  wrappingColor: "black" | "white" | "red" | "pink";
+  wrappingFeeDzd: number;
+  stemCount: number;
+  stems: Array<{
+    stemId: string;
+    name: string;
+    variety: string;
+    quantity: number;
+    unitPriceDzd: number;
+  }>;
+  floristNote: string;
+};
 
 export const ordersTable = pgTable("orders", {
   id: serial("id").primaryKey(),
@@ -12,6 +28,8 @@ export const ordersTable = pgTable("orders", {
   customerEmail: text("customer_email").notNull(),
   customerPhone: text("customer_phone").notNull(),
   deliveryAddress: text("delivery_address").notNull(),
+  fulfillment: text("fulfillment").notNull().default("delivery"),
+  scheduledDate: date("scheduled_date", { mode: "string" }),
   customerMessage: text("customer_message").notNull().default(""),
   totalDzd: integer("total_dzd").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -27,6 +45,7 @@ export const orderItemsTable = pgTable("order_items", {
   productName: text("product_name").notNull(),
   unitPriceDzd: integer("unit_price_dzd").notNull(),
   quantity: integer("quantity").notNull(),
+  customDetails: jsonb("custom_details").$type<CustomBouquetOrderDetails | null>(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [
   check("order_items_quantity_positive", sql`${table.quantity} > 0`),

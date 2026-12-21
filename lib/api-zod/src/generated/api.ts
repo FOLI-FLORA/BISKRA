@@ -35,6 +35,21 @@ export const ListStoreProductsResponse = zod.array(ListStoreProductsResponseItem
 
 
 /**
+ * @summary List stems available for custom bouquets
+ */
+export const ListCustomBouquetStemsResponseItem = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "variety": zod.string(),
+  "category": zod.enum(['rose', 'carnation', 'chrysanthemum', 'other']),
+  "unitPriceDzd": zod.int(),
+  "color": zod.string(),
+  "availableStock": zod.int()
+})
+export const ListCustomBouquetStemsResponse = zod.array(ListCustomBouquetStemsResponseItem)
+
+
+/**
  * @summary List active storefront categories, including empty categories
  */
 export const ListStoreCategoriesResponseItem = zod.object({
@@ -84,13 +99,30 @@ export const GetAdminDashboardResponse = zod.object({
   "customerEmail": zod.string(),
   "customerPhone": zod.string(),
   "deliveryAddress": zod.string(),
+  "fulfillment": zod.enum(['delivery', 'pickup']).optional(),
+  "scheduledDate": zod.coerce.date().nullish(),
   "customerMessage": zod.string(),
   "totalDzd": zod.int(),
   "items": zod.array(zod.object({
   "productId": zod.int().nullish(),
   "productName": zod.string(),
   "unitPriceDzd": zod.int(),
-  "quantity": zod.int()
+  "quantity": zod.int(),
+  "customDetails": zod.object({
+  "mode": zod.enum(['pick', 'florist']),
+  "size": zod.enum(['small', 'medium', 'large']),
+  "wrappingColor": zod.enum(['black', 'white', 'red', 'pink']),
+  "wrappingFeeDzd": zod.int(),
+  "stemCount": zod.int(),
+  "stems": zod.array(zod.object({
+  "stemId": zod.string(),
+  "name": zod.string(),
+  "variety": zod.string(),
+  "quantity": zod.int(),
+  "unitPriceDzd": zod.int()
+})),
+  "floristNote": zod.string()
+}).optional()
 })),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date().optional()
@@ -360,6 +392,53 @@ export const AdjustProductStockResponse = zod.object({
 
 
 /**
+ * @summary List stem inventory for custom bouquets
+ */
+export const ListAdminCustomBouquetStemsResponseItem = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "variety": zod.string(),
+  "category": zod.enum(['rose', 'carnation', 'chrysanthemum', 'other']),
+  "unitPriceDzd": zod.int(),
+  "color": zod.string(),
+  "availableStock": zod.int()
+}).and(zod.object({
+  "stockOnHand": zod.int(),
+  "reservedStock": zod.int()
+}))
+export const ListAdminCustomBouquetStemsResponse = zod.array(ListAdminCustomBouquetStemsResponseItem)
+
+
+/**
+ * @summary Set the on-hand stock for a flower stem
+ */
+export const AdjustCustomBouquetStemStockParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const adjustCustomBouquetStemStockBodyStockOnHandMin = 0;
+
+
+
+export const AdjustCustomBouquetStemStockBody = zod.object({
+  "stockOnHand": zod.int().min(adjustCustomBouquetStemStockBodyStockOnHandMin)
+})
+
+export const AdjustCustomBouquetStemStockResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "variety": zod.string(),
+  "category": zod.enum(['rose', 'carnation', 'chrysanthemum', 'other']),
+  "unitPriceDzd": zod.int(),
+  "color": zod.string(),
+  "availableStock": zod.int()
+}).and(zod.object({
+  "stockOnHand": zod.int(),
+  "reservedStock": zod.int()
+}))
+
+
+/**
  * @summary List inventory movement history
  */
 export const ListStockMovementsQueryParams = zod.object({
@@ -399,7 +478,19 @@ export const placeOrderBodyCustomerMessageMax = 1000;
 
 export const placeOrderBodyItemsItemQuantityMax = 50;
 
+export const placeOrderBodyItemsMin = 0;
 export const placeOrderBodyItemsMax = 30;
+
+export const placeOrderBodyCustomBouquetsItemStemCountMax = 21;
+
+export const placeOrderBodyCustomBouquetsItemStemsItemQuantityMax = 21;
+
+export const placeOrderBodyCustomBouquetsItemStemsMin = 0;
+export const placeOrderBodyCustomBouquetsItemStemsMax = 14;
+
+export const placeOrderBodyCustomBouquetsItemFloristNoteMax = 500;
+
+export const placeOrderBodyCustomBouquetsMax = 5;
 
 
 
@@ -408,11 +499,24 @@ export const PlaceOrderBody = zod.object({
   "customerEmail": zod.email().max(placeOrderBodyCustomerEmailMax).optional(),
   "customerPhone": zod.string().min(placeOrderBodyCustomerPhoneMin).max(placeOrderBodyCustomerPhoneMax),
   "deliveryAddress": zod.string().min(placeOrderBodyDeliveryAddressMin).max(placeOrderBodyDeliveryAddressMax),
+  "fulfillment": zod.enum(['delivery', 'pickup']).optional(),
+  "scheduledDate": zod.coerce.date().optional(),
   "customerMessage": zod.string().max(placeOrderBodyCustomerMessageMax).optional(),
   "items": zod.array(zod.object({
   "productId": zod.int().min(1),
   "quantity": zod.int().min(1).max(placeOrderBodyItemsItemQuantityMax)
-})).min(1).max(placeOrderBodyItemsMax)
+})).min(placeOrderBodyItemsMin).max(placeOrderBodyItemsMax),
+  "customBouquets": zod.array(zod.object({
+  "mode": zod.enum(['pick', 'florist']),
+  "size": zod.enum(['small', 'medium', 'large']),
+  "wrappingColor": zod.enum(['black', 'white', 'red', 'pink']),
+  "stemCount": zod.int().min(1).max(placeOrderBodyCustomBouquetsItemStemCountMax),
+  "stems": zod.array(zod.object({
+  "stemId": zod.string(),
+  "quantity": zod.int().min(1).max(placeOrderBodyCustomBouquetsItemStemsItemQuantityMax)
+})).min(placeOrderBodyCustomBouquetsItemStemsMin).max(placeOrderBodyCustomBouquetsItemStemsMax),
+  "floristNote": zod.string().max(placeOrderBodyCustomBouquetsItemFloristNoteMax).optional()
+})).max(placeOrderBodyCustomBouquetsMax).optional()
 })
 
 export const PlaceOrderResponse = zod.object({
@@ -423,13 +527,30 @@ export const PlaceOrderResponse = zod.object({
   "customerEmail": zod.string(),
   "customerPhone": zod.string(),
   "deliveryAddress": zod.string(),
+  "fulfillment": zod.enum(['delivery', 'pickup']).optional(),
+  "scheduledDate": zod.coerce.date().nullish(),
   "customerMessage": zod.string(),
   "totalDzd": zod.int(),
   "items": zod.array(zod.object({
   "productId": zod.int().nullish(),
   "productName": zod.string(),
   "unitPriceDzd": zod.int(),
-  "quantity": zod.int()
+  "quantity": zod.int(),
+  "customDetails": zod.object({
+  "mode": zod.enum(['pick', 'florist']),
+  "size": zod.enum(['small', 'medium', 'large']),
+  "wrappingColor": zod.enum(['black', 'white', 'red', 'pink']),
+  "wrappingFeeDzd": zod.int(),
+  "stemCount": zod.int(),
+  "stems": zod.array(zod.object({
+  "stemId": zod.string(),
+  "name": zod.string(),
+  "variety": zod.string(),
+  "quantity": zod.int(),
+  "unitPriceDzd": zod.int()
+})),
+  "floristNote": zod.string()
+}).optional()
 })),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date().optional()
@@ -451,13 +572,30 @@ export const ListOrdersResponseItem = zod.object({
   "customerEmail": zod.string(),
   "customerPhone": zod.string(),
   "deliveryAddress": zod.string(),
+  "fulfillment": zod.enum(['delivery', 'pickup']).optional(),
+  "scheduledDate": zod.coerce.date().nullish(),
   "customerMessage": zod.string(),
   "totalDzd": zod.int(),
   "items": zod.array(zod.object({
   "productId": zod.int().nullish(),
   "productName": zod.string(),
   "unitPriceDzd": zod.int(),
-  "quantity": zod.int()
+  "quantity": zod.int(),
+  "customDetails": zod.object({
+  "mode": zod.enum(['pick', 'florist']),
+  "size": zod.enum(['small', 'medium', 'large']),
+  "wrappingColor": zod.enum(['black', 'white', 'red', 'pink']),
+  "wrappingFeeDzd": zod.int(),
+  "stemCount": zod.int(),
+  "stems": zod.array(zod.object({
+  "stemId": zod.string(),
+  "name": zod.string(),
+  "variety": zod.string(),
+  "quantity": zod.int(),
+  "unitPriceDzd": zod.int()
+})),
+  "floristNote": zod.string()
+}).optional()
 })),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date().optional()
@@ -480,13 +618,30 @@ export const GetOrderResponse = zod.object({
   "customerEmail": zod.string(),
   "customerPhone": zod.string(),
   "deliveryAddress": zod.string(),
+  "fulfillment": zod.enum(['delivery', 'pickup']).optional(),
+  "scheduledDate": zod.coerce.date().nullish(),
   "customerMessage": zod.string(),
   "totalDzd": zod.int(),
   "items": zod.array(zod.object({
   "productId": zod.int().nullish(),
   "productName": zod.string(),
   "unitPriceDzd": zod.int(),
-  "quantity": zod.int()
+  "quantity": zod.int(),
+  "customDetails": zod.object({
+  "mode": zod.enum(['pick', 'florist']),
+  "size": zod.enum(['small', 'medium', 'large']),
+  "wrappingColor": zod.enum(['black', 'white', 'red', 'pink']),
+  "wrappingFeeDzd": zod.int(),
+  "stemCount": zod.int(),
+  "stems": zod.array(zod.object({
+  "stemId": zod.string(),
+  "name": zod.string(),
+  "variety": zod.string(),
+  "quantity": zod.int(),
+  "unitPriceDzd": zod.int()
+})),
+  "floristNote": zod.string()
+}).optional()
 })),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date().optional()
@@ -512,13 +667,30 @@ export const UpdateOrderStatusResponse = zod.object({
   "customerEmail": zod.string(),
   "customerPhone": zod.string(),
   "deliveryAddress": zod.string(),
+  "fulfillment": zod.enum(['delivery', 'pickup']).optional(),
+  "scheduledDate": zod.coerce.date().nullish(),
   "customerMessage": zod.string(),
   "totalDzd": zod.int(),
   "items": zod.array(zod.object({
   "productId": zod.int().nullish(),
   "productName": zod.string(),
   "unitPriceDzd": zod.int(),
-  "quantity": zod.int()
+  "quantity": zod.int(),
+  "customDetails": zod.object({
+  "mode": zod.enum(['pick', 'florist']),
+  "size": zod.enum(['small', 'medium', 'large']),
+  "wrappingColor": zod.enum(['black', 'white', 'red', 'pink']),
+  "wrappingFeeDzd": zod.int(),
+  "stemCount": zod.int(),
+  "stems": zod.array(zod.object({
+  "stemId": zod.string(),
+  "name": zod.string(),
+  "variety": zod.string(),
+  "quantity": zod.int(),
+  "unitPriceDzd": zod.int()
+})),
+  "floristNote": zod.string()
+}).optional()
 })),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date().optional()

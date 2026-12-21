@@ -46,6 +46,20 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/StoreProduct"
+  /custom-bouquet/stems:
+    get:
+      operationId: listCustomBouquetStems
+      tags: [products]
+      summary: List stems available for custom bouquets
+      responses:
+        "200":
+          description: Stem varieties and available quantities.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CustomBouquetStem"
   /categories:
     get:
       operationId: listStoreCategories
@@ -296,6 +310,56 @@ paths:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "404":
           description: Product not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /admin/custom-bouquet/stems:
+    get:
+      operationId: listAdminCustomBouquetStems
+      tags: [admin]
+      summary: List stem inventory for custom bouquets
+      responses:
+        "200":
+          description: Stem inventory with reserved and available quantities.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminCustomBouquetStem"
+  /admin/custom-bouquet/stems/{id}/stock:
+    patch:
+      operationId: adjustCustomBouquetStemStock
+      tags: [admin]
+      summary: Set the on-hand stock for a flower stem
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CustomBouquetStemStockInput"
+      responses:
+        "200":
+          description: Updated stem inventory.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminCustomBouquetStem"
+        "400":
+          description: Invalid stock count.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "404":
+          description: Stem not found.
           content:
             application/json:
               schema:
@@ -598,6 +662,7 @@ components:
         productName: { type: string }
         unitPriceDzd: { type: integer }
         quantity: { type: integer }
+        customDetails: { $ref: "#/components/schemas/CustomBouquetDetails" }
     Order:
       type: object
       required: [id, orderNumber, status, customerName, customerEmail, customerPhone, deliveryAddress, customerMessage, totalDzd, items, createdAt]
@@ -609,6 +674,8 @@ components:
         customerEmail: { type: string }
         customerPhone: { type: string }
         deliveryAddress: { type: string }
+        fulfillment: { type: string, enum: [delivery, pickup] }
+        scheduledDate: { type: ["string", "null"], format: date }
         customerMessage: { type: string }
         totalDzd: { type: integer }
         items: { type: array, items: { $ref: "#/components/schemas/OrderItem" } }
@@ -628,8 +695,75 @@ components:
         customerEmail: { type: string, format: email, maxLength: 254 }
         customerPhone: { type: string, minLength: 5, maxLength: 40 }
         deliveryAddress: { type: string, minLength: 5, maxLength: 1000 }
+        fulfillment: { type: string, enum: [delivery, pickup] }
+        scheduledDate: { type: string, format: date }
         customerMessage: { type: string, maxLength: 1000 }
-        items: { type: array, minItems: 1, maxItems: 30, items: { $ref: "#/components/schemas/OrderLineInput" } }
+        items: { type: array, minItems: 0, maxItems: 30, items: { $ref: "#/components/schemas/OrderLineInput" } }
+        customBouquets: { type: array, maxItems: 5, items: { $ref: "#/components/schemas/CustomBouquetInput" } }
+    CustomBouquetStem:
+      type: object
+      required: [id, name, variety, category, unitPriceDzd, color, availableStock]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        variety: { type: string }
+        category: { type: string, enum: [rose, carnation, chrysanthemum, other] }
+        unitPriceDzd: { type: integer }
+        color: { type: string }
+        availableStock: { type: integer }
+    AdminCustomBouquetStem:
+      allOf:
+        - $ref: "#/components/schemas/CustomBouquetStem"
+        - type: object
+          required: [stockOnHand, reservedStock]
+          properties:
+            stockOnHand: { type: integer }
+            reservedStock: { type: integer }
+    CustomBouquetStemStockInput:
+      type: object
+      required: [stockOnHand]
+      properties:
+        stockOnHand: { type: integer, minimum: 0 }
+    CustomBouquetInput:
+      type: object
+      required: [mode, size, wrappingColor, stemCount, stems]
+      properties:
+        mode: { type: string, enum: [pick, florist] }
+        size: { type: string, enum: [small, medium, large] }
+        wrappingColor: { type: string, enum: [black, white, red, pink] }
+        stemCount: { type: integer, minimum: 1, maximum: 21 }
+        stems:
+          type: array
+          minItems: 0
+          maxItems: 14
+          items:
+            type: object
+            required: [stemId, quantity]
+            properties:
+              stemId: { type: string }
+              quantity: { type: integer, minimum: 1, maximum: 21 }
+        floristNote: { type: string, maxLength: 500 }
+    CustomBouquetDetails:
+      type: object
+      required: [mode, size, wrappingColor, wrappingFeeDzd, stemCount, stems, floristNote]
+      properties:
+        mode: { type: string, enum: [pick, florist] }
+        size: { type: string, enum: [small, medium, large] }
+        wrappingColor: { type: string, enum: [black, white, red, pink] }
+        wrappingFeeDzd: { type: integer }
+        stemCount: { type: integer }
+        stems:
+          type: array
+          items:
+            type: object
+            required: [stemId, name, variety, quantity, unitPriceDzd]
+            properties:
+              stemId: { type: string }
+              name: { type: string }
+              variety: { type: string }
+              quantity: { type: integer }
+              unitPriceDzd: { type: integer }
+        floristNote: { type: string }
     OrderStatusInput:
       type: object
       required: [status]

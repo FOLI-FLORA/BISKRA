@@ -183,13 +183,67 @@ export const OrderStatus = {
   cancelled: 'cancelled',
 } as const;
 
+export type CustomBouquetDetailsMode = typeof CustomBouquetDetailsMode[keyof typeof CustomBouquetDetailsMode];
+
+
+export const CustomBouquetDetailsMode = {
+  pick: 'pick',
+  florist: 'florist',
+} as const;
+
+export type CustomBouquetDetailsSize = typeof CustomBouquetDetailsSize[keyof typeof CustomBouquetDetailsSize];
+
+
+export const CustomBouquetDetailsSize = {
+  small: 'small',
+  medium: 'medium',
+  large: 'large',
+} as const;
+
+export type CustomBouquetDetailsWrappingColor = typeof CustomBouquetDetailsWrappingColor[keyof typeof CustomBouquetDetailsWrappingColor];
+
+
+export const CustomBouquetDetailsWrappingColor = {
+  black: 'black',
+  white: 'white',
+  red: 'red',
+  pink: 'pink',
+} as const;
+
+export type CustomBouquetDetailsStemsItem = {
+  stemId: string;
+  name: string;
+  variety: string;
+  quantity: number;
+  unitPriceDzd: number;
+};
+
+export interface CustomBouquetDetails {
+  mode: CustomBouquetDetailsMode;
+  size: CustomBouquetDetailsSize;
+  wrappingColor: CustomBouquetDetailsWrappingColor;
+  wrappingFeeDzd: number;
+  stemCount: number;
+  stems: CustomBouquetDetailsStemsItem[];
+  floristNote: string;
+}
+
 export interface OrderItem {
   /** @nullable */
   productId?: number | null;
   productName: string;
   unitPriceDzd: number;
   quantity: number;
+  customDetails?: CustomBouquetDetails;
 }
+
+export type OrderFulfillment = typeof OrderFulfillment[keyof typeof OrderFulfillment];
+
+
+export const OrderFulfillment = {
+  delivery: 'delivery',
+  pickup: 'pickup',
+} as const;
 
 export interface Order {
   id: number;
@@ -199,6 +253,9 @@ export interface Order {
   customerEmail: string;
   customerPhone: string;
   deliveryAddress: string;
+  fulfillment?: OrderFulfillment;
+  /** @nullable */
+  scheduledDate?: string | null;
   customerMessage: string;
   totalDzd: number;
   items: OrderItem[];
@@ -214,6 +271,68 @@ export interface OrderLineInput {
      * @maximum 50
      */
   quantity: number;
+}
+
+export type OrderInputFulfillment = typeof OrderInputFulfillment[keyof typeof OrderInputFulfillment];
+
+
+export const OrderInputFulfillment = {
+  delivery: 'delivery',
+  pickup: 'pickup',
+} as const;
+
+export type CustomBouquetInputMode = typeof CustomBouquetInputMode[keyof typeof CustomBouquetInputMode];
+
+
+export const CustomBouquetInputMode = {
+  pick: 'pick',
+  florist: 'florist',
+} as const;
+
+export type CustomBouquetInputSize = typeof CustomBouquetInputSize[keyof typeof CustomBouquetInputSize];
+
+
+export const CustomBouquetInputSize = {
+  small: 'small',
+  medium: 'medium',
+  large: 'large',
+} as const;
+
+export type CustomBouquetInputWrappingColor = typeof CustomBouquetInputWrappingColor[keyof typeof CustomBouquetInputWrappingColor];
+
+
+export const CustomBouquetInputWrappingColor = {
+  black: 'black',
+  white: 'white',
+  red: 'red',
+  pink: 'pink',
+} as const;
+
+export type CustomBouquetInputStemsItem = {
+  stemId: string;
+  /**
+     * @minimum 1
+     * @maximum 21
+     */
+  quantity: number;
+};
+
+export interface CustomBouquetInput {
+  mode: CustomBouquetInputMode;
+  size: CustomBouquetInputSize;
+  wrappingColor: CustomBouquetInputWrappingColor;
+  /**
+     * @minimum 1
+     * @maximum 21
+     */
+  stemCount: number;
+  /**
+     * @minItems 0
+     * @maxItems 14
+     */
+  stems: CustomBouquetInputStemsItem[];
+  /** @maxLength 500 */
+  floristNote?: string;
 }
 
 export interface OrderInput {
@@ -234,13 +353,47 @@ export interface OrderInput {
      * @maxLength 1000
      */
   deliveryAddress: string;
+  fulfillment?: OrderInputFulfillment;
+  scheduledDate?: string;
   /** @maxLength 1000 */
   customerMessage?: string;
   /**
-     * @minItems 1
+     * @minItems 0
      * @maxItems 30
      */
   items: OrderLineInput[];
+  /** @maxItems 5 */
+  customBouquets?: CustomBouquetInput[];
+}
+
+export type CustomBouquetStemCategory = typeof CustomBouquetStemCategory[keyof typeof CustomBouquetStemCategory];
+
+
+export const CustomBouquetStemCategory = {
+  rose: 'rose',
+  carnation: 'carnation',
+  chrysanthemum: 'chrysanthemum',
+  other: 'other',
+} as const;
+
+export interface CustomBouquetStem {
+  id: string;
+  name: string;
+  variety: string;
+  category: CustomBouquetStemCategory;
+  unitPriceDzd: number;
+  color: string;
+  availableStock: number;
+}
+
+export type AdminCustomBouquetStem = CustomBouquetStem & {
+  stockOnHand: number;
+  reservedStock: number;
+};
+
+export interface CustomBouquetStemStockInput {
+  /** @minimum 0 */
+  stockOnHand: number;
 }
 
 export interface OrderStatusInput {

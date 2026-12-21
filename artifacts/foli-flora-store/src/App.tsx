@@ -11,6 +11,7 @@ import {
 } from '@workspace/api-client-react';
 import type { OrderInput, StoreProduct, StoreSettings } from '@workspace/api-client-react';
 import { ErrorBoundary } from '@/components/error-boundary';
+import { CustomBouquetBuilderFrame } from '@/components/custom-bouquet-builder-frame';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { LanguageSwitcher, LocaleProvider, useLocale } from '@/lib/locale';
@@ -503,7 +504,11 @@ function Checkout({ lines, onClose, onSuccess }: { lines: CartLine[]; onClose: (
           <label className="sm:col-span-2"><span className="mb-2 block text-[10px] text-[#685646]">{t('Delivery address')}</span><textarea className="w-full resize-y border-b border-[#c9b99e] bg-transparent py-2 text-xs focus:border-[#a94e36] focus:outline-none" required minLength={5} maxLength={1000} rows={3} value={form.deliveryAddress} onChange={(e) => setForm({ ...form, deliveryAddress: e.target.value })} /></label>
           <label className="sm:col-span-2"><span className="mb-2 block text-[10px] text-[#685646]">{t('A message for the card')} <span className="text-[#9a846e]">{t('(optional)')}</span></span><textarea className="w-full resize-y border-b border-[#c9b99e] bg-transparent py-2 text-xs focus:border-[#a94e36] focus:outline-none" maxLength={1000} rows={2} value={form.customerMessage} onChange={(e) => setForm({ ...form, customerMessage: e.target.value })} /></label>
         </div></div>
-        <aside className="self-start bg-[#ece0ce] p-5"><p className="mono text-[9px] uppercase tracking-[.18em]">{t('02 / Your selection')}</p><div className="mt-5 divide-y divide-[#d6c4ac]">{lines.map(({ product, quantity }) => <div key={product.id} className="flex items-start justify-between gap-4 py-3"><span><span className="serif text-xl">{product.name}</span><span className="mt-1 block text-[10px] text-[#806955]">{t('Quantity')} {quantity}</span></span><span className="mono pt-1 text-[10px]">{money(product.priceDzd, locale)} {t('each')}</span></div>)}</div><p className="mt-4 text-[10px] leading-5 text-[#806955]">{t('The atelier will confirm availability and the complete total before fulfillment. No payment is taken online.')}</p>{error && <p className="mt-4 text-[10px] text-[#a94e36]" role="alert">{t(error)}</p>}<button type="submit" disabled={placeOrder.isPending} className="mt-5 flex w-full items-center justify-center gap-2 bg-[#a94e36] py-3.5 text-[10px] uppercase tracking-[.16em] text-[#fff7ed] transition-colors hover:bg-[#843b2a] disabled:opacity-60">{placeOrder.isPending ? <LoaderCircle size={15} className="animate-spin" /> : null}{t('Send order request')} <ArrowRight size={14} /></button></aside>
+        <aside className="self-start bg-[#ece0ce] p-5">
+          <p className="mono text-[9px] uppercase tracking-[.18em]">{t('02 / Your selection')}</p>
+          <div className="mt-5 divide-y divide-[#d6c4ac]">{lines.map(({ product, quantity }) => <div key={product.id} className="flex items-start justify-between gap-4 py-3"><span><span className="serif text-xl">{product.name}</span><span className="mt-1 block text-[10px] text-[#806955]">{t('Quantity')} {quantity}</span></span><span className="mono pt-1 text-[10px]">{money(product.priceDzd, locale)} {t('each')}</span></div>)}</div>
+          <p className="mt-4 text-[10px] leading-5 text-[#806955]">{t('The atelier will confirm availability and the complete total before fulfillment. No payment is taken online.')}</p>{error && <p className="mt-4 text-[10px] text-[#a94e36]" role="alert">{t(error)}</p>}<button type="submit" disabled={placeOrder.isPending} className="mt-5 flex w-full items-center justify-center gap-2 bg-[#a94e36] py-3.5 text-[10px] uppercase tracking-[.16em] text-[#fff7ed] transition-colors hover:bg-[#843b2a] disabled:opacity-60">{placeOrder.isPending ? <LoaderCircle size={15} className="animate-spin" /> : null}{t('Send order request')} <ArrowRight size={14} /></button>
+        </aside>
       </form>}
     </section>
   </div>;
@@ -618,6 +623,7 @@ function PublicHome() {
             <p className="hero-description">{t('Flowers, chocolate, and objects for the moment that deserves')} <i>{t('more than a delivery notification.')}</i></p>
             <div className="hero-actions">
               <button data-testid="button-explore-collection" type="button" onClick={() => navigate('/PRODUCTS')} className="hero-cta group inline-flex items-center justify-between gap-6">{t('Explore the collection')} <span className="hero-cta-arrow flex h-8 w-8 items-center justify-center rounded-full"><ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" /></span></button>
+              <button type="button" onClick={() => document.getElementById('custom-bouquet')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })} className="hero-custom-cta text-[9px] uppercase tracking-[.15em] text-[#e4ca9d] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#e4ca9d]">{t('Build your bouquet')} <ArrowRight size={13} className="ml-2 inline" /></button>
               <span className="hero-origin mono"><span className="hero-origin-mark" />{t('Composed by hand')} <span className="hero-origin-divider" /> {t('Algeria')}</span>
             </div>
           </div>
@@ -635,6 +641,7 @@ function PublicHome() {
       </section>}
       {!catalogOnly && featuredProducts.length > 0 && <FeaturedProducts products={featuredProducts} onAdd={add} />}
       {!catalogOnly && <HeroMotionSequence />}
+      {!catalogOnly && <CustomBouquetBuilderFrame />}
       {catalogOnly && <section id="products" className="mx-auto max-w-[1440px] px-6 pb-20 pt-12 sm:px-10 sm:pb-24 sm:pt-14 lg:px-20">
         <div className="mb-10 space-y-8">
           <h1 className="serif text-[clamp(2.4rem,9vw,7rem)] font-bold uppercase leading-[.84] tracking-[-.035em] text-[#332218]">{t('The collection')}</h1>

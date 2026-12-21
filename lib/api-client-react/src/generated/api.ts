@@ -20,10 +20,13 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AdminCustomBouquetStem,
   AdminProduct,
   Category,
   CategoryInput,
   CategoryUpdate,
+  CustomBouquetStem,
+  CustomBouquetStemStockInput,
   DashboardSummary,
   ErrorEnvelope,
   HealthStatus,
@@ -214,6 +217,83 @@ export function useListStoreProducts<TData = Awaited<ReturnType<typeof listStore
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getListStoreProductsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListCustomBouquetStemsUrl = () => {
+
+
+
+
+  return `/api/custom-bouquet/stems`
+}
+
+/**
+ * @summary List stems available for custom bouquets
+ */
+export const listCustomBouquetStems = async ( options?: Parameters<typeof customFetch>[1]): Promise<CustomBouquetStem[]> => {
+
+  return customFetch<CustomBouquetStem[]>(getListCustomBouquetStemsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListCustomBouquetStemsQueryKey = () => {
+    return [
+    `/api/custom-bouquet/stems`
+    ] as const;
+    }
+
+
+export const getListCustomBouquetStemsQueryOptions = <TData = Awaited<ReturnType<typeof listCustomBouquetStems>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCustomBouquetStems>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCustomBouquetStemsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCustomBouquetStems>>> = ({ signal }) => listCustomBouquetStems({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCustomBouquetStems>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListCustomBouquetStemsQueryResult = NonNullable<Awaited<ReturnType<typeof listCustomBouquetStems>>>
+export type ListCustomBouquetStemsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List stems available for custom bouquets
+ */
+
+export function useListCustomBouquetStems<TData = Awaited<ReturnType<typeof listCustomBouquetStems>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCustomBouquetStems>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListCustomBouquetStemsQueryOptions(options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 
@@ -1116,6 +1196,155 @@ export const useAdjustProductStock = <TError = ErrorType<ErrorEnvelope>,
         TContext
       > => {
       return useMutation(getAdjustProductStockMutationOptions(options));
+    }
+
+export const getListAdminCustomBouquetStemsUrl = () => {
+
+
+
+
+  return `/api/admin/custom-bouquet/stems`
+}
+
+/**
+ * @summary List stem inventory for custom bouquets
+ */
+export const listAdminCustomBouquetStems = async ( options?: Parameters<typeof customFetch>[1]): Promise<AdminCustomBouquetStem[]> => {
+
+  return customFetch<AdminCustomBouquetStem[]>(getListAdminCustomBouquetStemsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminCustomBouquetStemsQueryKey = () => {
+    return [
+    `/api/admin/custom-bouquet/stems`
+    ] as const;
+    }
+
+
+export const getListAdminCustomBouquetStemsQueryOptions = <TData = Awaited<ReturnType<typeof listAdminCustomBouquetStems>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAdminCustomBouquetStems>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminCustomBouquetStemsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminCustomBouquetStems>>> = ({ signal }) => listAdminCustomBouquetStems({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminCustomBouquetStems>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListAdminCustomBouquetStemsQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminCustomBouquetStems>>>
+export type ListAdminCustomBouquetStemsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List stem inventory for custom bouquets
+ */
+
+export function useListAdminCustomBouquetStems<TData = Awaited<ReturnType<typeof listAdminCustomBouquetStems>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAdminCustomBouquetStems>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListAdminCustomBouquetStemsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getAdjustCustomBouquetStemStockUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/custom-bouquet/stems/${id}/stock`
+}
+
+/**
+ * @summary Set the on-hand stock for a flower stem
+ */
+export const adjustCustomBouquetStemStock = async (id: string,
+    customBouquetStemStockInput: CustomBouquetStemStockInput, options?: Parameters<typeof customFetch>[1]): Promise<AdminCustomBouquetStem> => {
+
+  return customFetch<AdminCustomBouquetStem>(getAdjustCustomBouquetStemStockUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(customBouquetStemStockInput)
+  }
+);}
+
+
+
+
+
+export const getAdjustCustomBouquetStemStockMutationOptions = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adjustCustomBouquetStemStock>>, TError,{id: string;data: BodyType<CustomBouquetStemStockInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adjustCustomBouquetStemStock>>, TError,{id: string;data: BodyType<CustomBouquetStemStockInput>}, TContext> => {
+
+const mutationKey = ['adjustCustomBouquetStemStock'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adjustCustomBouquetStemStock>>, {id: string;data: BodyType<CustomBouquetStemStockInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  adjustCustomBouquetStemStock(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdjustCustomBouquetStemStockMutationResult = NonNullable<Awaited<ReturnType<typeof adjustCustomBouquetStemStock>>>
+    export type AdjustCustomBouquetStemStockMutationBody = BodyType<CustomBouquetStemStockInput>
+    export type AdjustCustomBouquetStemStockMutationError = ErrorType<ErrorEnvelope>
+
+    /**
+ * @summary Set the on-hand stock for a flower stem
+ */
+export const useAdjustCustomBouquetStemStock = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adjustCustomBouquetStemStock>>, TError,{id: string;data: BodyType<CustomBouquetStemStockInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adjustCustomBouquetStemStock>>,
+        TError,
+        {id: string;data: BodyType<CustomBouquetStemStockInput>},
+        TContext
+      > => {
+      return useMutation(getAdjustCustomBouquetStemStockMutationOptions(options));
     }
 
 export const getListStockMovementsUrl = (params?: ListStockMovementsParams,) => {
