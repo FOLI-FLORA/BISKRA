@@ -103,6 +103,7 @@ export function CustomBouquetBuilderFrame() {
   const srcDoc = useMemo(() => bouquetBuilderSource
     .replace('--ac:#7b1e3a', '--ac:#3a271b')
     .replace('<button id="sur">✨ اقترح لي باقة</button>', '<button id="sur">اقترح لي باقة</button>')
+    .replace('<span class="chip" id="chip">0 ساق</span>', '<span class="chip" id="chip" hidden>0 ساق</span>')
     .replace('</body>', `${frameBridge}</body>`), []);
 
   useEffect(() => {

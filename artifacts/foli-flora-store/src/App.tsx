@@ -3,7 +3,8 @@ import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/reac
 import { ClerkProvider, SignIn, SignUp, useAuth, useClerk } from '@clerk/react';
 import { publishableKeyFromHost } from '@clerk/react/internal';
 import { shadcn } from '@clerk/themes';
-import { ArrowLeft, ArrowRight, Check, Flower2, LoaderCircle, Menu, Minus, Plus, ShoppingBag, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Flower2, LoaderCircle, MapPin, Menu, Minus, Plus, ShoppingBag, X } from 'lucide-react';
+import { FaFacebookF, FaInstagram, FaTiktok } from 'react-icons/fa6';
 import { Route, Switch, Router as WouterRouter, Redirect, useLocation, useParams } from 'wouter';
 import {
   getGetStoreSettingsQueryKey, getListStoreProductsQueryKey, useGetStoreProduct,
@@ -206,10 +207,10 @@ function StoreFooter({ className = '' }: { className?: string }) {
           <li><a className="footer-link" href="tel:+21333101363">033 101 363</a></li>
         </ul>
         <p className="mono mb-3 mt-6 text-[8px] uppercase tracking-[.16em] text-[#9c856e]">{t('Follow us')}</p>
-        <ul className="flex flex-wrap gap-x-4 gap-y-2">
-          <li><a className="footer-link" href="https://www.instagram.com/foli_flora_biskra/" target="_blank" rel="noreferrer">Instagram</a></li>
-          <li><a className="footer-link" href="https://www.facebook.com/p/Foli-Flora-100063689257926/" target="_blank" rel="noreferrer">Facebook</a></li>
-          <li><a className="footer-link" href="https://www.tiktok.com/@foli_flora_biskra" target="_blank" rel="noreferrer">TikTok</a></li>
+        <ul className="flex items-center gap-3">
+          <li><a className="footer-social-icon" href="https://www.instagram.com/foli_flora_biskra/" target="_blank" rel="noopener noreferrer" aria-label="Instagram" title="Instagram"><FaInstagram size={15} aria-hidden="true" /></a></li>
+          <li><a className="footer-social-icon" href="https://www.facebook.com/p/Foli-Flora-100063689257926/" target="_blank" rel="noopener noreferrer" aria-label="Facebook" title="Facebook"><FaFacebookF size={15} aria-hidden="true" /></a></li>
+          <li><a className="footer-social-icon" href="https://www.tiktok.com/@foli_flora_biskra" target="_blank" rel="noopener noreferrer" aria-label="TikTok" title="TikTok"><FaTiktok size={15} aria-hidden="true" /></a></li>
         </ul>
       </div>
     </div>
@@ -667,6 +668,20 @@ function PublicHome() {
               <div><p className="serif text-3xl">02</p><p className="mono mt-2 text-[8px] uppercase leading-4 tracking-[.14em] text-[#806955]">{t('Wrapped for the unwrapping')}</p></div>
             </div>
           </div>
+        </div>
+      </section>
+      <section id="atelier-map" aria-label="MAPS" className="border-t border-[#c9b99e] bg-[#f0e8d9]">
+        <div className="mx-auto max-w-[1440px] px-6 py-14 sm:px-10 sm:py-16 lg:px-20">
+          <a href="https://www.google.com/maps/place/Foli+Flora+biskra/@34.8466811,5.7034343,17z/data=!3m1!4b1!4m6!3m5!1s0x12f50920b8da4369:0x8b33a09206deac5!8m2!3d34.8466811!4d5.7060146!16s%2Fg%2F11nxr0gbqv?authuser=0&entry=tts&g_ep=EgoyMDI2MTIwMi4wIOC7DCoASAFQAw%3D%3D&skid=f562e012-1f03-4714-9f4a-c9cdd0e01e79" target="_blank" rel="noopener noreferrer" className="group flex items-center justify-between gap-6 border border-[#c9b99e] bg-[#dfcfb8] px-5 py-6 transition-colors hover:border-[#a94e36] hover:bg-[#e8dac5] sm:px-8 sm:py-8">
+            <div>
+              <p className="mono text-[9px] uppercase tracking-[.24em] text-[#a94e36]">MAPS</p>
+              <h2 className="serif mt-2 text-3xl text-[#332218] sm:text-4xl">Foli FLORA · Biskra</h2>
+              <p className="mt-2 text-[11px] text-[#806955]">34.8466811 · 5.7060146</p>
+            </div>
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#a94e36] text-[#a94e36] transition-colors group-hover:bg-[#a94e36] group-hover:text-[#f6ecdd]">
+              <MapPin size={20} aria-hidden="true" />
+            </span>
+          </a>
         </div>
       </section>
       <section className="mx-auto grid max-w-[1440px] gap-8 px-6 py-16 sm:px-10 md:grid-cols-[1fr_1fr] lg:px-20"><div><p className="mono text-[9px] uppercase tracking-[.2em] text-[#a94e36]">{t('A letter from the atelier')}</p><h2 className="serif mt-3 text-4xl">{t('A little note, when it matters.')}</h2><p className="mt-3 max-w-sm text-xs leading-6 text-[#806955]">{t('Every order is handled by a person in the flower room. Reach us directly for a thoughtful delivery or a particular occasion.')}</p></div><div className="flex flex-col justify-center border-t border-[#c9b99e] pt-5 md:border-l md:border-t-0 md:pl-8 md:pt-0"><p className="admin-kicker">{t('Store contact')}</p>{settingsQuery.isLoading ? <div className="mt-3 h-4 w-48 animate-pulse bg-[#e1d2bd]" /> : settingsQuery.isError ? <p className="mt-3 text-xs text-[#a94e36]">{t('Contact details are temporarily unavailable.')}</p> : <><p className="serif mt-3 text-2xl">{settingsQuery.data?.storeName}</p><a className="mt-2 w-fit text-xs text-[#a94e36] underline underline-offset-4" href={`mailto:${settingsQuery.data?.contactEmail}`}>{settingsQuery.data?.contactEmail}</a>{settingsQuery.data?.contactPhone && <a className="mt-2 w-fit text-xs text-[#685646]" href={`tel:${settingsQuery.data.contactPhone}`}>{settingsQuery.data.contactPhone}</a>}<p className="mt-3 text-[10px] text-[#887767]">{t('Delivery fee')} {money(settingsQuery.data?.deliveryFeeDzd ?? 0, locale)} · {t('prices in')} {settingsQuery.data?.currency || 'DZD'}</p></>}</div></section>

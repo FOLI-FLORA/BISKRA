@@ -219,6 +219,25 @@
   transition: color .18s ease;
 }
 .footer-link:hover { color: #f0d09a; }
+.footer-social-icon {
+  display: inline-flex;
+  width: 36px;
+  height: 36px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(199, 155, 88, .35);
+  color: #d5b478;
+  transition: color .18s ease, background-color .18s ease, border-color .18s ease;
+}
+.footer-social-icon:hover {
+  border-color: #d5b478;
+  background: #d5b478;
+  color: #241811;
+}
+.footer-social-icon:focus-visible {
+  outline: 2px solid #d5b478;
+  outline-offset: 3px;
+}
 .footer-bottom { background: #1b120d; }
 .footer-wave { color: #c79b58; }
 .store-image { background: linear-gradient(135deg, #e7d8c5, #d8c2a8); }
