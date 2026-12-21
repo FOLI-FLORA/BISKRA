@@ -241,7 +241,7 @@
   text-shadow: 0 1px 4px rgba(0, 0, 0, .55);
 }
 .store-header--hero .header-wordmark {
-  filter: brightness(0) invert(1) drop-shadow(0 0 3px rgba(255, 255, 255, .9)) drop-shadow(0 1px 3px rgba(0, 0, 0, .4));
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .5));
   transition: filter .25s ease;
 }
 .store-header--hero.is-scrolled .header-icon,

@@ -116,7 +116,7 @@ function Header({ cartCount, onCart, overHero = false }: { cartCount?: number; o
         </button>
       </div>
       <a href={`${basePath || ''}/`} className="wordmark-link mx-auto block" aria-label="Foli FLORA home">
-        <img src={`${import.meta.env.BASE_URL}assets/foli-flora-wordmark-atelier.png`} alt="Foli FLORA" className="header-wordmark" />
+        <img src={`${import.meta.env.BASE_URL}assets/${overHero && !isScrolled ? 'foli-flora-wordmark-white.png' : 'foli-flora-wordmark-atelier.png'}`} alt="Foli FLORA" className="header-wordmark" />
       </a>
       <div className="flex items-center justify-end">
         {onCart && <button type="button" onClick={onCart} className="header-bag relative flex items-center gap-2 px-2 py-2 transition-colors hover:text-[#a94e36]" aria-label={`Open order bag${cartCount ? `, ${cartCount} items` : ''}`}>
