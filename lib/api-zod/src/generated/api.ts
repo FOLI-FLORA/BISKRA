@@ -35,6 +35,19 @@ export const ListStoreProductsResponse = zod.array(ListStoreProductsResponseItem
 
 
 /**
+ * @summary List active storefront categories, including empty categories
+ */
+export const ListStoreCategoriesResponseItem = zod.object({
+  "id": zod.int(),
+  "name": zod.string(),
+  "slug": zod.string(),
+  "description": zod.string(),
+  "isActive": zod.boolean()
+})
+export const ListStoreCategoriesResponse = zod.array(ListStoreCategoriesResponseItem)
+
+
+/**
  * @summary Get a product by its public slug
  */
 export const GetStoreProductParams = zod.object({

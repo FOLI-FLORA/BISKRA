@@ -7,7 +7,7 @@ import { ArrowLeft, ArrowRight, Check, Flower2, LoaderCircle, Menu, Minus, Plus,
 import { Route, Switch, Router as WouterRouter, Redirect, useLocation, useParams } from 'wouter';
 import {
   getGetStoreSettingsQueryKey, getListStoreProductsQueryKey, useGetStoreProduct,
-  useGetStoreSettings, useListStoreProducts, usePlaceOrder,
+  useGetStoreSettings, useListStoreCategories, useListStoreProducts, usePlaceOrder,
 } from '@workspace/api-client-react';
 import type { OrderInput, StoreProduct, StoreSettings } from '@workspace/api-client-react';
 import { ErrorBoundary } from '@/components/error-boundary';
@@ -478,6 +478,7 @@ function PublicHome() {
   const [location, navigate] = useLocation();
   const catalogOnly = stripBase(location).toUpperCase() === '/PRODUCTS';
   const productsQuery = useListStoreProducts();
+  const categoriesQuery = useListStoreCategories();
   const settingsQuery = useGetStoreSettings();
   const [splashState, setSplashState] = useState<'visible' | 'hidden'>(() => catalogOnly || hasShownStoreSplash ? 'hidden' : 'visible');
   const [enterRequestedAt, setEnterRequestedAt] = useState<number | null>(null);
@@ -500,7 +501,10 @@ function PublicHome() {
     return () => window.clearTimeout(timer);
   }, [enterRequestedAt, isLoading, splashState]);
   const products = productsQuery.data ?? [];
-  const categories = useMemo(() => ['All pieces', ...new Set(products.map((product) => product.categoryName))], [products]);
+  const categories = useMemo(() => {
+    const names = categoriesQuery.data?.map((category) => category.name) ?? products.map((product) => product.categoryName);
+    return ['All pieces', ...new Set(names)];
+  }, [categoriesQuery.data, products]);
   const visible = products.filter((product) => activeCategory === 'All pieces' || product.categoryName === activeCategory);
   const featuredProductIds = settingsQuery.data?.featuredProductIds;
   const featuredProducts = featuredProductIds === null
@@ -596,11 +600,11 @@ function PublicHome() {
       {!catalogOnly && featuredProducts.length > 0 && <FeaturedProducts products={featuredProducts} onAdd={add} />}
       {!catalogOnly && <HeroMotionSequence />}
       {catalogOnly && <section id="products" className="mx-auto max-w-[1440px] px-6 pb-20 pt-12 sm:px-10 sm:pb-24 sm:pt-14 lg:px-20">
-        <div className="mb-10 flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
+        <div className="mb-10 space-y-8">
           <h1 className="serif text-[clamp(2.4rem,9vw,7rem)] font-bold uppercase leading-[.84] tracking-[-.035em] text-[#332218]">The collection</h1>
-          <div className="flex gap-2 overflow-x-auto pb-1">{categories.map((category) => <button key={category} type="button" onClick={() => setActiveCategory(category)} className={`shrink-0 border px-5 py-3 text-[10px] uppercase tracking-[.12em] transition-colors ${category === activeCategory ? 'border-[#3a271b] bg-[#3a271b] text-[#f6ecdd]' : 'border-[#c9b99e] text-[#685646] hover:border-[#a94e36]'}`}>{category}</button>)}</div>
+          <div className="flex flex-wrap gap-2">{categories.map((category) => <button key={category} type="button" onClick={() => setActiveCategory(category)} className={`shrink-0 border px-5 py-3 text-[10px] uppercase tracking-[.12em] transition-colors ${category === activeCategory ? 'border-[#3a271b] bg-[#3a271b] text-[#f6ecdd]' : 'border-[#c9b99e] text-[#685646] hover:border-[#a94e36]'}`}>{category}</button>)}</div>
         </div>
-        {productsQuery.isLoading ? <ProductSkeletons /> : productsQuery.isError ? <StoreError error={productsQuery.error} retry={() => void productsQuery.refetch()} /> : products.length === 0 ? <div className="border border-dashed border-[#c9b99e] py-16 text-center"><p className="serif text-3xl italic">The next collection is taking shape.</p><p className="mt-3 text-xs text-[#806955]">Check back soon for the atelier’s current pieces.</p></div> : visible.length ? <div className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">{visible.map((product) => <ProductCard key={product.id} product={product} onAdd={add} />)}</div> : <p className="py-14 text-center text-sm text-[#806955]">There are no pieces in this collection just yet.</p>}
+        {productsQuery.isLoading ? <ProductSkeletons /> : productsQuery.isError ? <StoreError error={productsQuery.error} retry={() => void productsQuery.refetch()} /> : visible.length ? <div className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">{visible.map((product) => <ProductCard key={product.id} product={product} onAdd={add} />)}</div> : <div className="border border-dashed border-[#c9b99e] py-16 text-center"><p className="serif text-3xl italic">{activeCategory === 'All pieces' ? 'The next collection is taking shape.' : `${activeCategory} is waiting for its first piece.`}</p><p className="mt-3 text-xs text-[#806955]">Check back soon for the atelier’s current pieces.</p></div>}
       </section>}
       {!catalogOnly && <>
       <section id="atelier" className="bg-[#dfcfb8] text-[#332218]">

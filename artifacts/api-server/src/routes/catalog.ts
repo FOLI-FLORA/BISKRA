@@ -5,6 +5,7 @@ import {
   GetStoreProductParams,
   GetStoreProductResponse,
   GetStoreSettingsResponse,
+  ListStoreCategoriesResponse,
   ListStoreProductsResponse,
 } from "@workspace/api-zod";
 
@@ -31,6 +32,16 @@ router.get("/products", async (_req, res): Promise<void> => {
     .orderBy(productsTable.createdAt);
 
   res.json(ListStoreProductsResponse.parse(products));
+});
+
+router.get("/categories", async (_req, res): Promise<void> => {
+  const categories = await db
+    .select()
+    .from(categoriesTable)
+    .where(eq(categoriesTable.isActive, true))
+    .orderBy(categoriesTable.name);
+
+  res.json(ListStoreCategoriesResponse.parse(categories));
 });
 
 router.get("/products/:slug", async (req, res): Promise<void> => {

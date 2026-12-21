@@ -46,6 +46,20 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/StoreProduct"
+  /categories:
+    get:
+      operationId: listStoreCategories
+      tags: [products]
+      summary: List active storefront categories, including empty categories
+      responses:
+        "200":
+          description: Active categories available for storefront filters.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Category"
   /products/{slug}:
     get:
       operationId: getStoreProduct
