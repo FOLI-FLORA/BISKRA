@@ -31,6 +31,7 @@ import {
 import { db, categoriesTable, ordersTable, productsTable, stockMovementsTable, storeSettingsTable } from "@workspace/db";
 import { requireAdmin } from "../middlewares/requireAdmin";
 import { serializeOrder } from "../lib/order-utils";
+import { BOUQUET_DU_JOUR_NAME, BOUQUET_DU_JOUR_SLUG } from "../lib/catalog-defaults";
 
 const router: IRouter = Router();
 router.use("/admin", requireAdmin);
@@ -104,7 +105,10 @@ router.get("/admin/dashboard", async (_req, res): Promise<void> => {
 });
 
 router.get("/admin/categories", async (_req, res): Promise<void> => {
-  const categories = await db.select().from(categoriesTable).orderBy(categoriesTable.name);
+  const categories = await db.select().from(categoriesTable).orderBy(
+    sql`case when ${categoriesTable.name} = ${BOUQUET_DU_JOUR_NAME} or ${categoriesTable.slug} = ${BOUQUET_DU_JOUR_SLUG} then 0 else 1 end`,
+    categoriesTable.name,
+  );
   res.json(ListCategoriesResponse.parse(categories));
 });
 
@@ -133,6 +137,23 @@ router.patch("/admin/categories/:id", async (req, res): Promise<void> => {
     res.status(400).json({ error: "Provide a valid category update." });
     return;
   }
+  const [current] = await db.select({ name: categoriesTable.name, slug: categoriesTable.slug })
+    .from(categoriesTable)
+    .where(eq(categoriesTable.id, params.data.id))
+    .limit(1);
+  if (!current) {
+    res.status(404).json({ error: "Category not found." });
+    return;
+  }
+  const isCoreCategory = current.name === BOUQUET_DU_JOUR_NAME || current.slug === BOUQUET_DU_JOUR_SLUG;
+  if (isCoreCategory && (
+    (parsed.data.name !== undefined && parsed.data.name !== current.name)
+    || (parsed.data.slug !== undefined && parsed.data.slug !== current.slug)
+    || parsed.data.isActive === false
+  )) {
+    res.status(409).json({ error: "The Bouquet du jour category is built in and cannot be renamed or hidden." });
+    return;
+  }
   try {
     const [category] = await db.update(categoriesTable).set(parsed.data)
       .where(eq(categoriesTable.id, params.data.id)).returning();
@@ -151,6 +172,18 @@ router.delete("/admin/categories/:id", async (req, res): Promise<void> => {
   const params = DeleteCategoryParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: "Invalid category." });
+    return;
+  }
+  const [category] = await db.select({ name: categoriesTable.name, slug: categoriesTable.slug })
+    .from(categoriesTable)
+    .where(eq(categoriesTable.id, params.data.id))
+    .limit(1);
+  if (!category) {
+    res.status(404).json({ error: "Category not found." });
+    return;
+  }
+  if (category.name === BOUQUET_DU_JOUR_NAME || category.slug === BOUQUET_DU_JOUR_SLUG) {
+    res.status(409).json({ error: "The Bouquet du jour category is built in and cannot be deleted." });
     return;
   }
   const [product] = await db.select({ id: productsTable.id }).from(productsTable)

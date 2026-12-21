@@ -1,6 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { Router, type IRouter } from "express";
 import { db, categoriesTable, productsTable, storeSettingsTable } from "@workspace/db";
+import { BOUQUET_DU_JOUR_NAME, BOUQUET_DU_JOUR_SLUG } from "../lib/catalog-defaults";
 import {
   GetStoreProductParams,
   GetStoreProductResponse,
@@ -39,7 +40,10 @@ router.get("/categories", async (_req, res): Promise<void> => {
     .select()
     .from(categoriesTable)
     .where(eq(categoriesTable.isActive, true))
-    .orderBy(categoriesTable.name);
+    .orderBy(
+      sql`case when ${categoriesTable.name} = ${BOUQUET_DU_JOUR_NAME} or ${categoriesTable.slug} = ${BOUQUET_DU_JOUR_SLUG} then 0 else 1 end`,
+      categoriesTable.name,
+    );
 
   res.json(ListStoreCategoriesResponse.parse(categories));
 });

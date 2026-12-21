@@ -18,7 +18,7 @@ import {
   useAdjustProductStock, useArchiveProduct, useCreateCategory, useCreateProduct,
   useDeleteCategory, useGetAdminDashboard, useListAdminProducts, useListCategories,
   useAdjustCustomBouquetStemStock, useListAdminCustomBouquetStems, useGetStoreSettings, useListOrders, useListStockMovements, useRequestProductImageUpload, useUpdateCategory,
-  useUpdateOrderStatus, useUpdateProduct, useUpdateStoreSettings, useListStoreProducts,
+  useUpdateOrderStatus, useUpdateProduct, useUpdateStoreSettings,
 } from '@workspace/api-client-react';
 import type {
   AdminCustomBouquetStem, AdminProduct, Category, CategoryInput, Order, OrderStatus, ProductInput, StoreSettings,
@@ -250,16 +250,22 @@ function ProductsPage() {
   const [scannerOpen, setScannerOpen] = useState(false);
   const [productActionError, setProductActionError] = useState('');
   const products = productQuery.data ?? [];
+  const bouquetCategory = categoriesQuery.data?.find((category) => category.slug === 'bouquet-du-jour' || category.name === 'Bouquet du jour');
   const shown = useMemo(() => products.filter((product) => `${product.name} ${product.categoryName} ${product.sku ?? ''}`.toLowerCase().includes(search.toLowerCase())), [products, search]);
   const invalidate = () => Promise.all([
     client.invalidateQueries({ queryKey: getListAdminProductsQueryKey() }),
     client.invalidateQueries({ queryKey: getGetAdminDashboardQueryKey() }),
     client.invalidateQueries({ queryKey: getListStoreProductsQueryKey() }),
   ]);
-  function openForm(product?: AdminProduct) {
+  function openForm(product?: AdminProduct, categoryId?: number) {
     setEditing(product ?? null); setFormError('');
     setFormOpen(true);
-    setDraft(product ? { name: product.name, slug: product.slug, categoryId: String(product.categoryId), sku: product.sku ?? '', description: product.description, priceDzd: String(product.priceDzd), stockOnHand: String(product.stockOnHand), isActive: product.isActive, images: [...product.images] } : blankProduct());
+    setDraft(product ? { name: product.name, slug: product.slug, categoryId: String(product.categoryId), sku: product.sku ?? '', description: product.description, priceDzd: String(product.priceDzd), stockOnHand: String(product.stockOnHand), isActive: product.isActive, images: [...product.images] } : { ...blankProduct(), categoryId: categoryId ? String(categoryId) : '' });
+  }
+  function openBouquetForm() {
+    if (!bouquetCategory) return;
+    setProductActionError('');
+    openForm(undefined, bouquetCategory.id);
   }
   async function uploadImage(file?: File) {
     if (!file) return;
@@ -305,7 +311,7 @@ function ProductsPage() {
   }
   const errorQuery = productQuery.isError ? productQuery : categoriesQuery.isError ? categoriesQuery : null;
   return <div>
-    <PageHeading eyebrow="Catalog / working list" title="Products" text="Keep the public edit current. Stock changes are recorded in the inventory desk." action={<div className="flex gap-2"><button type="button" className="admin-button" onClick={() => setScannerOpen(true)}><QrCodeIcon size={14} /> {t('Scan QR')}</button><button type="button" className="admin-button admin-button-primary" onClick={() => openForm()}><Plus size={15} /> {t('New product')}</button></div>} />
+    <PageHeading eyebrow="Catalog / working list" title="Products" text="Keep the public edit current. Stock changes are recorded in the inventory desk." action={<div className="flex flex-wrap gap-2"><button type="button" className="admin-button" onClick={() => setScannerOpen(true)}><QrCodeIcon size={14} /> {t('Scan QR')}</button><button type="button" className="admin-button" onClick={openBouquetForm} disabled={!bouquetCategory}><Flower2 size={14} /> {t('New ready bouquet')}</button><button type="button" className="admin-button admin-button-primary" onClick={() => openForm()}><Plus size={15} /> {t('New product')}</button></div>} />
     <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <label className="relative block w-full sm:max-w-sm"><Search className="absolute left-3 top-3 text-[#9a8877]" size={15} /><input className="admin-input pl-9" placeholder={t('Find a product or SKU')} value={search} onChange={(e) => setSearch(e.target.value)} /></label>
       <label className="flex items-center gap-2 text-[11px] text-[#776858]"><input type="checkbox" checked={includeArchived} onChange={(event) => { setIncludeArchived(event.target.checked); }} className="accent-[#a94e36]" /> {t('Include archived')}</label>
@@ -351,6 +357,7 @@ function CategoriesPage() {
   const [active, setActive] = useState(true);
   const [error, setError] = useState('');
   const [actionError, setActionError] = useState('');
+  const editingCoreCategory = editing?.name === 'Bouquet du jour' || editing?.slug === 'bouquet-du-jour';
   const refresh = () => Promise.all([client.invalidateQueries({ queryKey: getListCategoriesQueryKey() }), client.invalidateQueries({ queryKey: getListAdminProductsQueryKey() })]);
   function start(category?: Category) { setEditing(category ?? null); setName(category?.name ?? ''); setSlug(category?.slug ?? ''); setDescription(category?.description ?? ''); setActive(category?.isActive ?? true); setError(''); setOpen(true); }
   function save(event: FormEvent<HTMLFormElement>) {
@@ -367,9 +374,13 @@ function CategoriesPage() {
     deleteCategory.mutate({ id: category.id }, { onSuccess: () => void refresh(), onError: (e) => setActionError(t(e.message)) });
   }
   return <div><PageHeading eyebrow="Catalog / organization" title="Categories" text="Group the edit in a way that makes sense to customers." action={<button className="admin-button admin-button-primary" type="button" onClick={() => start()}><Plus size={14} /> {t('New category')}</button>} />
+    <p className="mb-4 mt-2 text-xs leading-5 text-[#887767]">{t('Bouquet du jour is a built-in category. Add and manage its ready bouquets from Products.')}</p>
     {actionError && <p className="mb-4 border border-[#d9b5a5] bg-[#f4e7e1] p-3 text-xs text-[#944b3c]" role="alert">{actionError}</p>}
-    {query.isLoading ? <div className="admin-panel"><LoadingRows rows={3} /></div> : query.isError ? <ErrorState error={query.error} retry={() => void query.refetch()} /> : <div className="admin-panel overflow-hidden">{query.data?.length ? <div className="overflow-x-auto"><table className="admin-table w-full min-w-[650px] text-left"><thead><tr>{['Category', 'Slug', 'Description', 'State', 'Actions'].map((item) => <th key={item} className="px-5 py-3">{t(item)}</th>)}</tr></thead><tbody>{query.data.map((category) => <tr key={category.id}><td className="px-5 py-4 text-xs font-semibold">{category.name}</td><td className="px-5 py-4 text-[10px] text-[#897869]">/{category.slug}</td><td className="max-w-sm px-5 py-4 text-xs text-[#776858]">{category.description || '—'}</td><td className="px-5 py-4"><span className={`status-pill ${category.isActive ? 'status-ready' : 'status-cancelled'}`}>{t(category.isActive ? 'Active' : 'Hidden')}</span></td><td className="px-5 py-4"><div className="flex gap-2"><button type="button" className="admin-button !min-h-8" onClick={() => start(category)}>{t('Edit')}</button><button type="button" className="admin-button !min-h-8 text-[#a94e36]" disabled={deleteCategory.isPending} onClick={() => remove(category)}>{t('Delete')}</button></div></td></tr>)}</tbody></table></div> : <EmptyState title="No categories yet" copy="Make the first category to give your collection a clear shape." />}</div>}
-    {open && <Overlay title={editing ? 'Edit category' : 'Create category'} onClose={() => setOpen(false)}><OverlayHeading label={editing ? 'Edit category' : 'New category'} onClose={() => setOpen(false)} /><form className="space-y-4 p-5 sm:p-7" onSubmit={save}><Field label="Category name"><input className="admin-input" required value={name} onChange={(e) => { setName(e.target.value); if (!editing) setSlug(slugify(e.target.value)); }} /></Field><Field label="URL slug"><input className="admin-input" required value={slug} onChange={(e) => setSlug(slugify(e.target.value))} /></Field><Field label="Description"><textarea className="admin-input resize-y" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} /></Field>{editing && <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} className="accent-[#a94e36]" /> {t('Visible in catalog')}</label>}{error && <p className="text-xs text-[#a94e36]" role="alert">{error}</p>}<div className="flex justify-end gap-2 border-t border-[#e5dacb] pt-4"><button type="button" className="admin-button" onClick={() => setOpen(false)}>{t('Cancel')}</button><button type="submit" className="admin-button admin-button-primary" disabled={createCategory.isPending || updateCategory.isPending}>{t('Save category')}</button></div></form></Overlay>}
+    {query.isLoading ? <div className="admin-panel"><LoadingRows rows={3} /></div> : query.isError ? <ErrorState error={query.error} retry={() => void query.refetch()} /> : <div className="admin-panel overflow-hidden">{query.data?.length ? <div className="overflow-x-auto"><table className="admin-table w-full min-w-[650px] text-left"><thead><tr>{['Category', 'Slug', 'Description', 'State', 'Actions'].map((item) => <th key={item} className="px-5 py-3">{t(item)}</th>)}</tr></thead><tbody>{query.data.map((category) => {
+      const isCoreCategory = category.name === 'Bouquet du jour' || category.slug === 'bouquet-du-jour';
+      return <tr key={category.id}><td className="px-5 py-4 text-xs font-semibold">{category.name === 'Bouquet du jour' ? t('Bouquet du jour') : category.name}{isCoreCategory && <span className="ml-2 status-pill status-ready">{t('Core category')}</span>}</td><td className="px-5 py-4 text-[10px] text-[#897869]">/{category.slug}</td><td className="max-w-sm px-5 py-4 text-xs text-[#776858]">{category.description || '—'}</td><td className="px-5 py-4"><span className={`status-pill ${category.isActive ? 'status-ready' : 'status-cancelled'}`}>{t(category.isActive ? 'Active' : 'Hidden')}</span></td><td className="px-5 py-4"><div className="flex gap-2"><button type="button" className="admin-button !min-h-8" onClick={() => start(category)}>{t('Edit')}</button><button type="button" className="admin-button !min-h-8 text-[#a94e36]" disabled={deleteCategory.isPending || isCoreCategory} onClick={() => remove(category)}>{t('Delete')}</button></div></td></tr>;
+    })}</tbody></table></div> : <EmptyState title="No categories yet" copy="Make the first category to give your collection a clear shape." />}</div>}
+    {open && <Overlay title={editing ? 'Edit category' : 'Create category'} onClose={() => setOpen(false)}><OverlayHeading label={editing ? 'Edit category' : 'New category'} onClose={() => setOpen(false)} /><form className="space-y-4 p-5 sm:p-7" onSubmit={save}><Field label="Category name"><input className="admin-input" required value={name} readOnly={editingCoreCategory} onChange={(e) => { setName(e.target.value); if (!editing) setSlug(slugify(e.target.value)); }} /></Field><Field label="URL slug"><input className="admin-input" required value={slug} readOnly={editingCoreCategory} onChange={(e) => setSlug(slugify(e.target.value))} /></Field><Field label="Description"><textarea className="admin-input resize-y" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} /></Field>{editing && <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={active} disabled={editingCoreCategory} onChange={(e) => setActive(e.target.checked)} className="accent-[#a94e36]" /> {t('Visible in catalog')}</label>}{error && <p className="text-xs text-[#a94e36]" role="alert">{error}</p>}<div className="flex justify-end gap-2 border-t border-[#e5dacb] pt-4"><button type="button" className="admin-button" onClick={() => setOpen(false)}>{t('Cancel')}</button><button type="submit" className="admin-button admin-button-primary" disabled={createCategory.isPending || updateCategory.isPending}>{t('Save category')}</button></div></form></Overlay>}
   </div>;
 }
 
@@ -503,34 +514,20 @@ function SettingsPage() {
   const { t } = useLocale();
   const client = useQueryClient();
   const query = useGetStoreSettings();
-  const adminProductsQuery = useListAdminProducts({ includeArchived: true });
-  const storefrontProductsQuery = useListStoreProducts();
   const update = useUpdateStoreSettings();
   const [draft, setDraft] = useState<StoreSettingsInput | null>(null);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
   useEffect(() => {
     if (!query.data || draft) return;
-    if (query.data.featuredProductIds === null && storefrontProductsQuery.isLoading) return;
-    const featuredProductIds = query.data.featuredProductIds ?? (storefrontProductsQuery.data ?? []).slice(0, 3).map((product) => product.id);
-    const { storeName, contactEmail, contactPhone, deliveryFeeDzd, lowStockThreshold } = query.data;
-    setDraft({ storeName, contactEmail, contactPhone, deliveryFeeDzd, lowStockThreshold, featuredProductIds: [...featuredProductIds] });
-  }, [query.data, storefrontProductsQuery.data, storefrontProductsQuery.isLoading, draft]);
+    const { storeName, contactEmail, contactPhone, deliveryFeeDzd, lowStockThreshold, featuredProductIds } = query.data;
+    setDraft({ storeName, contactEmail, contactPhone, deliveryFeeDzd, lowStockThreshold, featuredProductIds: [...(featuredProductIds ?? [])] });
+  }, [query.data, draft]);
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!draft) return; setSaved(false); setError('');
     update.mutate({ data: { ...draft, deliveryFeeDzd: Number(draft.deliveryFeeDzd), lowStockThreshold: Number(draft.lowStockThreshold) } }, { onSuccess: (settings: StoreSettings) => { setDraft({ storeName: settings.storeName, contactEmail: settings.contactEmail, contactPhone: settings.contactPhone, deliveryFeeDzd: settings.deliveryFeeDzd, lowStockThreshold: settings.lowStockThreshold, featuredProductIds: [...(settings.featuredProductIds ?? [])] }); setSaved(true); void Promise.all([client.invalidateQueries({ queryKey: getGetStoreSettingsQueryKey() }), client.invalidateQueries({ queryKey: getGetAdminDashboardQueryKey() })]); }, onError: (e) => setError(t(e.message)) });
   }
-  function toggleFeaturedProduct(productId: number, checked: boolean) {
-    setDraft((current) => {
-      if (!current) return current;
-      const selected = new Set(current.featuredProductIds);
-      if (checked) selected.add(productId);
-      else selected.delete(productId);
-      return { ...current, featuredProductIds: [...selected] };
-    });
-  }
-  const adminProducts = adminProductsQuery.data ?? [];
-  if (query.isLoading || (!draft && query.data?.featuredProductIds === null && storefrontProductsQuery.isLoading)) return <><PageHeading eyebrow="Shop identity / operations" title="Store settings" text="The information customers see at checkout." /><div className="admin-panel"><LoadingRows rows={4} /></div></>;
+  if (query.isLoading || (!draft && query.data)) return <><PageHeading eyebrow="Shop identity / operations" title="Store settings" text="The information customers see at checkout." /><div className="admin-panel"><LoadingRows rows={4} /></div></>;
   if (query.isError || !draft) return <><PageHeading eyebrow="Shop identity / operations" title="Store settings" text="The information customers see at checkout." /><ErrorState error={query.error} retry={() => void query.refetch()} /></>;
   return <div><PageHeading eyebrow="Shop identity / operations" title="Store settings" text="Contact details and a couple of practical defaults for the daily shop." />
     <form onSubmit={save} className="grid gap-5 xl:grid-cols-[1.25fr_.75fr]">
@@ -539,17 +536,9 @@ function SettingsPage() {
         <section className="admin-panel p-5 sm:p-7"><p className="admin-kicker">{t('Delivery & care')}</p><h2 className="serif mt-1 text-2xl">{t('Working defaults')}</h2><div className="mt-6 space-y-5"><Field label="Delivery fee (DZD)"><input className="admin-input" type="number" min="0" step="1" value={draft.deliveryFeeDzd} onChange={(e) => setDraft({ ...draft, deliveryFeeDzd: Number(e.target.value) })} /></Field><Field label="Low-stock threshold"><input className="admin-input" type="number" min="0" step="1" value={draft.lowStockThreshold} onChange={(e) => setDraft({ ...draft, lowStockThreshold: Number(e.target.value) })} /></Field><p className="text-[10px] leading-5 text-[#887767]">{t('The dashboard uses this threshold to call attention to pieces that need a restock.')}</p></div></section>
       </div>
       <section className="admin-panel p-5 sm:p-7 xl:col-span-2">
-        <p className="admin-kicker">{t('Homepage presentation')}</p><h2 className="serif mt-1 text-2xl">{t('Featured product samples')}</h2>
-        <p className="mt-2 max-w-2xl text-xs leading-5 text-[#887767]">{t('Choose the products to show just below the hero. They appear in collection order, with a staggered reveal. Leave all unchecked to hide this section.')}</p>
-        {adminProductsQuery.isLoading ? <LoadingRows rows={3} /> : adminProductsQuery.isError ? <div className="mt-4"><ErrorState error={adminProductsQuery.error} retry={() => void adminProductsQuery.refetch()} /></div> : adminProducts.length === 0 ? <EmptyState title="No products to feature" copy="Create a product before adding homepage samples." /> : <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {adminProducts.map((product) => {
-            const selected = draft.featuredProductIds.includes(product.id);
-            return <label key={product.id} className={`flex cursor-pointer items-center gap-3 border p-3 transition-colors ${selected ? 'border-[#a94e36] bg-[#f4e8d8]' : 'border-[#e5dacb] hover:border-[#c9b99e]'} ${!product.isActive && !selected ? 'cursor-not-allowed opacity-55' : ''}`}>
-              <input type="checkbox" checked={selected} disabled={!product.isActive && !selected} onChange={(event) => toggleFeaturedProduct(product.id, event.target.checked)} className="h-4 w-4 accent-[#a94e36]" />
-              <span className="min-w-0"><span className="block truncate text-xs font-medium">{product.name}</span><span className="mt-1 block text-[9px] uppercase tracking-[.1em] text-[#887767]">{product.categoryName} · {t(product.isActive ? 'Active' : 'Archived')}</span></span>
-            </label>;
-          })}
-        </div>}
+        <p className="admin-kicker">{t('Homepage presentation')}</p><h2 className="serif mt-1 text-2xl">{t('Bouquet du jour')}</h2>
+        <p className="mt-2 max-w-2xl text-xs leading-5 text-[#887767]">{t('Manage ready bouquets in Products. Add a photo, description, and price, then assign the Bouquet du jour category to show them on the homepage and in the collection.')}</p>
+        <Link href="/admin/products" className="admin-button admin-button-primary mt-5 inline-flex"><Flower2 size={14} /> {t('Manage ready bouquets')}</Link>
       </section>
       <div className="admin-panel flex flex-col gap-4 bg-[#e9dfd0] p-5 sm:flex-row sm:items-center sm:justify-between xl:col-span-2">
         <div><p className="admin-kicker">{t('Your changes')}</p><p className="mt-2 text-xs leading-5 text-[#766655]">{t('Updates are shared with the public storefront as soon as they are saved.')}</p>{error && <p className="mt-2 text-[10px] text-[#a94e36]" role="alert">{t(error)}</p>}</div>
