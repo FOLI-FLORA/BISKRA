@@ -342,9 +342,11 @@ function PublicHome() {
     <main>
       <section className={`flora-hero relative overflow-hidden text-[#f4ead9] ${splashState === 'hidden' ? 'hero-motion-ready' : ''}`}>
         <div className="hero-layout relative mx-auto grid max-w-[1440px] items-start gap-7 px-5 pb-10 pt-[118px] sm:px-10 sm:pt-[138px] lg:min-h-[690px] lg:grid-cols-[1fr_.92fr] lg:items-center lg:px-20 lg:py-16">
-          <div className="hero-copy relative z-10 order-2">
+          <div className="hero-heading relative z-10 order-0 col-span-full">
             <div className="hero-eyebrow"><span className="hero-eyebrow-line" /><span className="hero-eyebrow-mark" /><p className="mono">Real flowers, thoughtfully arranged</p></div>
             <h1 className="serif hero-title">Give a little<br /><i className="hero-script">wonder.</i></h1>
+          </div>
+          <div className="hero-copy relative z-10 order-2">
             <p className="hero-description">Flowers, chocolate, and objects for the moment that deserves <i>more than a delivery notification.</i></p>
             <div className="hero-actions">
               <button data-testid="button-explore-collection" type="button" onClick={() => document.getElementById('collections')?.scrollIntoView({ behavior: 'smooth' })} className="hero-cta group inline-flex items-center justify-between gap-6">Explore the collection <span className="hero-cta-arrow flex h-8 w-8 items-center justify-center rounded-full"><ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" /></span></button>
