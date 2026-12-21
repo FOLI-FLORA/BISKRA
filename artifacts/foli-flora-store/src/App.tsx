@@ -218,7 +218,11 @@ function ProductCard({ product, onAdd }: { product: StoreProduct; onAdd: (produc
 function FeaturedProducts({ products, onAdd }: { products: StoreProduct[]; onAdd: (product: StoreProduct) => void }) {
   const [, navigate] = useLocation();
   const sectionRef = useRef<HTMLElement | null>(null);
+  const carouselRef = useRef<HTMLDivElement | null>(null);
+  const slidesRef = useRef<Array<HTMLDivElement | null>>([]);
+  const scrollSyncFrame = useRef<number | null>(null);
   const [revealed, setRevealed] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -237,15 +241,53 @@ function FeaturedProducts({ products, onAdd }: { products: StoreProduct[]; onAdd
     return () => observer.disconnect();
   }, []);
 
+  useEffect(() => () => {
+    if (scrollSyncFrame.current !== null) cancelAnimationFrame(scrollSyncFrame.current);
+  }, []);
+
+  function moveFeaturedProduct(direction: -1 | 1) {
+    const nextIndex = Math.max(0, Math.min(products.length - 1, activeIndex + direction));
+    slidesRef.current[nextIndex]?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' });
+    setActiveIndex(nextIndex);
+  }
+
+  function syncActiveProduct() {
+    if (scrollSyncFrame.current !== null) return;
+    scrollSyncFrame.current = requestAnimationFrame(() => {
+      scrollSyncFrame.current = null;
+      const carousel = carouselRef.current;
+      if (!carousel) return;
+      const rightEdge = carousel.getBoundingClientRect().right;
+      let nearestIndex = 0;
+      let nearestDistance = Number.POSITIVE_INFINITY;
+      slidesRef.current.forEach((slide, index) => {
+        if (!slide) return;
+        const distance = Math.abs(slide.getBoundingClientRect().right - rightEdge);
+        if (distance < nearestDistance) {
+          nearestDistance = distance;
+          nearestIndex = index;
+        }
+      });
+      setActiveIndex(nearestIndex);
+    });
+  }
+
   return <section ref={sectionRef} className="border-t border-[#c9b99e] bg-[#f0e8d9]">
     <div className="mx-auto max-w-[1440px] px-6 py-16 sm:px-10 lg:px-20 lg:py-20">
       <div className="mb-9 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
         <div><p className="mono mb-3 text-[9px] uppercase tracking-[.24em] text-[#a94e36]">Selected by the atelier</p><h2 className="serif text-4xl leading-none sm:text-5xl">A few favorites.</h2><p className="mt-3 max-w-md text-[12px] leading-6 text-[#806955]">Thoughtful arrangements chosen from the current collection.</p></div>
-        <button type="button" onClick={() => navigate('/PRODUCTS')} className="flex w-fit items-center gap-2 border-b border-[#a94e36] pb-1 text-[9px] uppercase tracking-[.15em] text-[#a94e36] hover:text-[#843b2a]">View the collection <ArrowRight size={13} /></button>
+        <div className="flex w-fit items-center gap-5">
+          <button type="button" onClick={() => navigate('/PRODUCTS')} className="flex w-fit items-center gap-2 border-b border-[#a94e36] pb-1 text-[9px] uppercase tracking-[.15em] text-[#a94e36] hover:text-[#843b2a]">View the collection <ArrowRight size={13} /></button>
+          {products.length > 1 && <div dir="rtl" role="group" className="flex items-center gap-2" aria-label="Featured product navigation">
+            <button type="button" onClick={() => moveFeaturedProduct(1)} disabled={activeIndex >= products.length - 1} aria-label="Next featured product" aria-controls="featured-products-carousel" className="flex h-10 w-10 items-center justify-center border border-[#c9b99e] text-[#3a271b] transition-colors hover:border-[#a94e36] hover:bg-[#e8dac5] disabled:cursor-not-allowed disabled:opacity-40"><ArrowLeft size={15} /></button>
+            <button type="button" onClick={() => moveFeaturedProduct(-1)} disabled={activeIndex <= 0} aria-label="Previous featured product" aria-controls="featured-products-carousel" className="flex h-10 w-10 items-center justify-center border border-[#c9b99e] text-[#3a271b] transition-colors hover:border-[#a94e36] hover:bg-[#e8dac5] disabled:cursor-not-allowed disabled:opacity-40"><ArrowRight size={15} /></button>
+          </div>}
+        </div>
       </div>
-      <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-        {products.map((product, index) => <div key={product.id} className={`featured-product-reveal ${revealed ? 'is-visible' : ''}`} style={{ transitionDelay: `${index * 140}ms` }}><ProductCard product={product} onAdd={onAdd} /></div>)}
+      <div ref={carouselRef} id="featured-products-carousel" dir="rtl" onScroll={syncActiveProduct} className="featured-products-track" role="region" aria-label="Featured products" tabIndex={0}>
+        {products.map((product, index) => <div key={product.id} dir="ltr" ref={(element) => { slidesRef.current[index] = element; }} className={`featured-product-slide featured-product-reveal ${revealed ? 'is-visible' : ''}`} style={{ transitionDelay: `${index * 140}ms` }} role="group" aria-roledescription="slide" aria-label={`${index + 1} of ${products.length}`}><ProductCard product={product} onAdd={onAdd} /></div>)}
       </div>
+      <p className="sr-only" aria-live="polite">{`Featured product ${activeIndex + 1} of ${products.length}`}</p>
     </div>
   </section>;
 }
