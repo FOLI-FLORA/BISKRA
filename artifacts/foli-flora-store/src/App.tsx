@@ -218,6 +218,7 @@ function ProductCard({ product, onAdd }: { product: StoreProduct; onAdd: (produc
 function prepareBouquetMotion(source: string) {
   const assetBase = `${import.meta.env.BASE_URL}assets/hero-motion/`;
   let html = source.replace('<head>', `<head><base href="${assetBase}">`);
+  html = html.replace('</head>', '<style>html,body,svg{background:#f0e8d9!important}</style></head>');
   html = html
     .replaceAll('images/left-bouquet.png', 'images/left-bouquet.webp')
     .replaceAll('images/right-bouquet.png', 'images/right-bouquet.webp')
@@ -237,7 +238,7 @@ function prepareBouquetMotion(source: string) {
       "addEventListener('scroll',syncScrollScene,{passive:true});\n  addEventListener('message',event=>{if(event.source!==parent||event.data?.type!=='foli-flora-motion-progress')return;externalProgress=clamp01(Number(event.data.progress)||0);syncScrollScene()});",
     );
 
-  if (!html.includes('let externalProgress=0;') || !html.includes('const progress=externalProgress;') || html.includes('images/left-bouquet.png')) {
+  if (!html.includes('#f0e8d9') || !html.includes('let externalProgress=0;') || !html.includes('const progress=externalProgress;') || html.includes('images/left-bouquet.png')) {
     throw new Error('The bouquet motion file could not be adapted for the storefront scroll section.');
   }
   return html;
@@ -293,8 +294,8 @@ function HeroMotionSequence() {
     };
   }, [motionHtml]);
 
-  return <section id="floral-motion" ref={sectionRef} aria-label="Foli FLORA bouquet motion" className="relative bg-white" style={{ height: '500vh' }}>
-    <div className="sticky top-0 h-[100dvh] overflow-hidden bg-white">
+  return <section id="floral-motion" ref={sectionRef} aria-label="Foli FLORA bouquet motion" className="relative bg-[#f0e8d9]" style={{ height: '500vh' }}>
+    <div className="sticky top-0 h-[100dvh] overflow-hidden bg-[#f0e8d9]">
       {motionHtml && !loadError ? <iframe ref={frameRef} title="Animated floral handoff" srcDoc={motionHtml} sandbox="allow-scripts" tabIndex={-1} className="h-full w-full border-0" /> : loadError ? <p role="alert" className="flex h-full items-center justify-center px-6 text-center text-sm text-[#806955]">The floral motion could not be loaded.</p> : <p role="status" className="flex h-full items-center justify-center text-xs uppercase tracking-[.18em] text-[#806955]">Preparing the floral motion</p>}
     </div>
   </section>;
