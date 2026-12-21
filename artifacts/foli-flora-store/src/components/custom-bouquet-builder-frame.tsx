@@ -23,7 +23,8 @@ const stemIdByHtmlCode: Record<string, string> = {
 
 const frameBridge = `<script>
 (() => {
-  const button = document.querySelector('#cp');
+  const button = document.querySelector('#submit');
+  const submitLabel = button.textContent;
   const toast = (message) => {
     const node = document.querySelector('#toast');
     node.textContent = message;
@@ -61,20 +62,20 @@ const frameBridge = `<script>
       }
     };
     button.disabled = true;
+    button.textContent = 'جارٍ إرسال الطلب…';
     window.parent.postMessage({ source: 'foli-flora-bouquet', type: 'submit-order', order }, '*');
     toast('جارٍ تسجيل الطلب…');
   };
   window.addEventListener('message', (event) => {
     if (event.source !== window.parent || event.data?.source !== 'foli-flora-store' || event.data?.type !== 'order-result') return;
     button.disabled = false;
+    button.textContent = submitLabel;
     if (!event.data.ok) {
       toast(event.data.message || 'تعذر تسجيل الطلب. حاول مجددًا.');
       return;
     }
-    const summaryText = document.querySelector('#sum').value;
-    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(summaryText).catch(() => {});
     document.querySelector('#sheet').hidden = true;
-    toast('تم تسجيل طلبك ' + event.data.orderNumber);
+    toast('تم إرسال طلبك للمشغل، رقم الطلب ' + event.data.orderNumber + '.');
   });
 })();
 </script>`;

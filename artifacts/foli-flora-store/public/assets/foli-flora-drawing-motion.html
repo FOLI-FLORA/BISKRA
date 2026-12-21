@@ -40,7 +40,7 @@ button:focus-visible{outline:3px solid #ffb21e;outline-offset:3px}
 const gl=document.getElementById('gl'),s=document.getElementById('s');const ps=[...document.querySelectorAll('.mp')],full=document.getElementById('full');
 const L=ps.map(p=>p.getTotalLength());
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const total=L.reduce((a,b)=>a+b,0),DUR=4300,GAPMS=14;
+const total=L.reduce((a,b)=>a+b,0),DUR=2200,GAPMS=7;
 const ease=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
 let t=300;const sched=L.map(l=>{const d=DUR*l/total;const s=t;t+=d+GAPMS;return[s,d]});
 const GLOW=[t+200,t+1500];let raf;
