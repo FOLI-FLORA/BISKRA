@@ -33,6 +33,7 @@ export type Stem = {
   category: string;
   unitPriceDzd: number;
   color: string;
+  imageUrl?: string | null;
   stockOnHand: number;
   reservedStock: number;
   isActive: boolean;

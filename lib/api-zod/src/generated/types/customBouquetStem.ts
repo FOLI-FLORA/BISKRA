@@ -14,5 +14,7 @@ export interface CustomBouquetStem {
   category: CustomBouquetStemCategory;
   unitPriceDzd: number;
   color: string;
+  /** @nullable */
+  imageUrl?: string | null;
   availableStock: number;
 }

@@ -205,10 +205,12 @@ function FlowerCard({ stem, onAdd }: { stem: CustomBouquetStem; onAdd: (stem: Cu
   const iconColor = ['#f4f1ea', '#fbf8f3', '#f3f1e0', '#ffffff'].includes(stem.color.toLowerCase()) ? '#8e5a42' : stem.color;
   return <article className="product-card group" data-testid={`card-flower-${stem.id}`}>
     <div className="store-image relative flex aspect-[.88] items-center justify-center overflow-hidden bg-[#e1d2bd]">
-      <div className="absolute inset-0 opacity-50" style={{ background: `radial-gradient(circle at 50% 45%, ${stem.color} 0%, transparent 48%)` }} />
-      <span className="relative flex h-40 w-40 items-center justify-center rounded-full border border-[#f5ecde]/70 bg-[#f5ecde]/65" style={{ color: iconColor }}>
-        <Flower2 size={78} strokeWidth={1.1} aria-hidden="true" />
-      </span>
+      {stem.imageUrl
+        ? <img src={stem.imageUrl} alt={`${stem.name} · ${stem.variety}`} className="absolute inset-0 h-full w-full object-cover" />
+        : <><div className="absolute inset-0 opacity-50" style={{ background: `radial-gradient(circle at 50% 45%, ${stem.color} 0%, transparent 48%)` }} />
+          <span className="relative flex h-40 w-40 items-center justify-center rounded-full border border-[#f5ecde]/70 bg-[#f5ecde]/65" style={{ color: iconColor }}>
+            <Flower2 size={78} strokeWidth={1.1} aria-hidden="true" />
+          </span></>}
       <span className="mono absolute left-3 top-3 bg-[#f5ecde]/90 px-2 py-1 text-[8px] uppercase tracking-[.13em] text-[#594738]">{t('Flowers')}</span>
       <button type="button" onClick={() => onAdd(stem)} disabled={stem.availableStock <= 0} data-testid={`button-add-flower-${stem.id}`} className="absolute bottom-3 right-3 flex h-10 w-10 items-center justify-center bg-[#a94e36] text-[#fff7ed] transition-colors hover:bg-[#843b2a] disabled:cursor-not-allowed disabled:bg-[#9b8b79]" aria-label={t('Add {name} to bag').replace('{name}', `${stem.name} ${stem.variety}`)}><Plus size={18} /></button>
     </div>

@@ -408,6 +408,8 @@ export interface CustomBouquetStem {
   category: CustomBouquetStemCategory;
   unitPriceDzd: number;
   color: string;
+  /** @nullable */
+  imageUrl?: string | null;
   availableStock: number;
 }
 
@@ -446,6 +448,8 @@ export interface CustomBouquetStemInput {
   unitPriceDzd: number;
   /** @pattern ^#[0-9a-fA-F]{6}$ */
   color: string;
+  /** @nullable */
+  imageUrl?: string | null;
   /** @minimum 0 */
   stockOnHand: number;
 }
@@ -479,6 +483,8 @@ export interface CustomBouquetStemUpdate {
   unitPriceDzd?: number;
   /** @pattern ^#[0-9a-fA-F]{6}$ */
   color?: string;
+  /** @nullable */
+  imageUrl?: string | null;
   /** @minimum 0 */
   stockOnHand?: number;
   isActive?: boolean;

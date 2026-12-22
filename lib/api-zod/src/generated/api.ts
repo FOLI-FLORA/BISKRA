@@ -45,6 +45,7 @@ export const ListCustomBouquetStemsResponseItem = zod.object({
   "category": zod.enum(['rose', 'carnation', 'chrysanthemum', 'other']),
   "unitPriceDzd": zod.int(),
   "color": zod.string(),
+  "imageUrl": zod.url().nullish(),
   "availableStock": zod.int()
 })
 export const ListCustomBouquetStemsResponse = zod.array(ListCustomBouquetStemsResponseItem)
@@ -413,6 +414,7 @@ export const ListAdminCustomBouquetStemsResponseItem = zod.object({
   "category": zod.enum(['rose', 'carnation', 'chrysanthemum', 'other']),
   "unitPriceDzd": zod.int(),
   "color": zod.string(),
+  "imageUrl": zod.url().nullish(),
   "availableStock": zod.int()
 }).and(zod.object({
   "stockOnHand": zod.int(),
@@ -443,6 +445,7 @@ export const CreateCustomBouquetStemBody = zod.object({
   "category": zod.enum(['rose', 'carnation', 'chrysanthemum', 'other']),
   "unitPriceDzd": zod.int().min(createCustomBouquetStemBodyUnitPriceDzdMin).max(createCustomBouquetStemBodyUnitPriceDzdMax),
   "color": zod.string().regex(createCustomBouquetStemBodyColorRegExp),
+  "imageUrl": zod.url().nullish(),
   "stockOnHand": zod.int().min(createCustomBouquetStemBodyStockOnHandMin)
 })
 
@@ -453,6 +456,7 @@ export const CreateCustomBouquetStemResponse = zod.object({
   "category": zod.enum(['rose', 'carnation', 'chrysanthemum', 'other']),
   "unitPriceDzd": zod.int(),
   "color": zod.string(),
+  "imageUrl": zod.url().nullish(),
   "availableStock": zod.int()
 }).and(zod.object({
   "stockOnHand": zod.int(),
@@ -486,6 +490,7 @@ export const UpdateCustomBouquetStemBody = zod.object({
   "category": zod.enum(['rose', 'carnation', 'chrysanthemum', 'other']).optional(),
   "unitPriceDzd": zod.int().min(updateCustomBouquetStemBodyUnitPriceDzdMin).max(updateCustomBouquetStemBodyUnitPriceDzdMax).optional(),
   "color": zod.string().regex(updateCustomBouquetStemBodyColorRegExp).optional(),
+  "imageUrl": zod.url().nullish(),
   "stockOnHand": zod.int().min(updateCustomBouquetStemBodyStockOnHandMin).optional(),
   "isActive": zod.boolean().optional()
 })
@@ -497,6 +502,7 @@ export const UpdateCustomBouquetStemResponse = zod.object({
   "category": zod.enum(['rose', 'carnation', 'chrysanthemum', 'other']),
   "unitPriceDzd": zod.int(),
   "color": zod.string(),
+  "imageUrl": zod.url().nullish(),
   "availableStock": zod.int()
 }).and(zod.object({
   "stockOnHand": zod.int(),
@@ -519,12 +525,23 @@ export const ArchiveCustomBouquetStemResponse = zod.object({
   "category": zod.enum(['rose', 'carnation', 'chrysanthemum', 'other']),
   "unitPriceDzd": zod.int(),
   "color": zod.string(),
+  "imageUrl": zod.url().nullish(),
   "availableStock": zod.int()
 }).and(zod.object({
   "stockOnHand": zod.int(),
   "reservedStock": zod.int(),
   "isActive": zod.boolean()
 }))
+
+
+/**
+ * @summary Permanently delete a flower variety not used by open orders
+ */
+export const DeleteCustomBouquetStemPermanentlyParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const DeleteCustomBouquetStemPermanentlyResponse = zod.void()
 
 
 /**
@@ -549,6 +566,7 @@ export const AdjustCustomBouquetStemStockResponse = zod.object({
   "category": zod.enum(['rose', 'carnation', 'chrysanthemum', 'other']),
   "unitPriceDzd": zod.int(),
   "color": zod.string(),
+  "imageUrl": zod.url().nullish(),
   "availableStock": zod.int()
 }).and(zod.object({
   "stockOnHand": zod.int(),

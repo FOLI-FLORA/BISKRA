@@ -7,7 +7,7 @@ import { BrowserQRCodeReader } from '@zxing/browser';
 import {
   Archive, ArrowDownToLine, ArrowUpRight, Boxes, Check, CircleAlert,
   Flower2, FolderOpen, ImagePlus, LayoutDashboard, LoaderCircle, LogOut, Mail, Menu,
-  Package, Plus, QrCode as QrCodeIcon, RefreshCw, Search, Settings2, ShoppingBasket, X,
+  Package, Plus, QrCode as QrCodeIcon, RefreshCw, Search, Settings2, ShoppingBasket, Trash2, X,
 } from 'lucide-react';
 import { LanguageSwitcher, useLocale } from '@/lib/locale';
 import type { Locale } from '@/lib/locale';
@@ -530,9 +530,10 @@ type StemDraft = {
   unitPriceDzd: string;
   color: string;
   stockOnHand: string;
+  imageUrl: string;
 };
 const blankStemDraft = (): StemDraft => ({
-  name: '', variety: '', category: 'other', unitPriceDzd: '500', color: '#9db99a', stockOnHand: '0',
+  name: '', variety: '', category: 'other', unitPriceDzd: '500', color: '#9db99a', stockOnHand: '0', imageUrl: '',
 });
 
 function CustomStemInventoryPanel() {
@@ -543,6 +544,7 @@ function CustomStemInventoryPanel() {
   const create = useCreateCustomBouquetStem();
   const update = useUpdateCustomBouquetStem();
   const archive = useArchiveCustomBouquetStem();
+  const uploadRequest = useRequestProductImageUpload();
   const [counts, setCounts] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [includeArchived, setIncludeArchived] = useState(false);
@@ -551,6 +553,8 @@ function CustomStemInventoryPanel() {
   const [draft, setDraft] = useState<StemDraft>(blankStemDraft());
   const [formError, setFormError] = useState('');
   const [actionError, setActionError] = useState('');
+  const [busyUpload, setBusyUpload] = useState(false);
+  const [deletingStemId, setDeletingStemId] = useState<string | null>(null);
   const stems = (query.data ?? []).filter((stem) => includeArchived || stem.isActive);
 
   function invalidateStems() {
@@ -570,8 +574,47 @@ function CustomStemInventoryPanel() {
       unitPriceDzd: String(stem.unitPriceDzd),
       color: stem.color,
       stockOnHand: String(stem.stockOnHand),
+      imageUrl: stem.imageUrl ?? '',
     } : blankStemDraft());
     setFormOpen(true);
+  }
+
+  async function uploadStemImage(file?: File) {
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setFormError(t('Choose a JPG, PNG, or WebP image.'));
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setFormError(t('Images must be 10 MB or smaller.'));
+      return;
+    }
+    setBusyUpload(true);
+    setFormError('');
+    try {
+      const response = await uploadRequest.mutateAsync({
+        data: { name: file.name, size: file.size, contentType: file.type as 'image/jpeg' | 'image/png' | 'image/webp' },
+      });
+      const uploadParameters = (response as typeof response & {
+        uploadParameters?: Record<string, string | number>;
+      }).uploadParameters;
+      let result: Response;
+      if (uploadParameters) {
+        const form = new FormData();
+        form.append('file', file);
+        for (const [key, value] of Object.entries(uploadParameters)) form.append(key, String(value));
+        result = await fetch(response.uploadURL, { method: 'POST', body: form });
+      } else {
+        result = await fetch(response.uploadURL, { method: 'PUT', headers: { 'Content-Type': file.type }, body: file });
+      }
+      if (!result.ok) throw new Error(`Image upload failed (${result.status}).`);
+      const uploaded = await result.json() as { secure_url?: string };
+      setDraft((current) => ({ ...current, imageUrl: uploaded.secure_url ?? response.imageUrl }));
+    } catch (error) {
+      setFormError(t(error instanceof Error ? error.message : 'Image upload failed.'));
+    } finally {
+      setBusyUpload(false);
+    }
   }
 
   function saveStem(event: FormEvent<HTMLFormElement>) {
@@ -602,9 +645,30 @@ function CustomStemInventoryPanel() {
       setFormOpen(false);
     };
     if (editing) {
-      update.mutate({ id: editing.id, data: fields }, { onSuccess, onError: (error) => setFormError(t(error.message)) });
+      update.mutate({ id: editing.id, data: { ...fields, imageUrl: draft.imageUrl || null } }, { onSuccess, onError: (error) => setFormError(t(error.message)) });
     } else {
-      create.mutate({ data: fields }, { onSuccess, onError: (error) => setFormError(t(error.message)) });
+      create.mutate({ data: { ...fields, ...(draft.imageUrl ? { imageUrl: draft.imageUrl } : {}) } }, { onSuccess, onError: (error) => setFormError(t(error.message)) });
+    }
+  }
+
+  async function permanentlyDelete(stem: AdminCustomBouquetStem) {
+    if (!window.confirm(t('Delete the flower “{name}” permanently? Open orders and order history will be protected.', { name: `${stem.name} · ${stem.variety}` }))) return;
+    setActionError('');
+    setDeletingStemId(stem.id);
+    try {
+      const response = await fetch(apiUrl(`/api/admin/custom-bouquet/stems/${encodeURIComponent(stem.id)}/permanent`), {
+        method: 'DELETE',
+        credentials: apiCredentials(),
+      });
+      if (!response.ok) {
+        const body = await response.json().catch(() => null) as { error?: string } | null;
+        throw new Error(body?.error || t('The request could not be completed.'));
+      }
+      await invalidateStems();
+    } catch (error) {
+      setActionError(t(error instanceof Error ? error.message : 'The request could not be completed.'));
+    } finally {
+      setDeletingStemId(null);
     }
   }
 
@@ -643,9 +707,11 @@ function CustomStemInventoryPanel() {
         const available = stem.stockOnHand - stem.reservedStock;
         return <form key={stem.id} onSubmit={(event) => save(stem, event)} className="bg-[#fbf8f1] p-4">
           <div className="flex items-start gap-3">
-            <span className="mt-1 h-7 w-7 shrink-0 rounded-full border border-black/10" style={{ backgroundColor: stem.color }} />
+            {stem.imageUrl
+              ? <img src={stem.imageUrl} alt="" className="mt-1 h-10 w-10 shrink-0 rounded-full border border-black/10 object-cover" />
+              : <span className="mt-1 h-7 w-7 shrink-0 rounded-full border border-black/10" style={{ backgroundColor: stem.color }} />}
             <div className="min-w-0 flex-1"><p className="text-xs font-medium">{stem.name} · {stem.variety}</p><p className="mt-1 text-[10px] text-[#887767]">{money(stem.unitPriceDzd, locale)} / {t('stem')}</p><span className={`status-pill mt-2 ${stem.isActive ? 'status-ready' : 'status-cancelled'}`}>{t(stem.isActive ? 'Live' : 'Archived')}</span></div>
-            <div className="flex gap-1"><button type="button" className="admin-button !min-h-8 !px-2.5" onClick={() => openForm(stem)}>{t('Edit')}</button>{stem.isActive ? <button type="button" className="admin-button !min-h-8 !px-2.5 text-[#a94e36]" onClick={() => { if (!window.confirm(t('Archive “{name}”? It will leave the public flowers and bouquet builder. Existing orders stay unchanged.', { name: stem.name }))) return; setActionError(''); archive.mutate({ id: stem.id }, { onSuccess: () => void invalidateStems(), onError: (error) => setActionError(error.message) }); }} disabled={archive.isPending}><Archive size={13} /></button> : <button type="button" className="admin-button !min-h-8 !px-2.5" onClick={() => update.mutate({ id: stem.id, data: { isActive: true } }, { onSuccess: () => void invalidateStems(), onError: (error) => setActionError(error.message) })} disabled={update.isPending}>{t('Restore')}</button>}</div>
+            <div className="flex flex-wrap gap-1"><button type="button" className="admin-button !min-h-8 !px-2.5" onClick={() => openForm(stem)}>{t('Edit')}</button>{stem.isActive ? <button type="button" className="admin-button !min-h-8 !px-2.5 text-[#a94e36]" onClick={() => { if (!window.confirm(t('Archive “{name}”? It will leave the public flowers and bouquet builder. Existing orders stay unchanged.', { name: stem.name }))) return; setActionError(''); archive.mutate({ id: stem.id }, { onSuccess: () => void invalidateStems(), onError: (error) => setActionError(error.message) }); }} disabled={archive.isPending}><Archive size={13} /></button> : <button type="button" className="admin-button !min-h-8 !px-2.5" onClick={() => update.mutate({ id: stem.id, data: { isActive: true } }, { onSuccess: () => void invalidateStems(), onError: (error) => setActionError(error.message) })} disabled={update.isPending}>{t('Restore')}</button>}<button type="button" className="admin-button !min-h-8 !px-2.5 text-[#a94e36]" onClick={() => void permanentlyDelete(stem)} disabled={deletingStemId === stem.id} aria-label={t('Delete permanently')} title={t('Delete permanently')}><Trash2 size={13} /></button></div>
           </div>
           {stem.isActive && <><div className="mt-4 grid grid-cols-3 gap-2 border-y border-[#e5dacb] py-3 text-center">
             <div><p className="admin-kicker !text-[8px]">{t('On hand')}</p><p className="serif mt-1 text-lg">{stem.stockOnHand}</p></div>
@@ -665,9 +731,10 @@ function CustomStemInventoryPanel() {
       <form className="space-y-4 px-5 py-5 sm:px-7" onSubmit={saveStem}>
         <div className="grid gap-4 sm:grid-cols-2"><Field label="Flower name"><input className="admin-input" maxLength={120} required value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} /></Field><Field label="Variety"><input className="admin-input" maxLength={120} required value={draft.variety} onChange={(event) => setDraft({ ...draft, variety: event.target.value })} /></Field></div>
         <div className="grid gap-4 sm:grid-cols-2"><Field label="Flower group"><select className="admin-input" value={draft.category} onChange={(event) => setDraft({ ...draft, category: event.target.value as CustomBouquetStemInput['category'] })}><option value="rose">{t('Rose')}</option><option value="carnation">{t('Carnation')}</option><option value="chrysanthemum">{t('Chrysanthemum')}</option><option value="other">{t('Other')}</option></select></Field><Field label="Color (hex)"><div className="flex gap-2"><input className="admin-input" value={draft.color} pattern="#[0-9a-fA-F]{6}" required onChange={(event) => setDraft({ ...draft, color: event.target.value })} /><input aria-label={t('Choose flower color')} className="h-10 w-12 shrink-0 border border-[#ddd2c2] bg-transparent p-1" type="color" value={/^#[0-9a-fA-F]{6}$/.test(draft.color) ? draft.color : '#9db99a'} onChange={(event) => setDraft({ ...draft, color: event.target.value })} /></div></Field></div>
+        <Field label="Flower image"><div className="space-y-3">{draft.imageUrl && <div className="relative aspect-[1.5] max-w-sm overflow-hidden border border-[#e5dacb] bg-[#e7dbc8]"><img src={draft.imageUrl} alt={t('Flower image {name}', { name: draft.name || draft.variety })} className="h-full w-full object-cover" /><button type="button" className="admin-button absolute right-2 top-2 !min-h-8 !px-2.5" onClick={() => setDraft((current) => ({ ...current, imageUrl: '' }))}><X size={13} />{t('Remove flower image')}</button></div>}<input className="admin-input" type="file" accept="image/jpeg,image/png,image/webp" disabled={busyUpload} onChange={(event) => { void uploadStemImage(event.currentTarget.files?.[0]); event.currentTarget.value = ''; }} />{busyUpload && <p className="flex items-center gap-2 text-[10px] text-[#887767]" role="status"><LoaderCircle size={13} className="animate-spin" />{t('Uploading…')}</p>}</div></Field>
         <div className="grid gap-4 sm:grid-cols-2"><Field label="Price per stem (DZD)"><input className="admin-input" type="number" min="0" max="100000000" step="1" required value={draft.unitPriceDzd} onChange={(event) => setDraft({ ...draft, unitPriceDzd: event.target.value })} /></Field><Field label="On-hand stock"><input className="admin-input" type="number" min={editing?.reservedStock ?? 0} step="1" required value={draft.stockOnHand} onChange={(event) => setDraft({ ...draft, stockOnHand: event.target.value })} /></Field></div>
         {formError && <p className="text-xs text-[#a94e36]" role="alert">{t(formError)}</p>}
-        <div className="flex justify-end gap-2 border-t border-[#e5dacb] pt-4"><button type="button" className="admin-button" onClick={() => setFormOpen(false)}>{t('Cancel')}</button><button type="submit" className="admin-button admin-button-primary" disabled={create.isPending || update.isPending}>{(create.isPending || update.isPending) && <LoaderCircle size={14} className="animate-spin" />}{t('Save flower')}</button></div>
+        <div className="flex justify-end gap-2 border-t border-[#e5dacb] pt-4"><button type="button" className="admin-button" onClick={() => setFormOpen(false)}>{t('Cancel')}</button><button type="submit" className="admin-button admin-button-primary" disabled={busyUpload || create.isPending || update.isPending}>{(busyUpload || create.isPending || update.isPending) && <LoaderCircle size={14} className="animate-spin" />}{t('Save flower')}</button></div>
       </form>
     </Overlay>}
   </section>;

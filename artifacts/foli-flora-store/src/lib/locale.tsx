@@ -412,6 +412,13 @@ const translations: Record<Exclude<Locale, 'en'>, Record<string, string>> = {
     'Price (DZD)': 'Prix (DZD)',
     'SKU (optional)': 'Référence (facultatif)',
     'Starting stock': 'Stock initial',
+    'Flower image': 'Image de la fleur',
+    'Upload flower image': 'Téléverser une image de fleur',
+    'Remove flower image': 'Retirer l’image de la fleur',
+    'Delete permanently': 'Supprimer définitivement',
+    'Delete the flower “{name}” permanently? Open orders and order history will be protected.': 'Supprimer définitivement la fleur « {name} » ? Les commandes en cours et l’historique seront protégés.',
+    'This flower is referenced by an open order or reservation and cannot be permanently deleted yet.': 'Cette fleur est liée à une commande ou réservation en cours et ne peut pas encore être supprimée.',
+    'Flower image {name}': 'Image de {name}',
   },
   ar: {
     Language: 'اللغة',
@@ -814,6 +821,13 @@ const translations: Record<Exclude<Locale, 'en'>, Record<string, string>> = {
     'Price (DZD)': 'السعر (دج)',
     'SKU (optional)': 'رمز المنتج (اختياري)',
     'Starting stock': 'كمية المخزون الأولية',
+    'Flower image': 'صورة الوردة',
+    'Upload flower image': 'رفع صورة للوردة',
+    'Remove flower image': 'إزالة صورة الوردة',
+    'Delete permanently': 'حذف نهائي',
+    'Delete the flower “{name}” permanently? Open orders and order history will be protected.': 'هل تريد حذف وردة «{name}» نهائيًا؟ ستبقى الطلبات المفتوحة وسجل الطلبات محفوظة.',
+    'This flower is referenced by an open order or reservation and cannot be permanently deleted yet.': 'هذه الوردة مرتبطة بطلب مفتوح أو حجز مخزون، ولا يمكن حذفها نهائيًا الآن.',
+    'Flower image {name}': 'صورة {name}',
   },
 };
 

@@ -416,6 +416,32 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
+  /admin/custom-bouquet/stems/{id}/permanent:
+    delete:
+      operationId: deleteCustomBouquetStemPermanently
+      tags: [admin]
+      summary: Permanently delete a flower variety not used by open orders
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Flower variety permanently deleted.
+        "404":
+          description: Flower variety not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "409":
+          description: Flower variety is still used by an open order or reservation.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
   /admin/custom-bouquet/stems/{id}/stock:
     patch:
       operationId: adjustCustomBouquetStemStock
@@ -807,6 +833,7 @@ components:
         category: { type: string, enum: [rose, carnation, chrysanthemum, other] }
         unitPriceDzd: { type: integer }
         color: { type: string }
+        imageUrl: { type: [string, "null"], format: uri }
         availableStock: { type: integer }
     AdminCustomBouquetStem:
       allOf:
@@ -826,6 +853,7 @@ components:
         category: { type: string, enum: [rose, carnation, chrysanthemum, other] }
         unitPriceDzd: { type: integer, minimum: 0, maximum: 100000000 }
         color: { type: string, pattern: "^#[0-9a-fA-F]{6}$" }
+        imageUrl: { type: [string, "null"], format: uri }
         stockOnHand: { type: integer, minimum: 0 }
     CustomBouquetStemUpdate:
       type: object
@@ -835,6 +863,7 @@ components:
         category: { type: string, enum: [rose, carnation, chrysanthemum, other] }
         unitPriceDzd: { type: integer, minimum: 0, maximum: 100000000 }
         color: { type: string, pattern: "^#[0-9a-fA-F]{6}$" }
+        imageUrl: { type: [string, "null"], format: uri }
         stockOnHand: { type: integer, minimum: 0 }
         isActive: { type: boolean }
     CustomBouquetStemStockInput:

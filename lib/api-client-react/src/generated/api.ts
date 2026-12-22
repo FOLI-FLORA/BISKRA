@@ -1491,6 +1491,77 @@ export const useArchiveCustomBouquetStem = <TError = ErrorType<ErrorEnvelope>,
       return useMutation(getArchiveCustomBouquetStemMutationOptions(options));
     }
 
+export const getDeleteCustomBouquetStemPermanentlyUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/custom-bouquet/stems/${id}/permanent`
+}
+
+/**
+ * @summary Permanently delete a flower variety not used by open orders
+ */
+export const deleteCustomBouquetStemPermanently = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteCustomBouquetStemPermanentlyUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteCustomBouquetStemPermanentlyMutationOptions = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCustomBouquetStemPermanently>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteCustomBouquetStemPermanently>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['deleteCustomBouquetStemPermanently'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteCustomBouquetStemPermanently>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteCustomBouquetStemPermanently(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteCustomBouquetStemPermanentlyMutationResult = NonNullable<Awaited<ReturnType<typeof deleteCustomBouquetStemPermanently>>>
+
+    export type DeleteCustomBouquetStemPermanentlyMutationError = ErrorType<ErrorEnvelope>
+
+    /**
+ * @summary Permanently delete a flower variety not used by open orders
+ */
+export const useDeleteCustomBouquetStemPermanently = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCustomBouquetStemPermanently>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteCustomBouquetStemPermanently>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getDeleteCustomBouquetStemPermanentlyMutationOptions(options));
+    }
+
 export const getAdjustCustomBouquetStemStockUrl = (id: string,) => {
 
 

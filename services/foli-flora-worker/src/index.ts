@@ -529,8 +529,8 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
   }
   if (path === `${API_PREFIX}/custom-bouquet/stems` && method === "GET") {
     const state = await readStoreState(env);
-    return json(Object.values(state.stems).filter((stem) => stem.isActive !== false).map(({ id, name, variety, category, unitPriceDzd, color, stockOnHand, reservedStock }) => ({
-      id, name, variety, category, unitPriceDzd, color, availableStock: stockOnHand - reservedStock,
+    return json(Object.values(state.stems).filter((stem) => stem.isActive !== false).map(({ id, name, variety, category, unitPriceDzd, color, imageUrl, stockOnHand, reservedStock }) => ({
+      id, name, variety, category, unitPriceDzd, color, imageUrl: imageUrl ?? null, availableStock: stockOnHand - reservedStock,
     })));
   }
   if (path === `${API_PREFIX}/orders` && method === "POST") return placeOrder(env, await readJson(request));
@@ -659,6 +659,7 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
         category: body.category,
         unitPriceDzd: body.unitPriceDzd,
         color: body.color.toLowerCase(),
+        imageUrl: body.imageUrl ?? null,
         stockOnHand: body.stockOnHand,
         reservedStock: 0,
         isActive: true,
@@ -693,6 +694,26 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
       return { next, result: updatedStem };
     });
     return json(adminStem(updated));
+  }
+  const permanentStemDeleteMatch = path.match(/^\/api\/admin\/custom-bouquet\/stems\/([^/]+)\/permanent$/);
+  if (permanentStemDeleteMatch && method === "DELETE") {
+    const id = decodeURIComponent(permanentStemDeleteMatch[1]);
+    valid(ArchiveCustomBouquetStemParams, { id });
+    await transactStoreState(env, (current) => {
+      const next: StoreState = structuredClone(current);
+      const stem = next.stems[id];
+      if (!stem) throw new HttpError(404, "Flower variety not found.");
+      const usedByOpenOrder = Object.values(next.orders).some((order) =>
+        !FINAL_ORDER_STATUSES.has(order.status)
+        && order.items.some((item) => customSelections(item).some((selection) => selection.stemId === id)),
+      );
+      if (stem.reservedStock > 0 || usedByOpenOrder) {
+        throw new HttpError(409, "This flower is referenced by an open order or reservation and cannot be permanently deleted yet.");
+      }
+      delete next.stems[id];
+      return { next, result: null };
+    });
+    return new Response(null, { status: 204 });
   }
   const archiveStemMatch = path.match(/^\/api\/admin\/custom-bouquet\/stems\/([^/]+)$/);
   if (archiveStemMatch && method === "DELETE") {
