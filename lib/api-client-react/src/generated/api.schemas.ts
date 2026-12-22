@@ -486,9 +486,17 @@ export interface UploadUrlInput {
   contentType: UploadUrlInputContentType;
 }
 
+export type UploadUrlUploadParameters = {
+  api_key: string;
+  timestamp: number;
+  public_id: string;
+  signature: string;
+};
+
 export interface UploadUrl {
   uploadURL: string;
   imageUrl: string;
+  uploadParameters?: UploadUrlUploadParameters;
 }
 
 export type ListAdminProductsParams = {

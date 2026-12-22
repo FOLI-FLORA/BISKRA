@@ -238,7 +238,7 @@ export const getListCustomBouquetStemsUrl = () => {
 }
 
 /**
- * @summary List stems available for custom bouquets
+ * @summary List flower stems available for custom bouquets and individual purchase
  */
 export const listCustomBouquetStems = async ( options?: Parameters<typeof customFetch>[1]): Promise<CustomBouquetStem[]> => {
 
@@ -285,7 +285,7 @@ export type ListCustomBouquetStemsQueryError = ErrorType<unknown>
 
 
 /**
- * @summary List stems available for custom bouquets
+ * @summary List flower stems available for custom bouquets and individual purchase
  */
 
 export function useListCustomBouquetStems<TData = Awaited<ReturnType<typeof listCustomBouquetStems>>, TError = ErrorType<unknown>>(
@@ -1440,8 +1440,8 @@ export const getPlaceOrderUrl = () => {
 }
 
 /**
- * Pending orders reserve stock. Rejected or cancelled orders release their reservation.
- * @summary Place an order and reserve available stock
+ * Available product and stem stock is reserved for pending orders. Low-stock stem requests remain pending for review; rejected or cancelled orders release reservations.
+ * @summary Place a product, individual flower, or custom bouquet order
  */
 export const placeOrder = async (orderInput: OrderInput, options?: Parameters<typeof customFetch>[1]): Promise<Order> => {
 
@@ -1490,7 +1490,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PlaceOrderMutationError = ErrorType<ErrorEnvelope>
 
     /**
- * @summary Place an order and reserve available stock
+ * @summary Place a product, individual flower, or custom bouquet order
  */
 export const usePlaceOrder = <TError = ErrorType<ErrorEnvelope>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof placeOrder>>, TError,{data: BodyType<OrderInput>}, TContext>, request?: SecondParameter<typeof customFetch>}

@@ -63,7 +63,7 @@ router.get("/storage/objects/*path", async (req: Request, res: Response): Promis
     res.status(response.status);
     response.headers.forEach((value, key) => res.setHeader(key, value));
     if (response.body) {
-      Readable.fromWeb(response.body as ReadableStream<Uint8Array>).pipe(res);
+      Readable.fromWeb(response.body as unknown as import("node:stream/web").ReadableStream<Uint8Array>).pipe(res);
     } else {
       res.end();
     }

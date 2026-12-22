@@ -36,10 +36,21 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Verify the API origin is configured
+        env:
+          VITE_API_BASE_URL: ${{ vars.FOLI_FLORA_API_BASE_URL || 'https://foli-flora.replit.app' }}
+        run: |
+          if [[ ! "$VITE_API_BASE_URL" =~ ^https:// ]]; then
+            echo "Set the GitHub Actions variable FOLI_FLORA_API_BASE_URL to the HTTPS Replit API origin."
+            exit 1
+          fi
+
       - name: Build storefront
         env:
-          BASE_PATH: /BISKRA/
+          BASE_PATH: ${{ vars.FOLI_FLORA_BASE_PATH || '/BISKRA/' }}
           PORT: 5173
+          VITE_API_BASE_URL: ${{ vars.FOLI_FLORA_API_BASE_URL || 'https://foli-flora.replit.app' }}
+          VITE_CLOUDINARY_CLOUD_NAME: ${{ vars.FOLI_FLORA_CLOUDINARY_CLOUD_NAME || 'xwkdk7kd' }}
         run: pnpm --filter @workspace/foli-flora-store run build
 
       - name: Preserve client-side routes

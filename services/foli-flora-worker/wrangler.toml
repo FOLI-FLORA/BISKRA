@@ -1,0 +1,20 @@
+name = "foli-flora-api"
+main = "src/index.ts"
+compatibility_date = "2026-12-21"
+workers_dev = true
+
+[vars]
+PUBLIC_SITE_ORIGIN = "https://foli-flora.github.io"
+SESSION_COOKIE_SAMESITE = "None"
+
+[[durable_objects.bindings]]
+name = "CATALOG_LOCK"
+class_name = "CatalogLock"
+
+[[durable_objects.bindings]]
+name = "ADMIN_RATE_LIMITER"
+class_name = "AdminLoginRateLimiter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["CatalogLock", "AdminLoginRateLimiter"]

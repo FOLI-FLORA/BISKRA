@@ -1,2 +1,4 @@
 - [Vite React cache mismatch](vite-react-cache.md) — after changing React peers, clear stale optimized dependencies before judging runtime version errors.
 - [Shared admin password choice](admin-auth-choice.md) — the store owner selected one Replit-secret password for the admin panel instead of individual Clerk accounts.
+- [GitHub Pages with Replit API](pages-workers-no-custom-domain.md) — use the published Replit API, no custom domain, and allow only the Pages origin.
+- [Firebase numeric-key normalization](firebase-numeric-key-normalization.md) — RTDB REST may turn numeric-key records into sparse arrays; ignore null slots and handle omitted null fields.

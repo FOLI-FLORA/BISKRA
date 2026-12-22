@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { LanguageSwitcher, useLocale } from '@/lib/locale';
 import type { Locale } from '@/lib/locale';
+import { apiCredentials, apiUrl } from '@/lib/api-url';
 import {
   getGetAdminDashboardQueryKey, getGetStoreSettingsQueryKey, getListAdminProductsQueryKey,
   getListAdminCustomBouquetStemsQueryKey, getListCategoriesQueryKey, getListOrdersQueryKey, getListStockMovementsQueryKey, getListStoreProductsQueryKey,
@@ -96,7 +97,7 @@ export function AdminApp() {
   const displayName = t('Store owner');
   async function handleSignOut() {
     try {
-      await fetch('/api/admin/auth/logout', { method: 'POST', credentials: 'same-origin' });
+      await fetch(apiUrl('/api/admin/auth/logout'), { method: 'POST', credentials: apiCredentials() });
     } catch {
       // The local page still leaves the protected area if the server is unavailable.
     } finally {
@@ -282,9 +283,22 @@ function ProductsPage() {
     setBusyUpload(true); setFormError('');
     try {
       const response = await uploadRequest.mutateAsync({ data: { name: file.name, size: file.size, contentType: file.type as 'image/jpeg' | 'image/png' | 'image/webp' } });
-      const result = await fetch(response.uploadURL, { method: 'PUT', headers: { 'Content-Type': file.type }, body: file });
+      const uploadParameters = (response as typeof response & {
+        uploadParameters?: Record<string, string | number>;
+      }).uploadParameters;
+      let result: Response;
+      if (uploadParameters) {
+        const form = new FormData();
+        form.append('file', file);
+        for (const [key, value] of Object.entries(uploadParameters)) form.append(key, String(value));
+        result = await fetch(response.uploadURL, { method: 'POST', body: form });
+      } else {
+        result = await fetch(response.uploadURL, { method: 'PUT', headers: { 'Content-Type': file.type }, body: file });
+      }
       if (!result.ok) throw new Error(`Image upload failed (${result.status}).`);
-      setDraft((current) => ({ ...current, images: [...current.images, response.imageUrl].slice(0, 10) }));
+      const uploaded = await result.json() as { secure_url?: string };
+      const imageUrl = uploaded.secure_url ?? response.imageUrl;
+      setDraft((current) => ({ ...current, images: [...current.images, imageUrl].slice(0, 10) }));
     } catch (error) { setFormError(t(error instanceof Error ? error.message : 'Image upload failed.')); }
     finally { setBusyUpload(false); }
   }

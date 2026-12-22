@@ -834,4 +834,12 @@ components:
       properties:
         uploadURL: { type: string, format: uri }
         imageUrl: { type: string, format: uri }
+        uploadParameters:
+          type: object
+          required: [api_key, timestamp, public_id, signature]
+          properties:
+            api_key: { type: string }
+            timestamp: { type: integer }
+            public_id: { type: string }
+            signature: { type: string }
 

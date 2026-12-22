@@ -36,7 +36,7 @@ export const ListStoreProductsResponse = zod.array(ListStoreProductsResponseItem
 
 
 /**
- * @summary List stems available for custom bouquets
+ * @summary List flower stems available for custom bouquets and individual purchase
  */
 export const ListCustomBouquetStemsResponseItem = zod.object({
   "id": zod.string(),
@@ -471,8 +471,8 @@ export const ListStockMovementsResponse = zod.array(ListStockMovementsResponseIt
 
 
 /**
- * Pending orders reserve stock. Rejected or cancelled orders release their reservation.
- * @summary Place an order and reserve available stock
+ * Available product and stem stock is reserved for pending orders. Low-stock stem requests remain pending for review; rejected or cancelled orders release reservations.
+ * @summary Place a product, individual flower, or custom bouquet order
  */
 export const placeOrderBodyCustomerNameMin = 2;
 export const placeOrderBodyCustomerNameMax = 160;
@@ -831,7 +831,13 @@ export const RequestProductImageUploadBody = zod.object({
 
 export const RequestProductImageUploadResponse = zod.object({
   "uploadURL": zod.url(),
-  "imageUrl": zod.url()
+  "imageUrl": zod.url(),
+  "uploadParameters": zod.object({
+  "api_key": zod.string(),
+  "timestamp": zod.int(),
+  "public_id": zod.string(),
+  "signature": zod.string()
+}).optional()
 })
 
 

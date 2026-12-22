@@ -1,7 +1,6 @@
 import express, { type Express } from "express";
-import cors from "cors";
 import pinoHttp from "pino-http";
-import router from "./routes";
+import managedApiRouter from "./lib/replit-managed-api";
 import { logger } from "./lib/logger";
 
 const app: Express = express();
@@ -26,10 +25,10 @@ app.use(
   }),
 );
 
-app.use(cors());
+app.set("trust proxy", 1);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-app.use("/api", router);
+app.use("/api", managedApiRouter);
 
 export default app;

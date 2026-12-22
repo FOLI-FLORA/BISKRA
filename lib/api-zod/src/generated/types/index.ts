@@ -51,3 +51,4 @@ export * from './storeSettingsInput';
 export * from './uploadUrl';
 export * from './uploadUrlInput';
 export * from './uploadUrlInputContentType';
+export * from './uploadUrlUploadParameters';

@@ -25,4 +25,7 @@ channel = "stable-25_05"
 [userenv]
 
 [userenv.shared]
-ADMIN_EMAIL = "foliflora.b@gmail.com"
+ADMIN_EMAIL = "raidreh07@gmail.com"
+CLOUDINARY_CLOUD_NAME = "xwkdk7kd"
+PUBLIC_SITE_ORIGIN = "https://foli-flora.github.io"
+SESSION_COOKIE_SAMESITE = "None"

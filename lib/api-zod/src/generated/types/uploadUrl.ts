@@ -5,8 +5,10 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { UploadUrlUploadParameters } from './uploadUrlUploadParameters';
 
 export interface UploadUrl {
   uploadURL: string;
   imageUrl: string;
+  uploadParameters?: UploadUrlUploadParameters;
 }

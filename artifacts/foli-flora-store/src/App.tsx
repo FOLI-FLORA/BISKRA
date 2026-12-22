@@ -15,6 +15,8 @@ import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { LanguageSwitcher, LocaleProvider, useLocale } from '@/lib/locale';
 import type { Locale } from '@/lib/locale';
+import { apiCredentials, apiUrl } from '@/lib/api-url';
+import { storefrontImageUrl } from '@/lib/storefront-asset';
 import NotFound from '@/pages/not-found';
 import { AdminApp } from '@/pages/admin';
 
@@ -79,7 +81,7 @@ function Header({ cartCount, onCart, overHero = false }: { cartCount?: number; o
         className="wordmark-link mx-auto block"
         aria-label={t('Foli FLORA home')}
       >
-        <img src={`${import.meta.env.BASE_URL}assets/${overHero && !isScrolled ? 'foli-flora-wordmark-white.png' : 'foli-flora-wordmark-atelier.png'}`} alt="Foli FLORA" className="header-wordmark" />
+      <img src={storefrontImageUrl(overHero && !isScrolled ? 'foli-flora-wordmark-white.png' : 'foli-flora-wordmark-atelier.png')} alt="Foli FLORA" className="header-wordmark" />
       </a>
       <div className="flex items-center justify-end gap-2">
         <LanguageSwitcher compact={Boolean(onCart)} />
@@ -107,7 +109,7 @@ function StoreFooter({ className = '' }: { className?: string }) {
 
   return <footer id="site-footer" className={`flora-footer ${className}`}>
     <section className="footer-note relative isolate overflow-hidden border-b border-[#c79b58]/35">
-      <img src={`${import.meta.env.BASE_URL}assets/atelier-vase.jpg`} alt="" aria-hidden="true" className="footer-note-image pointer-events-none absolute right-0 top-0 h-full object-cover" />
+      <img src={storefrontImageUrl('atelier-vase.jpg')} alt="" aria-hidden="true" className="footer-note-image pointer-events-none absolute right-0 top-0 h-full object-cover" />
       <div className="footer-note-shade pointer-events-none absolute inset-0" />
       <div className="footer-note-inner relative mx-auto flex max-w-[1440px] items-center px-6 py-12 sm:px-10 sm:py-14 lg:px-20">
         <div className="max-w-xl">
@@ -126,7 +128,7 @@ function StoreFooter({ className = '' }: { className?: string }) {
     <div className="footer-main mx-auto grid max-w-[1440px] grid-cols-2 gap-8 px-6 py-10 text-center md:grid-cols-[1.2fr_.8fr_.8fr_1fr] md:gap-10 sm:px-10 sm:py-12 lg:px-20">
       <div className="col-span-2 flex flex-col items-center md:col-span-1">
         <a href={homeHref} aria-label={t('Foli FLORA home')} className="inline-flex justify-center">
-          <img src={`${import.meta.env.BASE_URL}assets/foli-flora-wordmark-white.png`} alt="Foli FLORA" className="footer-wordmark" />
+          <img src={storefrontImageUrl('foli-flora-wordmark-white.png')} alt="Foli FLORA" className="footer-wordmark" />
         </a>
         <p className="mono mt-2 text-[8px] font-semibold uppercase tracking-[.2em] text-[#b9a58e]">{t('Flowers, thoughtfully arranged')}</p>
         <p className="mt-4 max-w-xs text-[10px] font-semibold leading-5 text-[#d4c5b3]">{t('Composed by hand in Algeria. Made slowly, and given generously.')}</p>
@@ -364,6 +366,14 @@ function prepareBouquetMotion(source: string) {
       "addEventListener('scroll',syncScrollScene,{passive:true});",
       "addEventListener('scroll',syncScrollScene,{passive:true});\n  addEventListener('message',event=>{if(event.source!==parent||event.data?.type!=='foli-flora-motion-progress')return;externalProgress=clamp01(Number(event.data.progress)||0);syncScrollScene()});",
     );
+
+  const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME?.trim();
+  if (cloudName) {
+    const motionImageBase = `https://res.cloudinary.com/${encodeURIComponent(cloudName)}/image/upload/foli-flora/storefront/hero-motion/images/`;
+    for (const filename of ['left-bouquet.webp', 'right-bouquet.webp', 'arm-extension.webp', 'right-arm-extension.webp']) {
+      html = html.replaceAll(`images/${filename}`, `${motionImageBase}${filename.replace(/\.webp$/, '')}`);
+    }
+  }
 
   if (!html.includes('#f0e8d9') || !html.includes('let externalProgress=0;') || !html.includes('const progress=externalProgress;') || html.includes('images/left-bouquet.png')) {
     throw new Error('The bouquet motion file could not be adapted for the storefront scroll section.');
@@ -638,10 +648,10 @@ function PublicHome() {
           </div>
           <div className="hero-collage relative mx-auto order-1 w-full max-w-[560px]" aria-label={t('A glimpse of the Foli FLORA floral collection')}>
             <div className="hero-main-photo absolute overflow-hidden">
-              <video autoPlay loop muted playsInline preload="metadata" poster={`${import.meta.env.BASE_URL}assets/box-saffron.jpg`} aria-label={t('A flower arrangement being prepared by hand')} className="h-full w-full object-cover"><source src={`${import.meta.env.BASE_URL}assets/hero-flower-bag.mp4`} type="video/mp4" /></video>
+              <video autoPlay loop muted playsInline preload="metadata" poster={storefrontImageUrl('box-saffron.jpg')} aria-label={t('A flower arrangement being prepared by hand')} className="h-full w-full object-cover"><source src={`${import.meta.env.BASE_URL}assets/hero-flower-bag.mp4`} type="video/mp4" /></video>
             </div>
             <div className="hero-secondary-photo absolute overflow-hidden">
-              <video autoPlay loop muted playsInline preload="metadata" poster={`${import.meta.env.BASE_URL}assets/bouquet-terracotta.jpg`} aria-label={t('A close view of a seasonal flower arrangement')} className="h-full w-full object-cover"><source src={`${import.meta.env.BASE_URL}assets/hero-floral-edit.mp4`} type="video/mp4" /></video>
+              <video autoPlay loop muted playsInline preload="metadata" poster={storefrontImageUrl('bouquet-terracotta.jpg')} aria-label={t('A close view of a seasonal flower arrangement')} className="h-full w-full object-cover"><source src={`${import.meta.env.BASE_URL}assets/hero-floral-edit.mp4`} type="video/mp4" /></video>
             </div>
             <button type="button" onClick={() => document.getElementById('custom-bouquet')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })} className="hero-bouquet-cta">
               <span>{t('Build your bouquet')}</span>
@@ -666,7 +676,7 @@ function PublicHome() {
         <div className="mx-auto grid max-w-[1440px] items-center gap-12 px-6 py-20 sm:px-10 lg:grid-cols-[.8fr_1.2fr] lg:px-20 lg:py-28">
           <div className="relative mx-auto w-full max-w-[370px]">
             <div className="aspect-[.8] overflow-hidden rounded-[48%_48%_2%_2%/38%_38%_2%_2%] bg-[#8e4b2d]">
-              <img src={`${import.meta.env.BASE_URL}assets/atelier-bouquet-keepsake.jpg`} alt={t("A white rose and baby's breath arranged over a burgundy keepsake")} className="h-full w-full object-cover" />
+              <img src={storefrontImageUrl('atelier-bouquet-keepsake.jpg')} alt={t("A white rose and baby's breath arranged over a burgundy keepsake")} className="h-full w-full object-cover" />
             </div>
             <div className="absolute -bottom-5 -right-4 flex h-24 w-24 rotate-6 items-center justify-center rounded-full border border-[#a85230] bg-[#dfcfb8] text-center"><span className="serif text-lg italic leading-5">{t('slow flowers')}</span></div>
           </div>
@@ -784,9 +794,9 @@ function SignInPage() {
     setSubmitting(true);
     setError('');
     try {
-      const response = await fetch('/api/admin/auth/login', {
+      const response = await fetch(apiUrl('/api/admin/auth/login'), {
         method: 'POST',
-        credentials: 'same-origin',
+        credentials: apiCredentials(),
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ password }),
       });
@@ -828,7 +838,7 @@ function ProtectedAdmin() {
   const session = useQuery({
     queryKey: ['admin-session'],
     queryFn: async () => {
-      const response = await fetch('/api/admin/auth/session', { credentials: 'same-origin' });
+      const response = await fetch(apiUrl('/api/admin/auth/session'), { credentials: apiCredentials() });
       if (!response.ok) throw new Error('Could not check admin session.');
       return response.json() as Promise<{ authenticated: boolean }>;
     },

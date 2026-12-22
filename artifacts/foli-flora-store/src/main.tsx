@@ -1,13 +1,21 @@
 import { createRoot } from 'react-dom/client';
+import { setBaseUrl } from '@workspace/api-client-react';
 
 import App from './App';
 import { ErrorBoundary } from '@/components/error-boundary';
+import { apiBaseUrl } from '@/lib/api-url';
+import { storefrontImageUrl } from '@/lib/storefront-asset';
 
 import './index.css';
 
+setBaseUrl(apiBaseUrl || null);
+
+const favicon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+if (favicon) favicon.href = storefrontImageUrl('favicon.svg');
+
 document.documentElement.style.setProperty(
   '--wordmark-image',
-  `url("${import.meta.env.BASE_URL}assets/foli-flora-wordmark.png")`,
+  `url("${storefrontImageUrl('foli-flora-wordmark.png')}")`,
 );
 
 createRoot(document.getElementById('root')!, {

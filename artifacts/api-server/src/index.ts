@@ -1,6 +1,5 @@
 import app from "./app";
 import { logger } from "./lib/logger";
-import { ensureBouquetDuJourCategory } from "./lib/catalog-defaults";
 import { verifyFirebaseConnection } from "./lib/firebase";
 
 const rawPort = process.env["PORT"];
@@ -24,18 +23,11 @@ void verifyFirebaseConnection()
     logger.error({ reason }, "Firebase Realtime Database connection failed");
   });
 
-void ensureBouquetDuJourCategory()
-  .then(() => {
-    app.listen(port, (err) => {
-      if (err) {
-        logger.error({ err }, "Error listening on port");
-        process.exit(1);
-      }
-
-      logger.info({ port }, "Server listening");
-    });
-  })
-  .catch((err: unknown) => {
-    logger.error({ err }, "Could not initialize the default catalog category");
+app.listen(port, (err) => {
+  if (err) {
+    logger.error({ err }, "Error listening on port");
     process.exit(1);
-  });
+  }
+
+  logger.info({ port }, "Server listening");
+});
