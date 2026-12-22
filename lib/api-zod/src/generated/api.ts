@@ -416,9 +416,115 @@ export const ListAdminCustomBouquetStemsResponseItem = zod.object({
   "availableStock": zod.int()
 }).and(zod.object({
   "stockOnHand": zod.int(),
-  "reservedStock": zod.int()
+  "reservedStock": zod.int(),
+  "isActive": zod.boolean()
 }))
 export const ListAdminCustomBouquetStemsResponse = zod.array(ListAdminCustomBouquetStemsResponseItem)
+
+
+/**
+ * @summary Add a flower variety
+ */
+export const createCustomBouquetStemBodyNameMax = 120;
+
+export const createCustomBouquetStemBodyVarietyMax = 120;
+
+export const createCustomBouquetStemBodyUnitPriceDzdMin = 0;
+export const createCustomBouquetStemBodyUnitPriceDzdMax = 100000000;
+
+export const createCustomBouquetStemBodyColorRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
+export const createCustomBouquetStemBodyStockOnHandMin = 0;
+
+
+
+export const CreateCustomBouquetStemBody = zod.object({
+  "name": zod.string().min(1).max(createCustomBouquetStemBodyNameMax),
+  "variety": zod.string().min(1).max(createCustomBouquetStemBodyVarietyMax),
+  "category": zod.enum(['rose', 'carnation', 'chrysanthemum', 'other']),
+  "unitPriceDzd": zod.int().min(createCustomBouquetStemBodyUnitPriceDzdMin).max(createCustomBouquetStemBodyUnitPriceDzdMax),
+  "color": zod.string().regex(createCustomBouquetStemBodyColorRegExp),
+  "stockOnHand": zod.int().min(createCustomBouquetStemBodyStockOnHandMin)
+})
+
+export const CreateCustomBouquetStemResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "variety": zod.string(),
+  "category": zod.enum(['rose', 'carnation', 'chrysanthemum', 'other']),
+  "unitPriceDzd": zod.int(),
+  "color": zod.string(),
+  "availableStock": zod.int()
+}).and(zod.object({
+  "stockOnHand": zod.int(),
+  "reservedStock": zod.int(),
+  "isActive": zod.boolean()
+}))
+
+
+/**
+ * @summary Edit or restore a flower variety
+ */
+export const UpdateCustomBouquetStemParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const updateCustomBouquetStemBodyNameMax = 120;
+
+export const updateCustomBouquetStemBodyVarietyMax = 120;
+
+export const updateCustomBouquetStemBodyUnitPriceDzdMin = 0;
+export const updateCustomBouquetStemBodyUnitPriceDzdMax = 100000000;
+
+export const updateCustomBouquetStemBodyColorRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
+export const updateCustomBouquetStemBodyStockOnHandMin = 0;
+
+
+
+export const UpdateCustomBouquetStemBody = zod.object({
+  "name": zod.string().min(1).max(updateCustomBouquetStemBodyNameMax).optional(),
+  "variety": zod.string().min(1).max(updateCustomBouquetStemBodyVarietyMax).optional(),
+  "category": zod.enum(['rose', 'carnation', 'chrysanthemum', 'other']).optional(),
+  "unitPriceDzd": zod.int().min(updateCustomBouquetStemBodyUnitPriceDzdMin).max(updateCustomBouquetStemBodyUnitPriceDzdMax).optional(),
+  "color": zod.string().regex(updateCustomBouquetStemBodyColorRegExp).optional(),
+  "stockOnHand": zod.int().min(updateCustomBouquetStemBodyStockOnHandMin).optional(),
+  "isActive": zod.boolean().optional()
+})
+
+export const UpdateCustomBouquetStemResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "variety": zod.string(),
+  "category": zod.enum(['rose', 'carnation', 'chrysanthemum', 'other']),
+  "unitPriceDzd": zod.int(),
+  "color": zod.string(),
+  "availableStock": zod.int()
+}).and(zod.object({
+  "stockOnHand": zod.int(),
+  "reservedStock": zod.int(),
+  "isActive": zod.boolean()
+}))
+
+
+/**
+ * @summary Archive a flower variety without removing order history
+ */
+export const ArchiveCustomBouquetStemParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const ArchiveCustomBouquetStemResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "variety": zod.string(),
+  "category": zod.enum(['rose', 'carnation', 'chrysanthemum', 'other']),
+  "unitPriceDzd": zod.int(),
+  "color": zod.string(),
+  "availableStock": zod.int()
+}).and(zod.object({
+  "stockOnHand": zod.int(),
+  "reservedStock": zod.int(),
+  "isActive": zod.boolean()
+}))
 
 
 /**
@@ -446,7 +552,8 @@ export const AdjustCustomBouquetStemStockResponse = zod.object({
   "availableStock": zod.int()
 }).and(zod.object({
   "stockOnHand": zod.int(),
-  "reservedStock": zod.int()
+  "reservedStock": zod.int(),
+  "isActive": zod.boolean()
 }))
 
 

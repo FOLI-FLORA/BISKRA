@@ -414,7 +414,75 @@ export interface CustomBouquetStem {
 export type AdminCustomBouquetStem = CustomBouquetStem & {
   stockOnHand: number;
   reservedStock: number;
+  isActive: boolean;
 };
+
+export type CustomBouquetStemInputCategory = typeof CustomBouquetStemInputCategory[keyof typeof CustomBouquetStemInputCategory];
+
+
+export const CustomBouquetStemInputCategory = {
+  rose: 'rose',
+  carnation: 'carnation',
+  chrysanthemum: 'chrysanthemum',
+  other: 'other',
+} as const;
+
+export interface CustomBouquetStemInput {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  name: string;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  variety: string;
+  category: CustomBouquetStemInputCategory;
+  /**
+     * @minimum 0
+     * @maximum 100000000
+     */
+  unitPriceDzd: number;
+  /** @pattern ^#[0-9a-fA-F]{6}$ */
+  color: string;
+  /** @minimum 0 */
+  stockOnHand: number;
+}
+
+export type CustomBouquetStemUpdateCategory = typeof CustomBouquetStemUpdateCategory[keyof typeof CustomBouquetStemUpdateCategory];
+
+
+export const CustomBouquetStemUpdateCategory = {
+  rose: 'rose',
+  carnation: 'carnation',
+  chrysanthemum: 'chrysanthemum',
+  other: 'other',
+} as const;
+
+export interface CustomBouquetStemUpdate {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  name?: string;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  variety?: string;
+  category?: CustomBouquetStemUpdateCategory;
+  /**
+     * @minimum 0
+     * @maximum 100000000
+     */
+  unitPriceDzd?: number;
+  /** @pattern ^#[0-9a-fA-F]{6}$ */
+  color?: string;
+  /** @minimum 0 */
+  stockOnHand?: number;
+  isActive?: boolean;
+}
 
 export interface CustomBouquetStemStockInput {
   /** @minimum 0 */

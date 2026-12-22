@@ -1,6 +1,6 @@
 import type { Stem } from "./types";
 
-export const DEFAULT_STEMS: Array<Omit<Stem, "stockOnHand" | "reservedStock" | "updatedAt">> = [
+export const DEFAULT_STEMS: Array<Omit<Stem, "stockOnHand" | "reservedStock" | "isActive" | "updatedAt">> = [
   { id: "chrysanthemum-white", name: "Chrysanthème", variety: "Blanc pur", category: "chrysanthemum", unitPriceDzd: 500, color: "#f4f1ea" },
   { id: "chrysanthemum-magenta", name: "Chrysanthème", variety: "Magenta", category: "chrysanthemum", unitPriceDzd: 500, color: "#c2185b" },
   { id: "carnation-white-violet", name: "Œillet", variety: "Blanc nacré de violet", category: "carnation", unitPriceDzd: 500, color: "#d9cfe6" },

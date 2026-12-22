@@ -14,15 +14,16 @@ import type { Locale } from '@/lib/locale';
 import { apiCredentials, apiUrl } from '@/lib/api-url';
 import {
   getGetAdminDashboardQueryKey, getGetStoreSettingsQueryKey, getListAdminProductsQueryKey,
-  getListAdminCustomBouquetStemsQueryKey, getListCategoriesQueryKey, getListOrdersQueryKey, getListStockMovementsQueryKey, getListStoreProductsQueryKey,
+  getListAdminCustomBouquetStemsQueryKey, getListCategoriesQueryKey, getListCustomBouquetStemsQueryKey, getListOrdersQueryKey, getListStockMovementsQueryKey, getListStoreProductsQueryKey,
   useAdjustProductStock, useArchiveProduct, useCreateCategory, useCreateProduct,
+  useArchiveCustomBouquetStem, useCreateCustomBouquetStem, useUpdateCustomBouquetStem,
   useDeleteCategory, useGetAdminDashboard, useListAdminProducts, useListCategories,
   useAdjustCustomBouquetStemStock, useListAdminCustomBouquetStems, useGetStoreSettings, useListOrders, useListStockMovements, useRequestProductImageUpload, useUpdateCategory,
   useUpdateOrderStatus, useUpdateProduct, useUpdateStoreSettings,
 } from '@workspace/api-client-react';
 import type {
   AdminCustomBouquetStem, AdminProduct, Category, CategoryInput, Order, OrderStatus, ProductInput, StoreSettings,
-  StoreSettingsInput,
+  StoreSettingsInput, CustomBouquetStemInput, CustomBouquetStemUpdate,
 } from '@workspace/api-client-react';
 
 const money = (amount: number, locale: Locale) => `${Math.round(amount).toLocaleString(`${locale}-DZ`)} ${locale === 'ar' ? 'دج' : 'DA'}`;
@@ -522,13 +523,90 @@ function InventoryPage() {
   </div>;
 }
 
+type StemDraft = {
+  name: string;
+  variety: string;
+  category: CustomBouquetStemInput['category'];
+  unitPriceDzd: string;
+  color: string;
+  stockOnHand: string;
+};
+const blankStemDraft = (): StemDraft => ({
+  name: '', variety: '', category: 'other', unitPriceDzd: '500', color: '#9db99a', stockOnHand: '0',
+});
+
 function CustomStemInventoryPanel() {
   const { t, locale } = useLocale();
   const client = useQueryClient();
   const query = useListAdminCustomBouquetStems();
   const adjust = useAdjustCustomBouquetStemStock();
+  const create = useCreateCustomBouquetStem();
+  const update = useUpdateCustomBouquetStem();
+  const archive = useArchiveCustomBouquetStem();
   const [counts, setCounts] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [includeArchived, setIncludeArchived] = useState(false);
+  const [editing, setEditing] = useState<AdminCustomBouquetStem | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
+  const [draft, setDraft] = useState<StemDraft>(blankStemDraft());
+  const [formError, setFormError] = useState('');
+  const [actionError, setActionError] = useState('');
+  const stems = (query.data ?? []).filter((stem) => includeArchived || stem.isActive);
+
+  function invalidateStems() {
+    return Promise.all([
+      client.invalidateQueries({ queryKey: getListAdminCustomBouquetStemsQueryKey() }),
+      client.invalidateQueries({ queryKey: getListCustomBouquetStemsQueryKey() }),
+    ]);
+  }
+
+  function openForm(stem?: AdminCustomBouquetStem) {
+    setEditing(stem ?? null);
+    setFormError('');
+    setDraft(stem ? {
+      name: stem.name,
+      variety: stem.variety,
+      category: stem.category,
+      unitPriceDzd: String(stem.unitPriceDzd),
+      color: stem.color,
+      stockOnHand: String(stem.stockOnHand),
+    } : blankStemDraft());
+    setFormOpen(true);
+  }
+
+  function saveStem(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setFormError('');
+    const unitPriceDzd = Number(draft.unitPriceDzd);
+    const stockOnHand = Number(draft.stockOnHand);
+    if (!draft.name.trim() || !draft.variety.trim() || !/^#[0-9a-fA-F]{6}$/.test(draft.color)
+      || !Number.isSafeInteger(unitPriceDzd) || unitPriceDzd < 0
+      || !Number.isSafeInteger(stockOnHand) || stockOnHand < 0) {
+      setFormError(t('Enter a name, variety, valid hex color, and whole non-negative price and stock.'));
+      return;
+    }
+    if (editing && stockOnHand < editing.reservedStock) {
+      setFormError(t('Stock cannot be lower than the quantity reserved for pending orders.'));
+      return;
+    }
+    const fields = {
+      name: draft.name.trim(),
+      variety: draft.variety.trim(),
+      category: draft.category,
+      unitPriceDzd,
+      color: draft.color.toLowerCase(),
+      stockOnHand,
+    };
+    const onSuccess = () => {
+      void invalidateStems();
+      setFormOpen(false);
+    };
+    if (editing) {
+      update.mutate({ id: editing.id, data: fields }, { onSuccess, onError: (error) => setFormError(t(error.message)) });
+    } else {
+      create.mutate({ data: fields }, { onSuccess, onError: (error) => setFormError(t(error.message)) });
+    }
+  }
 
   useEffect(() => {
     if (window.location.hash !== '#flower-stem-inventory') return;
@@ -544,29 +622,32 @@ function CustomStemInventoryPanel() {
     }
     setErrors((previous) => ({ ...previous, [stem.id]: '' }));
     adjust.mutate({ id: stem.id, data: { stockOnHand } }, {
-      onSuccess: () => {
-        void client.invalidateQueries({ queryKey: getListAdminCustomBouquetStemsQueryKey() });
-      },
+      onSuccess: () => { void invalidateStems(); },
       onError: (error) => setErrors((previous) => ({ ...previous, [stem.id]: t(error.message) })),
     });
   }
 
   return <section id="flower-stem-inventory" className="admin-panel mb-6 overflow-hidden scroll-mt-24">
-    <div className="flex items-center justify-between gap-4 border-b border-[#e5dacb] px-5 py-4">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e5dacb] px-5 py-4">
       <div><p className="admin-kicker">{t('Custom bouquets')}</p><h2 className="serif mt-1 text-2xl">{t('Flower stem inventory')}</h2></div>
-      <Flower2 size={18} className="text-[#a94e36]" />
+      <div className="flex items-center gap-2">
+        <label className="flex items-center gap-2 text-[10px] text-[#776858]"><input type="checkbox" checked={includeArchived} onChange={(event) => setIncludeArchived(event.target.checked)} className="accent-[#a94e36]" />{t('Include archived')}</label>
+        <button type="button" className="admin-button admin-button-primary" onClick={() => openForm()}><Plus size={14} />{t('Add flower')}</button>
+      </div>
     </div>
     <p className="border-b border-[#e5dacb] px-5 py-3 text-[10px] leading-5 text-[#887767]">{t('Available stems are reserved when an order is submitted. Requests with shortages still arrive for review; restock before confirming them.')}</p>
-    {query.isLoading ? <LoadingRows rows={5} /> : query.isError ? <div className="p-5"><ErrorState error={query.error} retry={() => void query.refetch()} /></div> : <div className="grid gap-px bg-[#e5dacb] sm:grid-cols-2">
-      {(query.data ?? []).map((stem) => {
+    {actionError && <p className="border-b border-[#e5dacb] px-5 py-3 text-xs text-[#a94e36]" role="alert">{t(actionError)}</p>}
+    {query.isLoading ? <LoadingRows rows={5} /> : query.isError ? <div className="p-5"><ErrorState error={query.error} retry={() => void query.refetch()} /></div> : stems.length === 0 ? <EmptyState title="No flower varieties to show" copy="Add a flower variety to make it available in the public collection." /> : <div className="grid gap-px bg-[#e5dacb] sm:grid-cols-2">
+      {stems.map((stem) => {
         const desired = counts[stem.id] ?? String(stem.stockOnHand);
         const available = stem.stockOnHand - stem.reservedStock;
         return <form key={stem.id} onSubmit={(event) => save(stem, event)} className="bg-[#fbf8f1] p-4">
           <div className="flex items-start gap-3">
             <span className="mt-1 h-7 w-7 shrink-0 rounded-full border border-black/10" style={{ backgroundColor: stem.color }} />
-            <div className="min-w-0 flex-1"><p className="text-xs font-medium">{stem.name} · {stem.variety}</p><p className="mt-1 text-[10px] text-[#887767]">{money(stem.unitPriceDzd, locale)} / {t('stem')}</p></div>
+            <div className="min-w-0 flex-1"><p className="text-xs font-medium">{stem.name} · {stem.variety}</p><p className="mt-1 text-[10px] text-[#887767]">{money(stem.unitPriceDzd, locale)} / {t('stem')}</p><span className={`status-pill mt-2 ${stem.isActive ? 'status-ready' : 'status-cancelled'}`}>{t(stem.isActive ? 'Live' : 'Archived')}</span></div>
+            <div className="flex gap-1"><button type="button" className="admin-button !min-h-8 !px-2.5" onClick={() => openForm(stem)}>{t('Edit')}</button>{stem.isActive ? <button type="button" className="admin-button !min-h-8 !px-2.5 text-[#a94e36]" onClick={() => { if (!window.confirm(t('Archive “{name}”? It will leave the public flowers and bouquet builder. Existing orders stay unchanged.', { name: stem.name }))) return; setActionError(''); archive.mutate({ id: stem.id }, { onSuccess: () => void invalidateStems(), onError: (error) => setActionError(error.message) }); }} disabled={archive.isPending}><Archive size={13} /></button> : <button type="button" className="admin-button !min-h-8 !px-2.5" onClick={() => update.mutate({ id: stem.id, data: { isActive: true } }, { onSuccess: () => void invalidateStems(), onError: (error) => setActionError(error.message) })} disabled={update.isPending}>{t('Restore')}</button>}</div>
           </div>
-          <div className="mt-4 grid grid-cols-3 gap-2 border-y border-[#e5dacb] py-3 text-center">
+          {stem.isActive && <><div className="mt-4 grid grid-cols-3 gap-2 border-y border-[#e5dacb] py-3 text-center">
             <div><p className="admin-kicker !text-[8px]">{t('On hand')}</p><p className="serif mt-1 text-lg">{stem.stockOnHand}</p></div>
             <div><p className="admin-kicker !text-[8px]">{t('Reserved')}</p><p className="serif mt-1 text-lg text-[#9b6428]">{stem.reservedStock}</p></div>
             <div><p className="admin-kicker !text-[8px]">{t('Available')}</p><p className="serif mt-1 text-lg">{available}</p></div>
@@ -575,10 +656,20 @@ function CustomStemInventoryPanel() {
             <Field label="New on-hand count"><input className="admin-input" type="number" min={stem.reservedStock} step="1" value={desired} onChange={(event) => { setCounts((previous) => ({ ...previous, [stem.id]: event.target.value })); setErrors((previous) => ({ ...previous, [stem.id]: '' })); }} /></Field>
             <button type="submit" className="admin-button admin-button-primary mb-px" disabled={adjust.isPending || Number(desired) === stem.stockOnHand || Number(desired) < stem.reservedStock}>{t('Save')}</button>
           </div>
-          {errors[stem.id] && <p className="mt-2 text-[10px] text-[#a94e36]" role="alert">{errors[stem.id]}</p>}
+          {errors[stem.id] && <p className="mt-2 text-[10px] text-[#a94e36]" role="alert">{errors[stem.id]}</p>}</>}
         </form>;
       })}
     </div>}
+    {formOpen && <Overlay title={editing ? 'Edit flower variety' : 'Add flower variety'} onClose={() => setFormOpen(false)}>
+      <OverlayHeading label={editing ? 'Edit flower variety' : 'Add flower variety'} onClose={() => setFormOpen(false)} />
+      <form className="space-y-4 px-5 py-5 sm:px-7" onSubmit={saveStem}>
+        <div className="grid gap-4 sm:grid-cols-2"><Field label="Flower name"><input className="admin-input" maxLength={120} required value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} /></Field><Field label="Variety"><input className="admin-input" maxLength={120} required value={draft.variety} onChange={(event) => setDraft({ ...draft, variety: event.target.value })} /></Field></div>
+        <div className="grid gap-4 sm:grid-cols-2"><Field label="Flower group"><select className="admin-input" value={draft.category} onChange={(event) => setDraft({ ...draft, category: event.target.value as CustomBouquetStemInput['category'] })}><option value="rose">{t('Rose')}</option><option value="carnation">{t('Carnation')}</option><option value="chrysanthemum">{t('Chrysanthemum')}</option><option value="other">{t('Other')}</option></select></Field><Field label="Color (hex)"><div className="flex gap-2"><input className="admin-input" value={draft.color} pattern="#[0-9a-fA-F]{6}" required onChange={(event) => setDraft({ ...draft, color: event.target.value })} /><input aria-label={t('Choose flower color')} className="h-10 w-12 shrink-0 border border-[#ddd2c2] bg-transparent p-1" type="color" value={/^#[0-9a-fA-F]{6}$/.test(draft.color) ? draft.color : '#9db99a'} onChange={(event) => setDraft({ ...draft, color: event.target.value })} /></div></Field></div>
+        <div className="grid gap-4 sm:grid-cols-2"><Field label="Price per stem (DZD)"><input className="admin-input" type="number" min="0" max="100000000" step="1" required value={draft.unitPriceDzd} onChange={(event) => setDraft({ ...draft, unitPriceDzd: event.target.value })} /></Field><Field label="On-hand stock"><input className="admin-input" type="number" min={editing?.reservedStock ?? 0} step="1" required value={draft.stockOnHand} onChange={(event) => setDraft({ ...draft, stockOnHand: event.target.value })} /></Field></div>
+        {formError && <p className="text-xs text-[#a94e36]" role="alert">{t(formError)}</p>}
+        <div className="flex justify-end gap-2 border-t border-[#e5dacb] pt-4"><button type="button" className="admin-button" onClick={() => setFormOpen(false)}>{t('Cancel')}</button><button type="submit" className="admin-button admin-button-primary" disabled={create.isPending || update.isPending}>{(create.isPending || update.isPending) && <LoaderCircle size={14} className="animate-spin" />}{t('Save flower')}</button></div>
+      </form>
+    </Overlay>}
   </section>;
 }
 

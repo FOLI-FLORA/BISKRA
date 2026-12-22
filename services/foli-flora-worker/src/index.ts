@@ -1,10 +1,12 @@
 import {
   AdjustCustomBouquetStemStockBody,
   AdjustCustomBouquetStemStockParams,
+  ArchiveCustomBouquetStemParams,
   AdjustProductStockBody,
   AdjustProductStockParams,
   ArchiveProductParams,
   CreateCategoryBody,
+  CreateCustomBouquetStemBody,
   CreateProductBody,
   DeleteCategoryParams,
   GetOrderParams,
@@ -16,6 +18,8 @@ import {
   RequestProductImageUploadBody,
   UpdateCategoryBody,
   UpdateCategoryParams,
+  UpdateCustomBouquetStemBody,
+  UpdateCustomBouquetStemParams,
   UpdateOrderStatusBody,
   UpdateOrderStatusParams,
   UpdateProductBody,
@@ -42,6 +46,20 @@ class HttpError extends Error {
 
 function json(data: unknown, status = 200, headers?: HeadersInit): Response {
   return Response.json(data, { status, headers });
+}
+
+function stemIdBase(name: string, variety: string): string {
+  const normalized = `${name}-${variety}`.toLowerCase().normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return (normalized || "flower").slice(0, 80).replace(/-+$/g, "");
+}
+
+function adminStem(stem: StoreState["stems"][string]) {
+  return {
+    ...stem,
+    isActive: stem.isActive !== false,
+    availableStock: stem.stockOnHand - stem.reservedStock,
+  };
 }
 
 function errorResponse(error: unknown): Response {
@@ -271,13 +289,20 @@ async function placeOrder(env: Env, input: unknown): Promise<Response> {
       const selected = new Map<string, number>();
       if (bouquet.mode === "pick") {
         for (const selection of bouquet.stems) {
-          if (!next.stems[selection.stemId]) throw new HttpError(400, "The custom bouquet selection is invalid.");
+          if (!next.stems[selection.stemId] || next.stems[selection.stemId].isActive === false) {
+            throw new HttpError(409, "One or more selected flowers are no longer available.");
+          }
           selected.set(selection.stemId, (selected.get(selection.stemId) ?? 0) + selection.quantity);
         }
       } else {
+        const mixStems = FLORIST_MIX_STEMS.filter((stemId) => next.stems[stemId]?.isActive !== false && next.stems[stemId]);
+        if (mixStems.length === 0) {
+          mixStems.push(...Object.values(next.stems).filter((stem) => stem.isActive !== false).map((stem) => stem.id).sort());
+        }
+        if (mixStems.length === 0) throw new HttpError(409, "The florist mix has no active flower varieties.");
         let cursor = 0;
-        while ([...selected.values()].reduce((sum, count) => sum + count, 0) < bouquet.stemCount && cursor < bouquet.stemCount * FLORIST_MIX_STEMS.length) {
-          const stemId = FLORIST_MIX_STEMS[cursor % FLORIST_MIX_STEMS.length];
+        while ([...selected.values()].reduce((sum, count) => sum + count, 0) < bouquet.stemCount && cursor < bouquet.stemCount * mixStems.length) {
+          const stemId = mixStems[cursor % mixStems.length];
           if (availableForStem(stemId) - (selected.get(stemId) ?? 0) > 0) {
             selected.set(stemId, (selected.get(stemId) ?? 0) + 1);
           }
@@ -285,7 +310,7 @@ async function placeOrder(env: Env, input: unknown): Promise<Response> {
         }
         let fallback = 0;
         while ([...selected.values()].reduce((sum, count) => sum + count, 0) < bouquet.stemCount) {
-          const stemId = FLORIST_MIX_STEMS[fallback % FLORIST_MIX_STEMS.length];
+          const stemId = mixStems[fallback % mixStems.length];
           selected.set(stemId, (selected.get(stemId) ?? 0) + 1);
           fallback += 1;
         }
@@ -324,7 +349,7 @@ async function placeOrder(env: Env, input: unknown): Promise<Response> {
     }
     const standaloneItems: OrderLine[] = flowerItems.map((selection) => {
       const stem = next.stems[selection.stemId];
-      if (!stem) throw new HttpError(400, "The selected flower is invalid.");
+      if (!stem || stem.isActive === false) throw new HttpError(409, "The selected flower is no longer available.");
       plannedStemCounts.set(selection.stemId, (plannedStemCounts.get(selection.stemId) ?? 0) + selection.quantity);
       return {
         productId: null,
@@ -504,7 +529,7 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
   }
   if (path === `${API_PREFIX}/custom-bouquet/stems` && method === "GET") {
     const state = await readStoreState(env);
-    return json(Object.values(state.stems).map(({ id, name, variety, category, unitPriceDzd, color, stockOnHand, reservedStock }) => ({
+    return json(Object.values(state.stems).filter((stem) => stem.isActive !== false).map(({ id, name, variety, category, unitPriceDzd, color, stockOnHand, reservedStock }) => ({
       id, name, variety, category, unitPriceDzd, color, availableStock: stockOnHand - reservedStock,
     })));
   }
@@ -618,7 +643,70 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
 
   if (path === `${API_PREFIX}/admin/custom-bouquet/stems` && method === "GET") {
     const state = await readStoreState(env);
-    return json(Object.values(state.stems).map((stem) => ({ ...stem, availableStock: stem.stockOnHand - stem.reservedStock })));
+    return json(Object.values(state.stems).map(adminStem));
+  }
+  if (path === `${API_PREFIX}/admin/custom-bouquet/stems` && method === "POST") {
+    const body = valid(CreateCustomBouquetStemBody, await readJson(request));
+    const created = await transactStoreState(env, (current) => {
+      const next: StoreState = structuredClone(current);
+      const base = stemIdBase(body.name, body.variety);
+      let id = base;
+      for (let suffix = 2; next.stems[id]; suffix += 1) id = `${base.slice(0, 74)}-${suffix}`;
+      const stem = {
+        id,
+        name: body.name.trim(),
+        variety: body.variety.trim(),
+        category: body.category,
+        unitPriceDzd: body.unitPriceDzd,
+        color: body.color.toLowerCase(),
+        stockOnHand: body.stockOnHand,
+        reservedStock: 0,
+        isActive: true,
+        updatedAt: new Date().toISOString(),
+      };
+      next.stems[id] = stem;
+      return { next, result: stem };
+    });
+    return json(adminStem(created), 201);
+  }
+  const stemUpdateMatch = path.match(/^\/api\/admin\/custom-bouquet\/stems\/([^/]+)$/);
+  if (stemUpdateMatch && method === "PATCH") {
+    const id = decodeURIComponent(stemUpdateMatch[1]);
+    valid(UpdateCustomBouquetStemParams, { id });
+    const body = valid(UpdateCustomBouquetStemBody, await readJson(request));
+    if (Object.keys(body).length === 0) throw new HttpError(400, "Provide at least one flower variety change.");
+    const updated = await transactStoreState(env, (current) => {
+      const next: StoreState = structuredClone(current);
+      const stem = next.stems[id];
+      if (!stem) throw new HttpError(404, "Flower variety not found.");
+      const stockOnHand = body.stockOnHand ?? stem.stockOnHand;
+      if (stockOnHand < stem.reservedStock) throw new HttpError(400, "Stock cannot be lower than stems reserved for pending orders.");
+      const updatedStem = {
+        ...stem,
+        ...body,
+        ...(body.name !== undefined ? { name: body.name.trim() } : {}),
+        ...(body.variety !== undefined ? { variety: body.variety.trim() } : {}),
+        ...(body.color !== undefined ? { color: body.color.toLowerCase() } : {}),
+        updatedAt: new Date().toISOString(),
+      };
+      next.stems[id] = updatedStem;
+      return { next, result: updatedStem };
+    });
+    return json(adminStem(updated));
+  }
+  const archiveStemMatch = path.match(/^\/api\/admin\/custom-bouquet\/stems\/([^/]+)$/);
+  if (archiveStemMatch && method === "DELETE") {
+    const id = decodeURIComponent(archiveStemMatch[1]);
+    valid(ArchiveCustomBouquetStemParams, { id });
+    const archived = await transactStoreState(env, (current) => {
+      const next: StoreState = structuredClone(current);
+      const stem = next.stems[id];
+      if (!stem) throw new HttpError(404, "Flower variety not found.");
+      stem.isActive = false;
+      stem.updatedAt = new Date().toISOString();
+      return { next, result: stem };
+    });
+    return json(adminStem(archived));
   }
   const stemMatch = path.match(/^\/api\/admin\/custom-bouquet\/stems\/([^/]+)\/stock$/);
   if (stemMatch && method === "PATCH") {

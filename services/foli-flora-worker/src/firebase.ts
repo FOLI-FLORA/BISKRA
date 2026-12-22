@@ -100,6 +100,7 @@ function emptyState(): StoreState {
     ...stem,
     stockOnHand: 0,
     reservedStock: 0,
+    isActive: true,
     updatedAt: now,
   }]));
   return {
@@ -127,7 +128,10 @@ function normalizeState(input: unknown): StoreState {
     ...defaults,
     ...value,
     inventory: normalizeRecord(value.inventory, defaults.inventory),
-    stems: { ...defaults.stems, ...(value.stems ?? {}) },
+    stems: Object.fromEntries(Object.entries({ ...defaults.stems, ...(value.stems ?? {}) }).map(([id, stem]) => [
+      id,
+      { ...stem, isActive: stem.isActive !== false },
+    ])),
     orders: normalizeRecord(value.orders, defaults.orders),
     movements: value.movements ?? defaults.movements,
     settings: { ...DEFAULT_SETTINGS, ...(value.settings ?? {}) },

@@ -35,6 +35,7 @@ export type Stem = {
   color: string;
   stockOnHand: number;
   reservedStock: number;
+  isActive: boolean;
   updatedAt: string;
 };
 

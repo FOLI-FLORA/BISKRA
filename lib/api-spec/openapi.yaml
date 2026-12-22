@@ -328,6 +328,94 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/AdminCustomBouquetStem"
+    post:
+      operationId: createCustomBouquetStem
+      tags: [admin]
+      summary: Add a flower variety
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CustomBouquetStemInput"
+      responses:
+        "201":
+          description: Flower variety created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminCustomBouquetStem"
+        "400":
+          description: Invalid flower variety.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "409":
+          description: A flower variety with that identifier already exists.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /admin/custom-bouquet/stems/{id}:
+    patch:
+      operationId: updateCustomBouquetStem
+      tags: [admin]
+      summary: Edit or restore a flower variety
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CustomBouquetStemUpdate"
+      responses:
+        "200":
+          description: Updated flower variety.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminCustomBouquetStem"
+        "400":
+          description: Invalid flower variety.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "404":
+          description: Flower variety not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    delete:
+      operationId: archiveCustomBouquetStem
+      tags: [admin]
+      summary: Archive a flower variety without removing order history
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Archived flower variety.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminCustomBouquetStem"
+        "404":
+          description: Flower variety not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
   /admin/custom-bouquet/stems/{id}/stock:
     patch:
       operationId: adjustCustomBouquetStemStock
@@ -724,10 +812,31 @@ components:
       allOf:
         - $ref: "#/components/schemas/CustomBouquetStem"
         - type: object
-          required: [stockOnHand, reservedStock]
+          required: [stockOnHand, reservedStock, isActive]
           properties:
             stockOnHand: { type: integer }
             reservedStock: { type: integer }
+            isActive: { type: boolean }
+    CustomBouquetStemInput:
+      type: object
+      required: [name, variety, category, unitPriceDzd, color, stockOnHand]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        variety: { type: string, minLength: 1, maxLength: 120 }
+        category: { type: string, enum: [rose, carnation, chrysanthemum, other] }
+        unitPriceDzd: { type: integer, minimum: 0, maximum: 100000000 }
+        color: { type: string, pattern: "^#[0-9a-fA-F]{6}$" }
+        stockOnHand: { type: integer, minimum: 0 }
+    CustomBouquetStemUpdate:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        variety: { type: string, minLength: 1, maxLength: 120 }
+        category: { type: string, enum: [rose, carnation, chrysanthemum, other] }
+        unitPriceDzd: { type: integer, minimum: 0, maximum: 100000000 }
+        color: { type: string, pattern: "^#[0-9a-fA-F]{6}$" }
+        stockOnHand: { type: integer, minimum: 0 }
+        isActive: { type: boolean }
     CustomBouquetStemStockInput:
       type: object
       required: [stockOnHand]

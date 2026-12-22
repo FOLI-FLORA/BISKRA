@@ -10,4 +10,5 @@ import type { CustomBouquetStem } from './customBouquetStem';
 export type AdminCustomBouquetStem = CustomBouquetStem & {
   stockOnHand: number;
   reservedStock: number;
+  isActive: boolean;
 };

@@ -26,7 +26,9 @@ import type {
   CategoryInput,
   CategoryUpdate,
   CustomBouquetStem,
+  CustomBouquetStemInput,
   CustomBouquetStemStockInput,
+  CustomBouquetStemUpdate,
   DashboardSummary,
   ErrorEnvelope,
   HealthStatus,
@@ -1274,6 +1276,220 @@ export function useListAdminCustomBouquetStems<TData = Awaited<ReturnType<typeof
 
 
 
+
+export const getCreateCustomBouquetStemUrl = () => {
+
+
+
+
+  return `/api/admin/custom-bouquet/stems`
+}
+
+/**
+ * @summary Add a flower variety
+ */
+export const createCustomBouquetStem = async (customBouquetStemInput: CustomBouquetStemInput, options?: Parameters<typeof customFetch>[1]): Promise<AdminCustomBouquetStem> => {
+
+  return customFetch<AdminCustomBouquetStem>(getCreateCustomBouquetStemUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(customBouquetStemInput)
+  }
+);}
+
+
+
+
+
+export const getCreateCustomBouquetStemMutationOptions = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCustomBouquetStem>>, TError,{data: BodyType<CustomBouquetStemInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createCustomBouquetStem>>, TError,{data: BodyType<CustomBouquetStemInput>}, TContext> => {
+
+const mutationKey = ['createCustomBouquetStem'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createCustomBouquetStem>>, {data: BodyType<CustomBouquetStemInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createCustomBouquetStem(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateCustomBouquetStemMutationResult = NonNullable<Awaited<ReturnType<typeof createCustomBouquetStem>>>
+    export type CreateCustomBouquetStemMutationBody = BodyType<CustomBouquetStemInput>
+    export type CreateCustomBouquetStemMutationError = ErrorType<ErrorEnvelope>
+
+    /**
+ * @summary Add a flower variety
+ */
+export const useCreateCustomBouquetStem = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCustomBouquetStem>>, TError,{data: BodyType<CustomBouquetStemInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createCustomBouquetStem>>,
+        TError,
+        {data: BodyType<CustomBouquetStemInput>},
+        TContext
+      > => {
+      return useMutation(getCreateCustomBouquetStemMutationOptions(options));
+    }
+
+export const getUpdateCustomBouquetStemUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/custom-bouquet/stems/${id}`
+}
+
+/**
+ * @summary Edit or restore a flower variety
+ */
+export const updateCustomBouquetStem = async (id: string,
+    customBouquetStemUpdate: CustomBouquetStemUpdate, options?: Parameters<typeof customFetch>[1]): Promise<AdminCustomBouquetStem> => {
+
+  return customFetch<AdminCustomBouquetStem>(getUpdateCustomBouquetStemUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(customBouquetStemUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateCustomBouquetStemMutationOptions = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCustomBouquetStem>>, TError,{id: string;data: BodyType<CustomBouquetStemUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateCustomBouquetStem>>, TError,{id: string;data: BodyType<CustomBouquetStemUpdate>}, TContext> => {
+
+const mutationKey = ['updateCustomBouquetStem'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateCustomBouquetStem>>, {id: string;data: BodyType<CustomBouquetStemUpdate>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateCustomBouquetStem(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateCustomBouquetStemMutationResult = NonNullable<Awaited<ReturnType<typeof updateCustomBouquetStem>>>
+    export type UpdateCustomBouquetStemMutationBody = BodyType<CustomBouquetStemUpdate>
+    export type UpdateCustomBouquetStemMutationError = ErrorType<ErrorEnvelope>
+
+    /**
+ * @summary Edit or restore a flower variety
+ */
+export const useUpdateCustomBouquetStem = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCustomBouquetStem>>, TError,{id: string;data: BodyType<CustomBouquetStemUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateCustomBouquetStem>>,
+        TError,
+        {id: string;data: BodyType<CustomBouquetStemUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdateCustomBouquetStemMutationOptions(options));
+    }
+
+export const getArchiveCustomBouquetStemUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/custom-bouquet/stems/${id}`
+}
+
+/**
+ * @summary Archive a flower variety without removing order history
+ */
+export const archiveCustomBouquetStem = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<AdminCustomBouquetStem> => {
+
+  return customFetch<AdminCustomBouquetStem>(getArchiveCustomBouquetStemUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getArchiveCustomBouquetStemMutationOptions = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof archiveCustomBouquetStem>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof archiveCustomBouquetStem>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['archiveCustomBouquetStem'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof archiveCustomBouquetStem>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  archiveCustomBouquetStem(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ArchiveCustomBouquetStemMutationResult = NonNullable<Awaited<ReturnType<typeof archiveCustomBouquetStem>>>
+
+    export type ArchiveCustomBouquetStemMutationError = ErrorType<ErrorEnvelope>
+
+    /**
+ * @summary Archive a flower variety without removing order history
+ */
+export const useArchiveCustomBouquetStem = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof archiveCustomBouquetStem>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof archiveCustomBouquetStem>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getArchiveCustomBouquetStemMutationOptions(options));
+    }
 
 export const getAdjustCustomBouquetStemStockUrl = (id: string,) => {
 
