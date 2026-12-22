@@ -91,12 +91,12 @@ function burst(ox,oy){
  (function loop(now){const k=Math.min(2.5,(now-last)/16.7);last=now;const T=now-t0;
   cx.clearRect(0,0,W,H);
   if(T<350){const f=1-T/350,gr=cx.createRadialGradient(ox,oy,0,ox,oy,260*sc+T*.9);gr.addColorStop(0,`rgba(255,235,190,${.9*f})`);gr.addColorStop(.4,`rgba(255,120,60,${.35*f})`);gr.addColorStop(1,'rgba(255,120,60,0)');cx.fillStyle=gr;cx.fillRect(0,0,W,H)}
-  const gr=T<1300?0:Math.min(.16,(T-1300)/9000);let alive=false;
+   const gr=T<320?0:Math.min(.78,(T-320)/700);let alive=false;
   for(const p of parts){
    if(!p.done){ if(T<p.delay){alive=true;continue}
-    const drag=Math.pow(T<1300?.972:.985,k);p.vx*=drag;p.vy=p.vy*drag+gr*k*sc;
-    p.vx+=Math.sin(T*.004+p.ph)*.05*k*(T>1300?1:.2);
-    if(T>1600&&p.vy>2.3*sc)p.vy=2.3*sc; // terminal fall speed
+     const drag=Math.pow(T<900?.988:.994,k);p.vx*=drag;p.vy=p.vy*drag+gr*k*sc;
+     p.vx+=Math.sin(T*.004+p.ph)*.05*k*(T>900?1:.2);
+     if(T>900&&p.vy>4.8*sc)p.vy=4.8*sc; // terminal fall speed
     p.x+=p.vx*k;p.y+=p.vy*k;p.rot+=p.vr*k;p.flip+=p.fv*k;
     if(p.y>=p.gy){p.y=p.gy;p.done=true;p.flip=.5+Math.random()*.6;p.rot=Math.random()*6.28}
     else alive=true}
