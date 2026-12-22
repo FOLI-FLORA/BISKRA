@@ -36,6 +36,7 @@ A luxury static storefront for Foli FLORA flower arrangements, keepsake gifts, p
 ## Architecture decisions
 
 - Individual flower sales reuse the custom-bouquet stem inventory and reservation logic; keep one stock source for custom and standalone orders.
+- For the planned Cloudflare Worker migration, store provider credentials in GitHub Actions Secrets and have the deploy workflow inject runtime credentials into the Worker. Never expose them in browser code.
 
 ## Product
 
