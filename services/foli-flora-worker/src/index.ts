@@ -15,7 +15,9 @@ import {
   ListOrdersQueryParams,
   ListStockMovementsQueryParams,
   PlaceOrderBody,
+  RequestBouquetBuilderImageUploadBody,
   RequestProductImageUploadBody,
+  UpdateBouquetBuilderSettingsBody,
   UpdateCategoryBody,
   UpdateCategoryParams,
   UpdateCustomBouquetStemBody,
@@ -33,8 +35,9 @@ import {
 import { readCatalog, mutateCatalog } from "./catalog";
 import { handleAdminAuth, hasValidAdminSession, AdminLoginRateLimiter } from "./auth";
 import { defaultStoreSettings, readStoreState, transactStoreState } from "./firebase";
-import { CUSTOM_BOUQUET_SIZES, DEFAULT_STEMS, FLORIST_MIX_STEMS, FLORIST_MIX_UNIT_PRICE_DZD } from "./stems";
+import { DEFAULT_BOUQUET_BUILDER_SETTINGS } from "./bouquet-builder";
 import type { Catalog, CatalogProduct, Env, OrderLine, StoreOrder, StoreState, StockMovement } from "./types";
+import type { BouquetBuilderSettings } from "@workspace/api-zod";
 
 const API_PREFIX = "/api";
 const CORE_CATEGORY_NAME = "Bouquet du jour";
@@ -58,9 +61,20 @@ function stemIdBase(name: string, variety: string): string {
   return (normalized || "flower").slice(0, 80).replace(/-+$/g, "");
 }
 
+function validateStemImages(urls: string[] | undefined, imageUrl: string | null | undefined, env: Env): string[] {
+  const images = urls ?? (imageUrl ? [imageUrl] : []);
+  if (images.length > 10 || images.some((url) => !isCloudinaryImageUrl(url, env))) {
+    throw new HttpError(400, "Flower photos must be secure Cloudinary image URLs, with no more than 10 photos per flower.");
+  }
+  return [...new Set(images)];
+}
+
 function adminStem(stem: StoreState["stems"][string]) {
+  const imageUrls = stem.imageUrls?.length ? stem.imageUrls : stem.imageUrl ? [stem.imageUrl] : [];
   return {
     ...stem,
+    imageUrls,
+    imageUrl: imageUrls[0] ?? null,
     isActive: stem.isActive !== false,
     availableStock: stem.stockOnHand - stem.reservedStock,
   };
@@ -275,25 +289,87 @@ function isCloudinaryHeroVideoUrl(value: string | null, env: Env): boolean {
   }
 }
 
-async function cloudinaryUploadRequest(env: Env): Promise<{
+function isCloudinaryImageUrl(value: string | null, env: Env): boolean {
+  if (value === null) return true;
+  if (!env.CLOUDINARY_CLOUD_NAME) return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:"
+      && url.hostname === "res.cloudinary.com"
+      && url.pathname.startsWith(`/${env.CLOUDINARY_CLOUD_NAME}/image/upload/`);
+  } catch {
+    return false;
+  }
+}
+
+function validateBouquetBuilderSettings(settings: BouquetBuilderSettings, state: StoreState, env: Env): void {
+  const stemIds = new Set(Object.keys(state.stems));
+  const enabledStemIds = new Set(settings.enabledStemIds);
+  if (settings.enabledStemIds.length === 0
+    || settings.enabledStemIds.some((id) => !stemIds.has(id))
+    || settings.floristMixStemIds.some((id) => !enabledStemIds.has(id) || !stemIds.has(id))) {
+    throw new HttpError(400, "Choose available flower varieties for the bouquet builder and florist mix.");
+  }
+  if (!settings.floristMixStemIds.some((id) => state.stems[id]?.isActive !== false)) {
+    throw new HttpError(400, "The florist mix must include at least one active flower variety.");
+  }
+  for (const size of Object.values(settings.sizes)) {
+    if (size.min > size.max) throw new HttpError(400, "Each bouquet size must have a minimum no greater than its maximum.");
+  }
+  const activeWraps = settings.wrappingOptions.filter((option) => option.isActive);
+  if (activeWraps.length === 0 || new Set(settings.wrappingOptions.map((option) => option.id)).size !== settings.wrappingOptions.length) {
+    throw new HttpError(400, "Keep at least one active wrapping option and use unique option IDs.");
+  }
+  for (const option of settings.wrappingOptions) {
+    if (!isCloudinaryImageUrl(option.imageUrl, env)) {
+      throw new HttpError(400, "Wrapping images must be secure Cloudinary image URLs.");
+    }
+  }
+  if (!isCloudinaryImageUrl(settings.foliageImageUrl, env)) {
+    throw new HttpError(400, "The foliage image must be a secure Cloudinary image URL.");
+  }
+  for (const [stemId, urls] of Object.entries(settings.flowerImages)) {
+    if (!stemIds.has(stemId) || urls.some((url) => !isCloudinaryImageUrl(url, env))) {
+      throw new HttpError(400, "Flower images must use known flower IDs and secure Cloudinary image URLs.");
+    }
+  }
+}
+
+async function cloudinaryUploadRequest(env: Env, folder = "foli-flora/uploads", optimizedWidth = 0): Promise<{
   uploadURL: string;
   imageUrl: string;
-  uploadParameters: { api_key: string; timestamp: number; public_id: string; signature: string };
+  uploadParameters: {
+    api_key: string;
+    timestamp: number;
+    public_id: string;
+    signature: string;
+    allowed_formats: string;
+    max_file_size: number;
+  };
 }> {
   if (!env.CLOUDINARY_CLOUD_NAME || !env.CLOUDINARY_API_KEY || !env.CLOUDINARY_API_SECRET) {
     throw new HttpError(503, "Cloudinary image uploads are not configured.");
   }
   const timestamp = Math.floor(Date.now() / 1000);
+  const allowedFormats = "jpg,png,webp";
+  const maxFileSize = 10 * 1024 * 1024;
   const publicIdBytes = new Uint8Array(18);
   crypto.getRandomValues(publicIdBytes);
-  const publicId = `foli-flora/uploads/${[...publicIdBytes].map((byte) => byte.toString(16).padStart(2, "0")).join("")}`;
-  const signature = toHex(await cloudinaryDigest(`public_id=${publicId}&timestamp=${timestamp}${env.CLOUDINARY_API_SECRET}`));
+  const publicId = `${folder}/${[...publicIdBytes].map((byte) => byte.toString(16).padStart(2, "0")).join("")}`;
+  const signature = toHex(await cloudinaryDigest(`allowed_formats=${allowedFormats}&max_file_size=${maxFileSize}&public_id=${publicId}&timestamp=${timestamp}${env.CLOUDINARY_API_SECRET}`));
   const uploadURL = `https://api.cloudinary.com/v1_1/${encodeURIComponent(env.CLOUDINARY_CLOUD_NAME)}/image/upload`;
-  const imageUrl = `https://res.cloudinary.com/${env.CLOUDINARY_CLOUD_NAME}/image/upload/${publicId}`;
+  const imageUrl = `https://res.cloudinary.com/${env.CLOUDINARY_CLOUD_NAME}/image/upload/${optimizedWidth ? `c_limit,w_${optimizedWidth}/f_webp/q_auto/` : ""}${publicId}`;
   return {
     uploadURL,
     imageUrl,
-    uploadParameters: { api_key: env.CLOUDINARY_API_KEY, timestamp, public_id: publicId, signature },
+    uploadParameters: {
+      api_key: env.CLOUDINARY_API_KEY,
+      timestamp,
+      public_id: publicId,
+      signature,
+      allowed_formats: allowedFormats,
+      max_file_size: maxFileSize,
+    },
   };
 }
 
@@ -333,28 +409,34 @@ async function placeOrder(env: Env, input: unknown): Promise<Response> {
 
     const plannedStemCounts = new Map<string, number>();
     const customItems: OrderLine[] = [];
+    const builder = next.settings.bouquetBuilder;
+    if (customBouquets.length && !builder.enabled) {
+      throw new HttpError(409, "Custom bouquets are temporarily unavailable.");
+    }
     const availableForStem = (stemId: string) => {
       const stem = next.stems[stemId];
       return stem ? stem.stockOnHand - stem.reservedStock - (plannedStemCounts.get(stemId) ?? 0) : 0;
     };
     for (const bouquet of customBouquets) {
-      const size = CUSTOM_BOUQUET_SIZES[bouquet.size];
+      const size = builder.sizes[bouquet.size];
       if (bouquet.stemCount < size.min || bouquet.stemCount > size.max) {
         throw new HttpError(400, "The custom bouquet selection is invalid.");
       }
+      const wrappingOption = builder.wrappingOptions.find((option) => option.id === bouquet.wrappingColor && option.isActive);
+      if (!wrappingOption) throw new HttpError(400, "Choose an available wrapping option.");
       const selected = new Map<string, number>();
       if (bouquet.mode === "pick") {
         for (const selection of bouquet.stems) {
-          if (!next.stems[selection.stemId] || next.stems[selection.stemId].isActive === false) {
+          if (!builder.enabledStemIds.includes(selection.stemId)
+            || !next.stems[selection.stemId] || next.stems[selection.stemId].isActive === false) {
             throw new HttpError(409, "One or more selected flowers are no longer available.");
           }
           selected.set(selection.stemId, (selected.get(selection.stemId) ?? 0) + selection.quantity);
         }
       } else {
-        const mixStems = FLORIST_MIX_STEMS.filter((stemId) => next.stems[stemId]?.isActive !== false && next.stems[stemId]);
-        if (mixStems.length === 0) {
-          mixStems.push(...Object.values(next.stems).filter((stem) => stem.isActive !== false).map((stem) => stem.id).sort());
-        }
+        const mixStems = builder.floristMixStemIds.filter((stemId) =>
+          builder.enabledStemIds.includes(stemId) && next.stems[stemId]?.isActive !== false && next.stems[stemId],
+        );
         if (mixStems.length === 0) throw new HttpError(409, "The florist mix has no active flower varieties.");
         let cursor = 0;
         while ([...selected.values()].reduce((sum, count) => sum + count, 0) < bouquet.stemCount && cursor < bouquet.stemCount * mixStems.length) {
@@ -381,11 +463,11 @@ async function placeOrder(env: Env, input: unknown): Promise<Response> {
           name: stem.name,
           variety: stem.variety,
           quantity,
-          unitPriceDzd: bouquet.mode === "florist" ? FLORIST_MIX_UNIT_PRICE_DZD : stem.unitPriceDzd,
+          unitPriceDzd: bouquet.mode === "florist" ? builder.floristMixUnitPriceDzd : stem.unitPriceDzd,
         };
       });
       const stemsTotal = bouquet.mode === "florist"
-        ? stemCount * FLORIST_MIX_UNIT_PRICE_DZD
+        ? stemCount * builder.floristMixUnitPriceDzd
         : stems.reduce((sum, stem) => sum + stem.unitPriceDzd * stem.quantity, 0);
       customItems.push({
         productId: null,
@@ -395,7 +477,7 @@ async function placeOrder(env: Env, input: unknown): Promise<Response> {
         customDetails: {
           mode: bouquet.mode,
           size: bouquet.size,
-          wrappingColor: bouquet.wrappingColor,
+          wrappingColor: wrappingOption.id,
           wrappingFeeDzd: size.wrappingFeeDzd,
           stemCount,
           stems,
@@ -560,6 +642,7 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
 
   const requiresAdmin = path.startsWith(`${API_PREFIX}/admin/`)
     || path === `${API_PREFIX}/storage/uploads/request-url`
+    || path === `${API_PREFIX}/storage/bouquet-builder-uploads/request-url`
     || path === `${API_PREFIX}/storage/hero-videos/request-url`;
   if (requiresAdmin && !await hasValidAdminSession(request, env)) {
     return json({ error: "Admin session required." }, 401);
@@ -587,9 +670,20 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
   }
   if (path === `${API_PREFIX}/custom-bouquet/stems` && method === "GET") {
     const state = await readStoreState(env);
-    return json(Object.values(state.stems).filter((stem) => stem.isActive !== false).map(({ id, name, variety, category, unitPriceDzd, color, imageUrl, stockOnHand, reservedStock }) => ({
-      id, name, variety, category, unitPriceDzd, color, imageUrl: imageUrl ?? null, availableStock: stockOnHand - reservedStock,
-    })));
+    return json(Object.values(state.stems).filter((stem) => stem.isActive !== false).map((stem) => {
+      const imageUrls = stem.imageUrls?.length ? stem.imageUrls : stem.imageUrl ? [stem.imageUrl] : [];
+      return {
+        id: stem.id,
+        name: stem.name,
+        variety: stem.variety,
+        category: stem.category,
+        unitPriceDzd: stem.unitPriceDzd,
+        color: stem.color,
+        imageUrl: imageUrls[0] ?? null,
+        imageUrls,
+        availableStock: stem.stockOnHand - stem.reservedStock,
+      };
+    }));
   }
   if (path === `${API_PREFIX}/orders` && method === "POST") return placeOrder(env, await readJson(request));
 
@@ -705,6 +799,7 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
   }
   if (path === `${API_PREFIX}/admin/custom-bouquet/stems` && method === "POST") {
     const body = valid(CreateCustomBouquetStemBody, await readJson(request));
+    const imageUrls = validateStemImages(body.imageUrls, body.imageUrl, env);
     const created = await transactStoreState(env, (current) => {
       const next: StoreState = structuredClone(current);
       const base = stemIdBase(body.name, body.variety);
@@ -717,7 +812,8 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
         category: body.category,
         unitPriceDzd: body.unitPriceDzd,
         color: body.color.toLowerCase(),
-        imageUrl: body.imageUrl ?? null,
+        imageUrl: imageUrls[0] ?? null,
+        imageUrls,
         stockOnHand: body.stockOnHand,
         reservedStock: 0,
         isActive: true,
@@ -740,9 +836,15 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
       if (!stem) throw new HttpError(404, "Flower variety not found.");
       const stockOnHand = body.stockOnHand ?? stem.stockOnHand;
       if (stockOnHand < stem.reservedStock) throw new HttpError(400, "Stock cannot be lower than stems reserved for pending orders.");
+      const imageUrls = body.imageUrls !== undefined || body.imageUrl !== undefined
+        ? validateStemImages(body.imageUrls, body.imageUrl, env)
+        : stem.imageUrls?.length ? stem.imageUrls : stem.imageUrl ? [stem.imageUrl] : [];
       const updatedStem = {
         ...stem,
         ...body,
+        ...(body.imageUrls !== undefined || body.imageUrl !== undefined
+          ? { imageUrls, imageUrl: imageUrls[0] ?? null }
+          : { imageUrls }),
         ...(body.name !== undefined ? { name: body.name.trim() } : {}),
         ...(body.variety !== undefined ? { variety: body.variety.trim() } : {}),
         ...(body.color !== undefined ? { color: body.color.toLowerCase() } : {}),
@@ -819,6 +921,7 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
       throw new HttpError(400, "Hero video URLs must be secure Cloudinary video URLs or null.");
     }
     const updated = await transactStoreState(env, (current) => {
+      if (body.bouquetBuilder) validateBouquetBuilderSettings(body.bouquetBuilder, current, env);
       const next = structuredClone(current);
       next.settings = {
         ...body,
@@ -826,8 +929,20 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
         featuredProductIds: body.featuredProductIds ?? null,
         heroFlowerBagVideoUrl: body.heroFlowerBagVideoUrl,
         heroFloralEditVideoUrl: body.heroFloralEditVideoUrl,
+        bouquetBuilder: body.bouquetBuilder ?? current.settings.bouquetBuilder ?? DEFAULT_BOUQUET_BUILDER_SETTINGS,
       };
       return { next, result: next.settings };
+    });
+    return json(updated);
+  }
+  if (path === `${API_PREFIX}/admin/bouquet-builder` && method === "PUT") {
+    const settings = valid(UpdateBouquetBuilderSettingsBody, await readJson(request));
+    const current = await readStoreState(env);
+    validateBouquetBuilderSettings(settings, current, env);
+    const updated = await transactStoreState(env, (stored) => {
+      const next = structuredClone(stored);
+      next.settings.bouquetBuilder = settings;
+      return { next, result: next.settings.bouquetBuilder };
     });
     return json(updated);
   }
@@ -871,6 +986,14 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
   if (path === `${API_PREFIX}/storage/uploads/request-url` && method === "POST") {
     valid(RequestProductImageUploadBody, await readJson(request));
     return json(await cloudinaryUploadRequest(env));
+  }
+  if (path === `${API_PREFIX}/storage/bouquet-builder-uploads/request-url` && method === "POST") {
+    const body = valid(RequestBouquetBuilderImageUploadBody, await readJson(request));
+    return json(await cloudinaryUploadRequest(
+      env,
+      "foli-flora/bouquet-builder/uploads",
+      body.purpose === "flower" ? 300 : body.purpose === "wrapping" ? 900 : 220,
+    ));
   }
   if (path === `${API_PREFIX}/storage/hero-videos/request-url` && method === "POST") {
     return json(await cloudinaryHeroVideoUploadRequest(env, await readJson(request)));

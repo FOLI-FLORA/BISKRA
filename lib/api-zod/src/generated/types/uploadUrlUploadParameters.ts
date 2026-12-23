@@ -11,4 +11,6 @@ export type UploadUrlUploadParameters = {
   timestamp: number;
   public_id: string;
   signature: string;
+  allowed_formats: string;
+  max_file_size: number;
 };

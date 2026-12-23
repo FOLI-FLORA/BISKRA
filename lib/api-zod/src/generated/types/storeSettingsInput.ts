@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { BouquetBuilderSettings } from './bouquetBuilderSettings';
 
 export interface StoreSettingsInput {
   /**
@@ -32,4 +33,5 @@ export interface StoreSettingsInput {
      * @nullable
      */
   heroFloralEditVideoUrl: string | null;
+  bouquetBuilder?: BouquetBuilderSettings;
 }

@@ -8,12 +8,15 @@
 import type { CustomBouquetInputMode } from './customBouquetInputMode';
 import type { CustomBouquetInputSize } from './customBouquetInputSize';
 import type { CustomBouquetInputStemsItem } from './customBouquetInputStemsItem';
-import type { CustomBouquetInputWrappingColor } from './customBouquetInputWrappingColor';
 
 export interface CustomBouquetInput {
   mode: CustomBouquetInputMode;
   size: CustomBouquetInputSize;
-  wrappingColor: CustomBouquetInputWrappingColor;
+  /**
+     * @minLength 1
+     * @maxLength 40
+     */
+  wrappingColor: string;
   /**
      * @minimum 1
      * @maximum 21

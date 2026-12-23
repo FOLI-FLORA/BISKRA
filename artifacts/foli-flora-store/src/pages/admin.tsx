@@ -7,10 +7,11 @@ import { BrowserQRCodeReader } from '@zxing/browser';
 import {
   Archive, ArrowDownToLine, ArrowUpRight, Boxes, Check, CircleAlert,
   Flower2, FolderOpen, ImagePlus, LayoutDashboard, LoaderCircle, LogOut, Mail, Menu,
-  Package, Plus, QrCode as QrCodeIcon, RefreshCw, Search, Settings2, ShoppingBasket, Trash2, Video, X,
+  Package, Phone, Plus, QrCode as QrCodeIcon, RefreshCw, Search, Settings2, ShoppingBasket, Trash2, Video, X,
 } from 'lucide-react';
 import { LanguageSwitcher, useLocale } from '@/lib/locale';
 import type { Locale } from '@/lib/locale';
+import { AdminBouquetBuilderPage } from '@/pages/admin-bouquet-builder';
 import { apiCredentials, apiUrl } from '@/lib/api-url';
 import {
   getGetAdminDashboardQueryKey, getGetStoreSettingsQueryKey, getListAdminProductsQueryKey,
@@ -29,6 +30,14 @@ import type {
 
 const money = (amount: number, locale: Locale) => `${Math.round(amount).toLocaleString(`${locale}-DZ`)} ${locale === 'ar' ? 'دج' : 'DA'}`;
 const readableDate = (date?: string, locale: Locale = 'en') => date ? new Intl.DateTimeFormat(`${locale}-DZ`, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(date)) : '—';
+function phoneCallHref(phone: string): string | null {
+  const dialString = phone
+    .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x660))
+    .replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 0x6f0))
+    .replace(/[^\d+]/g, '')
+    .replace(/(?!^)\+/g, '');
+  return /\d/.test(dialString) ? `tel:${dialString}` : null;
+}
 const statusNames: Record<string, string> = {
   pending: 'Awaiting review', confirmed: 'Confirmed', rejected: 'Rejected', preparing: 'Preparing',
   ready: 'Ready for delivery', delivered: 'Delivered', cancelled: 'Cancelled',
@@ -87,6 +96,7 @@ const navigation = [
   { href: '/admin/categories', label: 'Categories', icon: FolderOpen },
   { href: '/admin/orders', label: 'Orders', icon: ShoppingBasket },
   { href: '/admin/inventory', label: 'Inventory', icon: Boxes },
+  { href: '/admin/bouquet-builder', label: 'Bouquet builder', icon: Flower2 },
   { href: '/admin/settings', label: 'Store settings', icon: Settings2 },
 ];
 
@@ -129,6 +139,7 @@ export function AdminApp() {
         {path === '/admin/categories' && <CategoriesPage />}
         {path === '/admin/orders' && <OrdersPage />}
         {path === '/admin/inventory' && <InventoryPage />}
+        {path === '/admin/bouquet-builder' && <AdminBouquetBuilderPage />}
         {path === '/admin/settings' && <SettingsPage />}
       </main>
     </div>
@@ -436,7 +447,7 @@ function OrdersPage() {
   }
   return <div><PageHeading eyebrow="Customer care / order book" title="Orders" text="Review each request, confirm the details, and move it through preparation and delivery." />
     <div className="mb-4 flex items-center gap-2 overflow-x-auto pb-2">{states.map((state) => <button key={state} type="button" onClick={() => setFilter(state)} className={`shrink-0 border px-3 py-2 text-[9px] uppercase tracking-[.12em] ${filter === state ? 'border-[#34241d] bg-[#34241d] text-[#f8f4ec]' : 'border-[#ded2c0] text-[#7f6d5c] hover:border-[#a94e36]'}`}>{state === 'all' ? t('All orders') : t(statusNames[state])}</button>)}</div>
-    {query.isLoading ? <div className="admin-panel"><LoadingRows rows={5} /></div> : query.isError ? <ErrorState error={query.error} retry={() => void query.refetch()} /> : <div className="admin-panel overflow-hidden">{query.data?.length ? <div className="overflow-x-auto"><table className="admin-table w-full min-w-[970px] text-left"><thead><tr>{['Order', 'Customer', 'Pieces', 'Received', 'Delivery date', 'Total', 'Status', 'Review'].map((head) => <th key={head} className="px-4 py-3">{t(head)}</th>)}</tr></thead><tbody>{query.data.map((order) => { const priorityDate = order.deliveryDate ?? order.scheduledDate; return <tr key={order.id}><td className="px-4 py-4 text-xs font-semibold">{order.orderNumber}</td><td className="px-4 py-4"><p className="text-xs">{order.customerName}</p><p className="mt-1 text-[10px] text-[#8c7967]">{order.customerPhone}</p></td><td className="px-4 py-4 text-xs">{order.items.reduce((count, item) => count + item.quantity, 0)} {t('items')}</td><td className="px-4 py-4 text-[10px] text-[#8c7967]">{readableDate(order.createdAt, locale)}</td><td className="px-4 py-4 text-xs">{priorityDate ? readableDate(priorityDate, locale) : t('Not scheduled')}</td><td className="px-4 py-4 text-xs">{money(order.totalDzd, locale)}</td><td className="px-4 py-4"><span className={statusClass(order.status)}>{t(statusNames[order.status])}</span></td><td className="px-4 py-4"><button className="admin-button !min-h-8" type="button" onClick={() => { setSelected(order); setDeliveryDateDraft(order.deliveryDate ?? ''); setMessage(''); }}>{t('Open order')}</button></td></tr>; })}</tbody></table></div> : <EmptyState title="A quiet order book" copy="New customer orders appear here for review. Inventory is reserved when a customer submits." />}</div>}
+    {query.isLoading ? <div className="admin-panel"><LoadingRows rows={5} /></div> : query.isError ? <ErrorState error={query.error} retry={() => void query.refetch()} /> : <div className="admin-panel overflow-hidden">{query.data?.length ? <div className="overflow-x-auto"><table className="admin-table w-full min-w-[970px] text-left"><thead><tr>{['Order', 'Customer', 'Pieces', 'Received', 'Delivery date', 'Total', 'Status', 'Review'].map((head) => <th key={head} className="px-4 py-3">{t(head)}</th>)}</tr></thead><tbody>{query.data.map((order) => { const priorityDate = order.deliveryDate ?? order.scheduledDate; const callHref = phoneCallHref(order.customerPhone); return <tr key={order.id}><td className="px-4 py-4 text-xs font-semibold">{order.orderNumber}</td><td className="px-4 py-4"><p className="text-xs">{order.customerName}</p>{callHref ? <a href={callHref} aria-label={`${t('Call customer')} ${order.customerPhone}`} className="mt-1 block w-fit text-[10px] text-[#8c7967] underline decoration-transparent underline-offset-2 hover:text-[#a94e36] hover:decoration-current">{order.customerPhone}</a> : <p className="mt-1 text-[10px] text-[#8c7967]">{order.customerPhone}</p>}</td><td className="px-4 py-4 text-xs">{order.items.reduce((count, item) => count + item.quantity, 0)} {t('items')}</td><td className="px-4 py-4 text-[10px] text-[#8c7967]">{readableDate(order.createdAt, locale)}</td><td className="px-4 py-4 text-xs">{priorityDate ? readableDate(priorityDate, locale) : t('Not scheduled')}</td><td className="px-4 py-4 text-xs">{money(order.totalDzd, locale)}</td><td className="px-4 py-4"><span className={statusClass(order.status)}>{t(statusNames[order.status])}</span></td><td className="px-4 py-4"><button className="admin-button !min-h-8" type="button" onClick={() => { setSelected(order); setDeliveryDateDraft(order.deliveryDate ?? ''); setMessage(''); }}>{t('Open order')}</button></td></tr>; })}</tbody></table></div> : <EmptyState title="A quiet order book" copy="New customer orders appear here for review. Inventory is reserved when a customer submits." />}</div>}
     {selected && <Overlay title={t('Order {number}', { number: selected.orderNumber })} onClose={() => setSelected(null)}>
       <OverlayHeading label={t('Order {number}', { number: selected.orderNumber })} onClose={() => setSelected(null)} />
       <div className="grid gap-5 px-5 py-5 sm:grid-cols-[1fr_.85fr] sm:px-7">
@@ -447,7 +458,9 @@ function OrdersPage() {
           </div>
           <div className="mt-5 space-y-3 border-y border-[#e5dacb] py-4 text-xs">
             <p className="flex items-center gap-2"><Mail size={14} className="text-[#a94e36]" />{selected.customerEmail || t('No email provided')}</p>
-            <p>{selected.customerPhone}</p>
+            {phoneCallHref(selected.customerPhone)
+              ? <a href={phoneCallHref(selected.customerPhone) ?? undefined} aria-label={`${t('Call customer')} ${selected.customerPhone}`} className="inline-flex items-center gap-2 text-[#a94e36] hover:underline"><Phone size={14} />{selected.customerPhone}</a>
+              : <p>{selected.customerPhone}</p>}
             <p className="font-medium text-[#3a271b]">{t(selected.fulfillment === 'pickup' ? 'Pickup from atelier' : 'Delivery')}</p>
             <p className="leading-5 text-[#756554]">{selected.deliveryAddress}</p>
             {selected.scheduledDate && <p>{t('Requested date')}: {readableDate(selected.scheduledDate, locale)}</p>}
@@ -549,10 +562,10 @@ type StemDraft = {
   unitPriceDzd: string;
   color: string;
   stockOnHand: string;
-  imageUrl: string;
+  imageUrls: string[];
 };
 const blankStemDraft = (): StemDraft => ({
-  name: '', variety: '', category: 'other', unitPriceDzd: '500', color: '#9db99a', stockOnHand: '0', imageUrl: '',
+  name: '', variety: '', category: 'other', unitPriceDzd: '500', color: '#9db99a', stockOnHand: '0', imageUrls: [],
 });
 
 function CustomStemInventoryPanel() {
@@ -593,42 +606,52 @@ function CustomStemInventoryPanel() {
       unitPriceDzd: String(stem.unitPriceDzd),
       color: stem.color,
       stockOnHand: String(stem.stockOnHand),
-      imageUrl: stem.imageUrl ?? '',
+      imageUrls: stem.imageUrls?.length ? [...stem.imageUrls] : stem.imageUrl ? [stem.imageUrl] : [],
     } : blankStemDraft());
     setFormOpen(true);
   }
 
-  async function uploadStemImage(file?: File) {
-    if (!file) return;
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-      setFormError(t('Choose a JPG, PNG, or WebP image.'));
+  async function uploadStemImages(files?: FileList | null) {
+    const selected = Array.from(files ?? []);
+    if (!selected.length) return;
+    const availableSlots = 10 - draft.imageUrls.length;
+    if (selected.length > availableSlots) {
+      setFormError(t('Each flower can have up to 10 photos. You can add {count} more.', { count: availableSlots }));
       return;
     }
-    if (file.size > 10 * 1024 * 1024) {
-      setFormError(t('Images must be 10 MB or smaller.'));
+    if (selected.some((file) => !['image/jpeg', 'image/png', 'image/webp'].includes(file.type))) {
+      setFormError(t('Choose JPG, PNG, or WebP photos.'));
+      return;
+    }
+    if (selected.some((file) => file.size > 10 * 1024 * 1024)) {
+      setFormError(t('Each image must be 10 MB or smaller.'));
       return;
     }
     setBusyUpload(true);
     setFormError('');
+    const imageUrls = [...draft.imageUrls];
     try {
-      const response = await uploadRequest.mutateAsync({
-        data: { name: file.name, size: file.size, contentType: file.type as 'image/jpeg' | 'image/png' | 'image/webp' },
-      });
-      const uploadParameters = (response as typeof response & {
-        uploadParameters?: Record<string, string | number>;
-      }).uploadParameters;
-      let result: Response;
-      if (uploadParameters) {
-        const form = new FormData();
-        form.append('file', file);
-        for (const [key, value] of Object.entries(uploadParameters)) form.append(key, String(value));
-        result = await fetch(response.uploadURL, { method: 'POST', body: form });
-      } else {
-        result = await fetch(response.uploadURL, { method: 'PUT', headers: { 'Content-Type': file.type }, body: file });
+      for (const file of selected) {
+        const response = await uploadRequest.mutateAsync({
+          data: { name: file.name, size: file.size, contentType: file.type as 'image/jpeg' | 'image/png' | 'image/webp' },
+        });
+        const uploadParameters = (response as typeof response & {
+          uploadParameters?: Record<string, string | number>;
+        }).uploadParameters;
+        let result: Response;
+        if (uploadParameters) {
+          const form = new FormData();
+          form.append('file', file);
+          for (const [key, value] of Object.entries(uploadParameters)) form.append(key, String(value));
+          result = await fetch(response.uploadURL, { method: 'POST', body: form });
+        } else {
+          result = await fetch(response.uploadURL, { method: 'PUT', headers: { 'Content-Type': file.type }, body: file });
+        }
+        if (!result.ok) throw new Error(`Image upload failed (${result.status}).`);
+        const uploaded = await result.json() as { secure_url?: string };
+        imageUrls.push(uploaded.secure_url ?? response.imageUrl);
+        setDraft((current) => ({ ...current, imageUrls: [...imageUrls] }));
       }
-      if (!result.ok) throw new Error(`Image upload failed (${result.status}).`);
-      const uploaded = await result.json() as { secure_url?: string };
-      setDraft((current) => ({ ...current, imageUrl: uploaded.secure_url ?? response.imageUrl }));
     } catch (error) {
       setFormError(t(error instanceof Error ? error.message : 'Image upload failed.'));
     } finally {
@@ -658,16 +681,15 @@ function CustomStemInventoryPanel() {
       unitPriceDzd,
       color: draft.color.toLowerCase(),
       stockOnHand,
+      imageUrl: draft.imageUrls[0] ?? null,
+      imageUrls: draft.imageUrls,
     };
     const onSuccess = () => {
       void invalidateStems();
       setFormOpen(false);
     };
-    if (editing) {
-      update.mutate({ id: editing.id, data: { ...fields, imageUrl: draft.imageUrl || null } }, { onSuccess, onError: (error) => setFormError(t(error.message)) });
-    } else {
-      create.mutate({ data: { ...fields, ...(draft.imageUrl ? { imageUrl: draft.imageUrl } : {}) } }, { onSuccess, onError: (error) => setFormError(t(error.message)) });
-    }
+    if (editing) update.mutate({ id: editing.id, data: fields }, { onSuccess, onError: (error) => setFormError(t(error.message)) });
+    else create.mutate({ data: fields }, { onSuccess, onError: (error) => setFormError(t(error.message)) });
   }
 
   async function permanentlyDelete(stem: AdminCustomBouquetStem) {
@@ -726,8 +748,8 @@ function CustomStemInventoryPanel() {
         const available = stem.stockOnHand - stem.reservedStock;
         return <form key={stem.id} onSubmit={(event) => save(stem, event)} className="bg-[#fbf8f1] p-4">
           <div className="flex items-start gap-3">
-            {stem.imageUrl
-              ? <img src={stem.imageUrl} alt="" className="mt-1 h-10 w-10 shrink-0 rounded-full border border-black/10 object-cover" />
+            {(stem.imageUrls?.[0] ?? stem.imageUrl)
+              ? <img src={stem.imageUrls?.[0] ?? stem.imageUrl ?? ''} alt="" className="mt-1 h-10 w-10 shrink-0 rounded-full border border-black/10 object-cover" />
               : <span className="mt-1 h-7 w-7 shrink-0 rounded-full border border-black/10" style={{ backgroundColor: stem.color }} />}
             <div className="min-w-0 flex-1"><p className="text-xs font-medium">{stem.name} · {stem.variety}</p><p className="mt-1 text-[10px] text-[#887767]">{money(stem.unitPriceDzd, locale)} / {t('stem')}</p><span className={`status-pill mt-2 ${stem.isActive ? 'status-ready' : 'status-cancelled'}`}>{t(stem.isActive ? 'Live' : 'Archived')}</span></div>
             <div className="flex flex-wrap gap-1"><button type="button" className="admin-button !min-h-8 !px-2.5" onClick={() => openForm(stem)}>{t('Edit')}</button>{stem.isActive ? <button type="button" className="admin-button !min-h-8 !px-2.5 text-[#a94e36]" onClick={() => { if (!window.confirm(t('Archive “{name}”? It will leave the public flowers and bouquet builder. Existing orders stay unchanged.', { name: stem.name }))) return; setActionError(''); archive.mutate({ id: stem.id }, { onSuccess: () => void invalidateStems(), onError: (error) => setActionError(error.message) }); }} disabled={archive.isPending}><Archive size={13} /></button> : <button type="button" className="admin-button !min-h-8 !px-2.5" onClick={() => update.mutate({ id: stem.id, data: { isActive: true } }, { onSuccess: () => void invalidateStems(), onError: (error) => setActionError(error.message) })} disabled={update.isPending}>{t('Restore')}</button>}<button type="button" className="admin-button !min-h-8 !px-2.5 text-[#a94e36]" onClick={() => void permanentlyDelete(stem)} disabled={deletingStemId === stem.id} aria-label={t('Delete permanently')} title={t('Delete permanently')}><Trash2 size={13} /></button></div>
@@ -750,7 +772,23 @@ function CustomStemInventoryPanel() {
       <form className="space-y-4 px-5 py-5 sm:px-7" onSubmit={saveStem}>
         <div className="grid gap-4 sm:grid-cols-2"><Field label="Flower name"><input className="admin-input" maxLength={120} required value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} /></Field><Field label="Variety"><input className="admin-input" maxLength={120} required value={draft.variety} onChange={(event) => setDraft({ ...draft, variety: event.target.value })} /></Field></div>
         <div className="grid gap-4 sm:grid-cols-2"><Field label="Flower group"><select className="admin-input" value={draft.category} onChange={(event) => setDraft({ ...draft, category: event.target.value as CustomBouquetStemInput['category'] })}><option value="rose">{t('Rose')}</option><option value="carnation">{t('Carnation')}</option><option value="chrysanthemum">{t('Chrysanthemum')}</option><option value="other">{t('Other')}</option></select></Field><Field label="Color (hex)"><div className="flex gap-2"><input className="admin-input" value={draft.color} pattern="#[0-9a-fA-F]{6}" required onChange={(event) => setDraft({ ...draft, color: event.target.value })} /><input aria-label={t('Choose flower color')} className="h-10 w-12 shrink-0 border border-[#ddd2c2] bg-transparent p-1" type="color" value={/^#[0-9a-fA-F]{6}$/.test(draft.color) ? draft.color : '#9db99a'} onChange={(event) => setDraft({ ...draft, color: event.target.value })} /></div></Field></div>
-        <Field label="Flower image"><div className="space-y-3">{draft.imageUrl && <div className="relative aspect-[1.5] max-w-sm overflow-hidden border border-[#e5dacb] bg-[#e7dbc8]"><img src={draft.imageUrl} alt={t('Flower image {name}', { name: draft.name || draft.variety })} className="h-full w-full object-cover" /><button type="button" className="admin-button absolute right-2 top-2 !min-h-8 !px-2.5" onClick={() => setDraft((current) => ({ ...current, imageUrl: '' }))}><X size={13} />{t('Remove flower image')}</button></div>}<input className="admin-input" type="file" accept="image/jpeg,image/png,image/webp" disabled={busyUpload} onChange={(event) => { void uploadStemImage(event.currentTarget.files?.[0]); event.currentTarget.value = ''; }} />{busyUpload && <p className="flex items-center gap-2 text-[10px] text-[#887767]" role="status"><LoaderCircle size={13} className="animate-spin" />{t('Uploading…')}</p>}</div></Field>
+        <Field label="Flower images">
+          <div className="space-y-3">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {draft.imageUrls.map((url, index) => <div key={`${url}-${index}`} className="relative aspect-square overflow-hidden border border-[#e5dacb] bg-[#e7dbc8]">
+                <img src={url} alt={t('Flower image {name}', { name: `${draft.name || draft.variety} · ${index + 1}` })} className="h-full w-full object-cover" />
+                <span className="absolute bottom-1 left-1 bg-[#f5ecde]/90 px-1.5 py-0.5 text-[9px]">{index + 1}</span>
+                <button type="button" className="admin-button absolute right-1 top-1 !min-h-7 !px-2" aria-label={t('Remove flower image')} onClick={() => setDraft((current) => ({ ...current, imageUrls: current.imageUrls.filter((_, imageIndex) => imageIndex !== index) }))}><X size={13} /></button>
+              </div>)}
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              {draft.imageUrls.length < 10 && <label className="admin-button cursor-pointer"><input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={busyUpload} onChange={(event) => { void uploadStemImages(event.currentTarget.files); event.currentTarget.value = ''; }} /><ImagePlus size={14} />{t('Add flower photos')}</label>}
+              <span className="text-[10px] text-[#887767]">{t('{count} of 10 photos', { count: draft.imageUrls.length })}</span>
+            </div>
+            {busyUpload && <p className="flex items-center gap-2 text-[10px] text-[#887767]" role="status"><LoaderCircle size={13} className="animate-spin" />{t('Uploading…')}</p>}
+            <p className="text-[10px] leading-5 text-[#887767]">{t('The first photo is shown first in the store. You can add up to 10 photos for each flower.')}</p>
+          </div>
+        </Field>
         <div className="grid gap-4 sm:grid-cols-2"><Field label="Price per stem (DZD)"><input className="admin-input" type="number" min="0" max="100000000" step="1" required value={draft.unitPriceDzd} onChange={(event) => setDraft({ ...draft, unitPriceDzd: event.target.value })} /></Field><Field label="On-hand stock"><input className="admin-input" type="number" min={editing?.reservedStock ?? 0} step="1" required value={draft.stockOnHand} onChange={(event) => setDraft({ ...draft, stockOnHand: event.target.value })} /></Field></div>
         {formError && <p className="text-xs text-[#a94e36]" role="alert">{t(formError)}</p>}
         <div className="flex justify-end gap-2 border-t border-[#e5dacb] pt-4"><button type="button" className="admin-button" onClick={() => setFormOpen(false)}>{t('Cancel')}</button><button type="submit" className="admin-button admin-button-primary" disabled={busyUpload || create.isPending || update.isPending}>{(busyUpload || create.isPending || update.isPending) && <LoaderCircle size={14} className="animate-spin" />}{t('Save flower')}</button></div>

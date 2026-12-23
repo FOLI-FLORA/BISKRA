@@ -1,3 +1,5 @@
+import type { BouquetBuilderSettings } from "@workspace/api-zod";
+
 export type Category = {
   id: number;
   name: string;
@@ -34,6 +36,7 @@ export type Stem = {
   unitPriceDzd: number;
   color: string;
   imageUrl?: string | null;
+  imageUrls?: string[];
   stockOnHand: number;
   reservedStock: number;
   isActive: boolean;
@@ -93,6 +96,7 @@ export type StoreSettings = {
   featuredProductIds: number[] | null;
   heroFlowerBagVideoUrl: string | null;
   heroFloralEditVideoUrl: string | null;
+  bouquetBuilder: BouquetBuilderSettings;
 };
 
 export type StoreState = {

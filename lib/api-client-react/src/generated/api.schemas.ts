@@ -201,16 +201,6 @@ export const CustomBouquetDetailsSize = {
   large: 'large',
 } as const;
 
-export type CustomBouquetDetailsWrappingColor = typeof CustomBouquetDetailsWrappingColor[keyof typeof CustomBouquetDetailsWrappingColor];
-
-
-export const CustomBouquetDetailsWrappingColor = {
-  black: 'black',
-  white: 'white',
-  red: 'red',
-  pink: 'pink',
-} as const;
-
 export type CustomBouquetDetailsStemsItem = {
   stemId: string;
   name: string;
@@ -222,7 +212,11 @@ export type CustomBouquetDetailsStemsItem = {
 export interface CustomBouquetDetails {
   mode: CustomBouquetDetailsMode;
   size: CustomBouquetDetailsSize;
-  wrappingColor: CustomBouquetDetailsWrappingColor;
+  /**
+     * @minLength 1
+     * @maxLength 40
+     */
+  wrappingColor: string;
   wrappingFeeDzd: number;
   stemCount: number;
   stems: CustomBouquetDetailsStemsItem[];
@@ -323,16 +317,6 @@ export const CustomBouquetInputSize = {
   large: 'large',
 } as const;
 
-export type CustomBouquetInputWrappingColor = typeof CustomBouquetInputWrappingColor[keyof typeof CustomBouquetInputWrappingColor];
-
-
-export const CustomBouquetInputWrappingColor = {
-  black: 'black',
-  white: 'white',
-  red: 'red',
-  pink: 'pink',
-} as const;
-
 export type CustomBouquetInputStemsItem = {
   stemId: string;
   /**
@@ -345,7 +329,11 @@ export type CustomBouquetInputStemsItem = {
 export interface CustomBouquetInput {
   mode: CustomBouquetInputMode;
   size: CustomBouquetInputSize;
-  wrappingColor: CustomBouquetInputWrappingColor;
+  /**
+     * @minLength 1
+     * @maxLength 40
+     */
+  wrappingColor: string;
   /**
      * @minimum 1
      * @maximum 21
@@ -412,6 +400,11 @@ export interface CustomBouquetStem {
   color: string;
   /** @nullable */
   imageUrl?: string | null;
+  /**
+     * @maxItems 10
+     * @items.maxLength 2048
+     */
+  imageUrls?: string[];
   availableStock: number;
 }
 
@@ -452,6 +445,11 @@ export interface CustomBouquetStemInput {
   color: string;
   /** @nullable */
   imageUrl?: string | null;
+  /**
+     * @maxItems 10
+     * @items.maxLength 2048
+     */
+  imageUrls?: string[];
   /** @minimum 0 */
   stockOnHand: number;
 }
@@ -487,6 +485,11 @@ export interface CustomBouquetStemUpdate {
   color?: string;
   /** @nullable */
   imageUrl?: string | null;
+  /**
+     * @maxItems 10
+     * @items.maxLength 2048
+     */
+  imageUrls?: string[];
   /** @minimum 0 */
   stockOnHand?: number;
   isActive?: boolean;
@@ -515,6 +518,185 @@ export interface DashboardSummary {
   recentOrders: Order[];
 }
 
+export type BouquetBuilderSettingsDefaultMode = typeof BouquetBuilderSettingsDefaultMode[keyof typeof BouquetBuilderSettingsDefaultMode];
+
+
+export const BouquetBuilderSettingsDefaultMode = {
+  pick: 'pick',
+  florist: 'florist',
+} as const;
+
+export type BouquetBuilderSettingsDefaultSize = typeof BouquetBuilderSettingsDefaultSize[keyof typeof BouquetBuilderSettingsDefaultSize];
+
+
+export const BouquetBuilderSettingsDefaultSize = {
+  small: 'small',
+  medium: 'medium',
+  large: 'large',
+} as const;
+
+export interface BouquetBuilderSize {
+  /**
+     * @minLength 1
+     * @maxLength 40
+     */
+  label: string;
+  /**
+     * @minimum 1
+     * @maximum 21
+     */
+  min: number;
+  /**
+     * @minimum 1
+     * @maximum 21
+     */
+  max: number;
+  /**
+     * @minimum 0
+     * @maximum 100000000
+     */
+  wrappingFeeDzd: number;
+}
+
+export interface BouquetWrappingOption {
+  /** @pattern ^[a-z0-9-]{1,40}$ */
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  label: string;
+  /** @pattern ^#[0-9a-fA-F]{6}$ */
+  color: string;
+  /**
+     * @maxLength 2048
+     * @nullable
+     */
+  imageUrl: string | null;
+  isActive: boolean;
+}
+
+export interface BouquetBuilderCopy {
+  /** @maxLength 120 */
+  title: string;
+  /** @maxLength 80 */
+  wrappingHeading: string;
+  /** @maxLength 80 */
+  sizeHeading: string;
+  /** @maxLength 80 */
+  modeHeading: string;
+  /** @maxLength 80 */
+  stemsHeading: string;
+  /** @maxLength 80 */
+  pickModeLabel: string;
+  /** @maxLength 80 */
+  floristModeLabel: string;
+  /** @maxLength 400 */
+  floristInstructions: string;
+  /** @maxLength 80 */
+  suggestButton: string;
+  /** @maxLength 80 */
+  resetButton: string;
+  /** @maxLength 80 */
+  notesHeading: string;
+  /** @maxLength 40 */
+  optionalLabel: string;
+  /** @maxLength 300 */
+  notePlaceholder: string;
+  /** @maxLength 300 */
+  deliveryHint: string;
+  /** @maxLength 40 */
+  flowersAllLabel: string;
+  /** @maxLength 40 */
+  rosesLabel: string;
+  /** @maxLength 40 */
+  carnationsLabel: string;
+  /** @maxLength 40 */
+  chrysanthemumsLabel: string;
+  /** @maxLength 40 */
+  otherFlowersLabel: string;
+  /** @maxLength 160 */
+  hintAddMore: string;
+  /** @maxLength 160 */
+  hintMaxReached: string;
+  /** @maxLength 160 */
+  hintReady: string;
+  /** @maxLength 80 */
+  checkoutButton: string;
+  /** @maxLength 80 */
+  checkoutTitle: string;
+  /** @maxLength 80 */
+  namePlaceholder: string;
+  /** @maxLength 80 */
+  phonePlaceholder: string;
+  /** @maxLength 80 */
+  pickupLabel: string;
+  /** @maxLength 80 */
+  deliveryLabel: string;
+  /** @maxLength 120 */
+  addressPlaceholder: string;
+  /** @maxLength 80 */
+  dateLabel: string;
+  /** @maxLength 80 */
+  sendOrderLabel: string;
+  /** @maxLength 80 */
+  backLabel: string;
+  /** @maxLength 300 */
+  invalidFormMessage: string;
+  /** @maxLength 160 */
+  submittingMessage: string;
+  /** @maxLength 160 */
+  orderSuccessMessage: string;
+  /** @maxLength 300 */
+  unavailableMessage: string;
+  /** @maxLength 300 */
+  genericErrorMessage: string;
+}
+
+export type BouquetBuilderSettingsSizes = {
+  small: BouquetBuilderSize;
+  medium: BouquetBuilderSize;
+  large: BouquetBuilderSize;
+};
+
+export type BouquetBuilderSettingsFlowerImages = {[key: string]: string[]};
+
+export interface BouquetBuilderSettings {
+  enabled: boolean;
+  defaultMode: BouquetBuilderSettingsDefaultMode;
+  defaultSize: BouquetBuilderSettingsDefaultSize;
+  /**
+     * @minimum 0
+     * @maximum 100000000
+     */
+  floristMixUnitPriceDzd: number;
+  /**
+     * @minItems 1
+     * @maxItems 14
+     * @items.maxLength 120
+     */
+  floristMixStemIds: string[];
+  /**
+     * @minItems 1
+     * @maxItems 100
+     * @items.maxLength 120
+     */
+  enabledStemIds: string[];
+  sizes: BouquetBuilderSettingsSizes;
+  /**
+     * @minItems 1
+     * @maxItems 8
+     */
+  wrappingOptions: BouquetWrappingOption[];
+  flowerImages: BouquetBuilderSettingsFlowerImages;
+  /**
+     * @maxLength 2048
+     * @nullable
+     */
+  foliageImageUrl: string | null;
+  copy: BouquetBuilderCopy;
+}
+
 export interface StoreSettings {
   storeName: string;
   contactEmail: string;
@@ -534,6 +716,7 @@ export interface StoreSettings {
      * @nullable
      */
   heroFloralEditVideoUrl: string | null;
+  bouquetBuilder: BouquetBuilderSettings;
 }
 
 export interface StoreSettingsInput {
@@ -562,7 +745,10 @@ export interface StoreSettingsInput {
      * @nullable
      */
   heroFloralEditVideoUrl: string | null;
+  bouquetBuilder?: BouquetBuilderSettings;
 }
+
+export type BouquetBuilderSettingsInput = BouquetBuilderSettings;
 
 export type UploadUrlInputContentType = typeof UploadUrlInputContentType[keyof typeof UploadUrlInputContentType];
 
@@ -587,11 +773,46 @@ export interface UploadUrlInput {
   contentType: UploadUrlInputContentType;
 }
 
+export type BouquetBuilderImageUploadInputContentType = typeof BouquetBuilderImageUploadInputContentType[keyof typeof BouquetBuilderImageUploadInputContentType];
+
+
+export const BouquetBuilderImageUploadInputContentType = {
+  'image/jpeg': 'image/jpeg',
+  'image/png': 'image/png',
+  'image/webp': 'image/webp',
+} as const;
+
+export type BouquetBuilderImageUploadInputPurpose = typeof BouquetBuilderImageUploadInputPurpose[keyof typeof BouquetBuilderImageUploadInputPurpose];
+
+
+export const BouquetBuilderImageUploadInputPurpose = {
+  flower: 'flower',
+  wrapping: 'wrapping',
+  foliage: 'foliage',
+} as const;
+
+export interface BouquetBuilderImageUploadInput {
+  /**
+     * @minLength 1
+     * @maxLength 255
+     */
+  name: string;
+  /**
+     * @minimum 1
+     * @maximum 10485760
+     */
+  size: number;
+  contentType: BouquetBuilderImageUploadInputContentType;
+  purpose: BouquetBuilderImageUploadInputPurpose;
+}
+
 export type UploadUrlUploadParameters = {
   api_key: string;
   timestamp: number;
   public_id: string;
   signature: string;
+  allowed_formats: string;
+  max_file_size: number;
 };
 
 export interface UploadUrl {

@@ -202,15 +202,24 @@ function ProductCard({ product, onAdd }: { product: StoreProduct; onAdd: (produc
 
 function FlowerCard({ stem, onAdd }: { stem: CustomBouquetStem; onAdd: (stem: CustomBouquetStem) => void }) {
   const { t, locale } = useLocale();
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
   const iconColor = ['#f4f1ea', '#fbf8f3', '#f3f1e0', '#ffffff'].includes(stem.color.toLowerCase()) ? '#8e5a42' : stem.color;
+  const images = stem.imageUrls?.length ? stem.imageUrls : stem.imageUrl ? [stem.imageUrl] : [];
+  const visibleImageIndex = images.length ? activeImageIndex % images.length : 0;
+  const activeImage = images[visibleImageIndex];
   return <article className="product-card group" data-testid={`card-flower-${stem.id}`}>
     <div className="store-image relative flex aspect-[.88] items-center justify-center overflow-hidden bg-[#e1d2bd]">
-      {stem.imageUrl
-        ? <img src={stem.imageUrl} alt={`${stem.name} · ${stem.variety}`} className="absolute inset-0 h-full w-full object-cover" />
+      {activeImage
+        ? <img src={activeImage} alt={`${stem.name} · ${stem.variety}`} className="absolute inset-0 h-full w-full object-cover" />
         : <><div className="absolute inset-0 opacity-50" style={{ background: `radial-gradient(circle at 50% 45%, ${stem.color} 0%, transparent 48%)` }} />
           <span className="relative flex h-40 w-40 items-center justify-center rounded-full border border-[#f5ecde]/70 bg-[#f5ecde]/65" style={{ color: iconColor }}>
             <Flower2 size={78} strokeWidth={1.1} aria-hidden="true" />
           </span></>}
+      {images.length > 1 && <>
+        <button type="button" onClick={() => setActiveImageIndex((index) => (index - 1 + images.length) % images.length)} className="absolute left-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-[#f5ecde]/90 text-[#493224] shadow-sm" aria-label={t('Previous flower photo')}><ArrowLeft size={15} /></button>
+        <button type="button" onClick={() => setActiveImageIndex((index) => (index + 1) % images.length)} className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-[#f5ecde]/90 text-[#493224] shadow-sm" aria-label={t('Next flower photo')}><ArrowRight size={15} /></button>
+        <span className="absolute bottom-3 left-3 bg-[#f5ecde]/90 px-2 py-1 text-[9px] text-[#594738]" aria-live="polite">{visibleImageIndex + 1} / {images.length}</span>
+      </>}
       <span className="mono absolute left-3 top-3 bg-[#f5ecde]/90 px-2 py-1 text-[8px] uppercase tracking-[.13em] text-[#594738]">{t('Flowers')}</span>
       <button type="button" onClick={() => onAdd(stem)} disabled={stem.availableStock <= 0} data-testid={`button-add-flower-${stem.id}`} className="absolute bottom-3 right-3 flex h-10 w-10 items-center justify-center bg-[#a94e36] text-[#fff7ed] transition-colors hover:bg-[#843b2a] disabled:cursor-not-allowed disabled:bg-[#9b8b79]" aria-label={t('Add {name} to bag').replace('{name}', `${stem.name} ${stem.variety}`)}><Plus size={18} /></button>
     </div>
@@ -541,6 +550,7 @@ function PublicHome() {
     || `${import.meta.env.BASE_URL}assets/hero-flower-bag.mp4`;
   const heroFloralEditVideo = settingsQuery.data?.heroFloralEditVideoUrl
     || `${import.meta.env.BASE_URL}assets/hero-floral-edit.mp4`;
+  const bouquetBuilderEnabled = settingsQuery.data?.bouquetBuilder.enabled !== false;
   const categories = useMemo(() => {
     const names = categoriesQuery.data
       ? [...categoriesQuery.data]
@@ -659,17 +669,17 @@ function PublicHome() {
             <div className="hero-secondary-photo absolute overflow-hidden">
               <video src={heroFloralEditVideo} autoPlay loop muted playsInline preload="metadata" poster={storefrontImageUrl('bouquet-terracotta.jpg')} aria-label={t('A close view of a seasonal flower arrangement')} className="h-full w-full object-cover" />
             </div>
-            <button type="button" onClick={() => document.getElementById('custom-bouquet')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })} className="hero-bouquet-cta">
+            {bouquetBuilderEnabled && <button type="button" onClick={() => document.getElementById('custom-bouquet')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })} className="hero-bouquet-cta">
               <span>{t('Build your bouquet')}</span>
               <Plus size={16} strokeWidth={1.6} aria-hidden="true" />
-            </button>
+            </button>}
           </div>
         </div>
         <div className="overflow-hidden border-t border-[#98724b]/35 py-3 text-[#d2aa73]"><div className="marquee flex min-w-max items-center gap-10 whitespace-nowrap">{Array.from({ length: 2 }, (_, i) => <span key={i} className="mono text-[8px] uppercase tracking-[.3em]">{t('FOLI FLORA')} <i className="px-4 text-[#af4d28]">·</i> {t('FLOWERS WITH A MEMORY')} <i className="px-4 text-[#af4d28]">·</i> {t('COMPOSED BY HAND')}</span>)}</div></div>
       </section>}
       {!catalogOnly && productsQuery.data !== undefined && <FeaturedProducts products={bouquetProducts} onAdd={add} />}
       {!catalogOnly && <HeroMotionSequence />}
-      {!catalogOnly && <CustomBouquetBuilderFrame />}
+      {!catalogOnly && bouquetBuilderEnabled && <CustomBouquetBuilderFrame />}
       {catalogOnly && <section id="products" className="mx-auto max-w-[1440px] px-6 pb-20 pt-12 sm:px-10 sm:pb-24 sm:pt-14 lg:px-20">
         <div className="mb-10 space-y-8">
           <h1 className="serif text-[clamp(2.4rem,9vw,7rem)] font-bold uppercase leading-[.84] tracking-[-.035em] text-[#332218]">{t('The collection')}</h1>

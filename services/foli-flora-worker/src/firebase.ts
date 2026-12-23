@@ -1,4 +1,5 @@
 import { DEFAULT_STEMS } from "./stems";
+import { DEFAULT_BOUQUET_BUILDER_SETTINGS, normalizeBouquetBuilderSettings } from "./bouquet-builder";
 import type { Env, StoreSettings, StoreState } from "./types";
 
 const DEFAULT_SETTINGS: StoreSettings = {
@@ -11,6 +12,7 @@ const DEFAULT_SETTINGS: StoreSettings = {
   featuredProductIds: null,
   heroFlowerBagVideoUrl: null,
   heroFloralEditVideoUrl: null,
+  bouquetBuilder: DEFAULT_BOUQUET_BUILDER_SETTINGS,
 };
 
 let cachedToken: { value: string; expiresAt: number } | null = null;
@@ -132,11 +134,21 @@ function normalizeState(input: unknown): StoreState {
     inventory: normalizeRecord(value.inventory, defaults.inventory),
     stems: Object.fromEntries(Object.entries({ ...defaults.stems, ...(value.stems ?? {}) }).map(([id, stem]) => [
       id,
-      { ...stem, isActive: stem.isActive !== false },
+      {
+        ...stem,
+        imageUrls: Array.isArray(stem.imageUrls)
+          ? stem.imageUrls.slice(0, 10)
+          : stem.imageUrl ? [stem.imageUrl] : [],
+        isActive: stem.isActive !== false,
+      },
     ])),
     orders: normalizeRecord(value.orders, defaults.orders),
     movements: value.movements ?? defaults.movements,
-    settings: { ...DEFAULT_SETTINGS, ...(value.settings ?? {}) },
+    settings: {
+      ...DEFAULT_SETTINGS,
+      ...(value.settings ?? {}),
+      bouquetBuilder: normalizeBouquetBuilderSettings(value.settings?.bouquetBuilder),
+    },
     nextOrderId: value.nextOrderId ?? defaults.nextOrderId,
     nextMovementId: value.nextMovementId ?? defaults.nextMovementId,
   };

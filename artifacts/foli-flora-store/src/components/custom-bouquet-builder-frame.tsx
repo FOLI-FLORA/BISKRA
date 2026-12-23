@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   getGetStoreSettingsQueryKey, getListCustomBouquetStemsQueryKey, getListStoreProductsQueryKey,
-  useListCustomBouquetStems, usePlaceOrder,
+  useGetStoreSettings, useListCustomBouquetStems, usePlaceOrder,
 } from '@workspace/api-client-react';
 import type { CustomBouquetInput, OrderInput } from '@workspace/api-client-react';
 import bouquetBuilderSource from '../../../../attached_assets/نسّق_باقتك_(1)_1797861365180.html?raw';
@@ -10,7 +10,8 @@ import bouquetBuilderSource from '../../../../attached_assets/نسّق_باقت�
 const frameBridge = `<script>
 (() => {
   const button = document.querySelector('#submit');
-  const submitLabel = button.textContent;
+  const copy = () => bouquetBuilderConfig?.copy;
+  const submitLabel = () => copy()?.sendOrderLabel || 'إرسال الطلب';
   const toast = (message) => {
     const node = document.querySelector('#toast');
     node.textContent = message;
@@ -20,10 +21,10 @@ const frameBridge = `<script>
   button.onclick = () => {
     const name = document.querySelector('#nm').value.trim();
     const phone = document.querySelector('#ph').value.trim();
-    const delivery = document.querySelector('#dl').value === 'توصيل';
+    const delivery = document.querySelector('#dl').value === 'delivery';
     const address = document.querySelector('#ad').value.trim();
     if (!name || !phone || (delivery && !address)) {
-      toast('أكمل الاسم والهاتف والعنوان للتوصيل.');
+      toast(copy()?.invalidFormMessage || 'أكمل الاسم والهاتف والعنوان للتوصيل.');
       return;
     }
     const selected = {};
@@ -48,20 +49,20 @@ const frameBridge = `<script>
       }
     };
     button.disabled = true;
-    button.textContent = 'جارٍ إرسال الطلب…';
+    button.textContent = copy()?.submittingMessage || 'جارٍ تسجيل الطلب…';
     window.parent.postMessage({ source: 'foli-flora-bouquet', type: 'submit-order', order }, '*');
-    toast('جارٍ تسجيل الطلب…');
+    toast(copy()?.submittingMessage || 'جارٍ تسجيل الطلب…');
   };
   window.addEventListener('message', (event) => {
     if (event.source !== window.parent || event.data?.source !== 'foli-flora-store' || event.data?.type !== 'order-result') return;
     button.disabled = false;
-    button.textContent = submitLabel;
+    button.textContent = submitLabel();
     if (!event.data.ok) {
-      toast(event.data.message || 'تعذر تسجيل الطلب. حاول مجددًا.');
+      toast(event.data.message || copy()?.genericErrorMessage || 'تعذر تسجيل الطلب. حاول مجددًا.');
       return;
     }
     document.querySelector('#sheet').hidden = true;
-    toast('تم إرسال طلبك للمشغل، رقم الطلب ' + event.data.orderNumber + '.');
+    toast((copy()?.orderSuccessMessage || 'تم إرسال طلبك للمشغل، رقم الطلب {orderNumber}.').replace('{orderNumber}', event.data.orderNumber));
   });
 })();
 </script>`;
@@ -69,6 +70,8 @@ const frameBridge = `<script>
 const catalogBridge = `
 const legacyStemIds={cw:'chrysanthemum-white',cm:'chrysanthemum-magenta',ov:'carnation-white-violet',ow:'carnation-white',of:'carnation-fuchsia',li:'lisianthus-pink',eu:'eucalyptus',bp:'spray-rose-pale',bd:'spray-rose-dusty',br:'spray-rose-red',rw:'rose-white',rr:'rose-pink',rp:'rose-pale',rd:'rose-red'};
 const legacyPhotoCodes={'chrysanthemum-white':'cw','chrysanthemum-magenta':'cm','carnation-white-violet':'ov','carnation-white':'ow','carnation-fuchsia':'of','lisianthus-pink':'li',eucalyptus:'eu','spray-rose-pale':'bp','spray-rose-dusty':'bd','spray-rose-red':'br','rose-white':'rw','rose-pink':'rr','rose-pale':'rp','rose-red':'rd'};
+let bouquetBuilderConfig=null;
+let B=null;
 function renderFlowerList(){
  const list=$('#list');list.textContent='';
  F.forEach(f=>{
@@ -85,57 +88,119 @@ function renderFlowerList(){
   step.append(add,count,remove);row.append(dot,details,step);list.append(row);
  });
 }
+function applyBuilderCopy(copy){
+ if(!copy)return;
+ const headings=$('#sc').querySelectorAll('h2');
+ $('#stage-title').textContent=copy.title;
+ headings[0].textContent=copy.wrappingHeading;
+ headings[1].textContent=copy.sizeHeading;
+ headings[2].textContent=copy.modeHeading;
+ const stemCount=$('#cnt'),stemHeading=stemCount.parentElement;
+ stemHeading.firstChild.textContent=copy.stemsHeading+' ';
+ const optional=headings[4].querySelector('small');
+ headings[4].textContent=copy.notesHeading;
+ if(optional){optional.textContent=copy.optionalLabel;headings[4].append(optional)}
+ $('#mode [data-m="pick"]').textContent=copy.pickModeLabel;
+ $('#mode [data-m="mix"]').textContent=copy.floristModeLabel;
+ $('#sur').textContent=copy.suggestButton;
+ $('#rst').textContent=copy.resetButton;
+ $('#mix p').textContent=copy.floristInstructions;
+ $('#note').placeholder=copy.notePlaceholder;
+ $('#note').nextElementSibling.textContent=copy.deliveryHint;
+ $('#add').textContent=copy.checkoutButton;
+ $('#sheet h2').textContent=copy.checkoutTitle;
+ $('#sheet').setAttribute('aria-label',copy.checkoutTitle);
+ $('#nm').placeholder=copy.namePlaceholder;
+ $('#nm').setAttribute('aria-label',copy.namePlaceholder);
+ $('#ph').placeholder=copy.phonePlaceholder;
+ $('#ph').setAttribute('aria-label',copy.phonePlaceholder);
+ $('#dl').setAttribute('aria-label',copy.pickupLabel+' / '+copy.deliveryLabel);
+ $('#dl option[value="pickup"]').textContent=copy.pickupLabel;
+ $('#dl option[value="delivery"]').textContent=copy.deliveryLabel;
+ $('#ad').placeholder=copy.addressPlaceholder;
+ $('#ad').setAttribute('aria-label',copy.addressPlaceholder);
+ $('#dt').setAttribute('aria-label',copy.dateLabel);
+ $('#submit').textContent=copy.sendOrderLabel;
+ $('#cl').textContent=copy.backLabel;
+ const categoryLabels=[copy.flowersAllLabel,copy.rosesLabel,copy.carnationsLabel,copy.chrysanthemumsLabel,copy.otherFlowersLabel];
+ CH.forEach((category,index)=>{if(categoryLabels[index])category[1]=categoryLabels[index]});
+ const chips=$('#chips');chips.textContent='';
+ CH.forEach(category=>{const button=document.createElement('button');button.className='ch';button.dataset.f=category[0];button.setAttribute('aria-pressed',String(category[0]===S.f));button.textContent=category[1];chips.append(button)});
+}
+function applyBuilderSettings(settings){
+ bouquetBuilderConfig=settings;
+ B=settings;
+ SPRIG=settings.foliageImageUrl||'';
+ const sizeMap={s:settings.sizes.small,m:settings.sizes.medium,l:settings.sizes.large};
+ Object.entries(sizeMap).forEach(([key,value])=>Object.assign(SZ[key],{n:value.label,min:value.min,max:value.max,w:value.wrappingFeeDzd}));
+ if(!saved){S.size=({small:'s',medium:'m',large:'l'})[settings.defaultSize]||'m';S.mode=settings.defaultMode==='florist'?'mix':'pick'}
+ WC.length=0;
+ document.querySelectorAll('.bq .w').forEach(image=>image.remove());
+ settings.wrappingOptions.filter(option=>option.isActive).forEach(option=>{
+  WC.push([option.id,option.label,option.color]);
+  if(option.imageUrl){const image=new Image();image.className='w';image.dataset.w=option.id;image.alt='';image.src=option.imageUrl;$('#bq').insertBefore(image,$('#fl'))}
+ });
+ Object.keys(PH).forEach(key=>delete PH[key]);
+ Object.entries(settings.flowerImages).forEach(([stemId,images])=>{
+  const code=legacyPhotoCodes[stemId]||stemId;
+  if(images.length)PH[code]=images;
+ });
+ MIX=settings.floristMixStemIds.slice();
+ if(!WC.some(option=>option[0]===S.w))S.w=WC[0]?.[0]||'black';
+ const cols=$('#cols');cols.textContent='';
+ WC.forEach(option=>{const button=document.createElement('button');button.className='col';button.dataset.w=option[0];button.setAttribute('aria-pressed',String(option[0]===S.w));const swatch=document.createElement('i');swatch.style.backgroundColor=option[2];button.append(swatch,document.createTextNode(option[1]));cols.append(button)});
+ const sizes=$('#sizes');sizes.textContent='';
+ Object.entries(SZ).forEach(([key,size])=>{const button=document.createElement('button');button.className='size';button.dataset.s=key;button.setAttribute('aria-pressed',String(key===S.size));const label=document.createElement('b');label.textContent=size.n;const range=document.createElement('span');range.textContent=size.min+'–'+size.max+' ساقًا';const fee=document.createElement('span');fee.textContent='تغليف '+fmt(size.w);button.append(label,range,fee);sizes.append(button)});
+ setRng();
+ applyBuilderCopy(settings.copy);
+}
 window.addEventListener('message',event=>{
- if(event.source!==window.parent||event.data?.source!=='foli-flora-store'||event.data?.type!=='flower-catalog'||!Array.isArray(event.data.stems))return;
+ if(event.source!==window.parent||event.data?.source!=='foli-flora-store'||event.data?.type!=='flower-catalog'||!Array.isArray(event.data.stems)||!event.data.bouquetBuilder)return;
+ const settings=event.data.bouquetBuilder;
  const category={rose:'ros',carnation:'oei',chrysanthemum:'chr',other:'oth'};
  const prior=S.order.map(id=>legacyStemIds[id]||id);
- F=event.data.stems.filter(stem=>stem&&typeof stem.id==='string'&&typeof stem.name==='string'&&typeof stem.variety==='string'&&/^#[0-9a-f]{6}$/i.test(stem.color)&&Number.isInteger(stem.unitPriceDzd)&&Number.isInteger(stem.availableStock)).map(stem=>[stem.id,stem.name,stem.variety,stem.unitPriceDzd,stem.color,category[stem.category]||'oth',Math.max(0,stem.availableStock),legacyPhotoCodes[stem.id]||'']);
+ applyBuilderSettings(settings);
+  event.data.stems.forEach(stem=>{
+   const images=Array.isArray(stem.imageUrls)?stem.imageUrls:(stem.imageUrl?[stem.imageUrl]:[]);
+   const code=legacyPhotoCodes[stem.id]||stem.id;
+   if(images.length)PH[code]=[...new Set([...(PH[code]||[]),...images])];
+  });
+ const enabled=new Set(settings.enabledStemIds);
+ F=event.data.stems.filter(stem=>stem&&enabled.has(stem.id)&&typeof stem.id==='string'&&typeof stem.name==='string'&&typeof stem.variety==='string'&&/^#[0-9a-f]{6}$/i.test(stem.color)&&Number.isInteger(stem.unitPriceDzd)&&Number.isInteger(stem.availableStock)).map(stem=>[stem.id,stem.name,stem.variety,stem.unitPriceDzd,stem.color,category[stem.category]||'oth',Math.max(0,stem.availableStock),legacyPhotoCodes[stem.id]||'']);
  const remaining={};S.order=[];
  prior.forEach(id=>{const stem=F.find(item=>item[0]===id);if(stem&&(remaining[id]||0)<stem[6]&&S.order.length<sz().max){S.order.push(id);remaining[id]=(remaining[id]||0)+1}});
- const preferred=['rose-red','rose-white','chrysanthemum-white','lisianthus-pink','rose-pale','carnation-fuchsia','eucalyptus'];
- MIX=preferred.filter(id=>F.some(stem=>stem[0]===id));
+ MIX=settings.floristMixStemIds.filter(id=>F.some(stem=>stem[0]===id));
  if(!MIX.length)MIX=F.map(stem=>stem[0]);
+ if(S.mode==='mix'&&MIX.length===0)S.mode='pick';
+ document.querySelectorAll('#mode button').forEach(button=>button.setAttribute('aria-pressed',String((button.dataset.m==='mix')===(S.mode==='mix'))));
+ $('#mode').classList.toggle('mx',S.mode==='mix');$('#pick').hidden=S.mode!=='pick';$('#mix').hidden=S.mode!=='mix';
  renderFlowerList();paint();save();
 });
 `;
 
-const bouquetFlowerPhotoFiles: Record<string, string[]> = {
-  rd: ['rose-red-01.webp', 'rose-red-02.webp', 'rose-red-03.webp', 'rose-red-04.webp', 'rose-red-05.webp'],
-  rw: ['rose-white-01.webp', 'rose-white-02.webp', 'rose-white-03.webp', 'rose-white-04.webp', 'rose-white-05.webp'],
-  br: ['spray-rose-red-01.webp', 'spray-rose-red-02.webp', 'spray-rose-red-03.webp'],
-  rr: ['rose-pink-01.webp', 'rose-pink-02.webp', 'rose-pink-03.webp'],
-  rp: ['rose-pale-01.webp', 'rose-pale-02.webp'],
-  bp: ['spray-rose-pale-01.webp', 'spray-rose-pale-02.webp'],
-  bd: ['spray-rose-dusty-01.webp', 'spray-rose-dusty-02.webp'],
-  cw: ['chrysanthemum-white-01.webp', 'chrysanthemum-white-02.webp'],
-  cm: ['chrysanthemum-magenta-01.webp', 'chrysanthemum-magenta-02.webp'],
-  ov: ['carnation-white-violet-01.webp', 'carnation-white-violet-02.webp'],
-  ow: ['carnation-white-01.webp', 'carnation-white-02.webp'],
-  of: ['carnation-fuchsia-01.webp', 'carnation-fuchsia-02.webp'],
-  li: ['lisianthus-pink-01.webp', 'lisianthus-pink-02.webp'],
-  eu: ['eucalyptus-01.webp'],
-};
-const bouquetFlowerPhotoBase = 'https://res.cloudinary.com/xwkdk7kd/image/upload/w_300,c_scale,q_auto,f_webp/foli-flora/bouquet-builder/flowers';
-
 function prepareCatalogBuilder(source: string): string {
-  const bouquetPhotoSources = Object.fromEntries(
-    Object.entries(bouquetFlowerPhotoFiles).map(([code, files]) => [
-      code,
-      files.map((file) => `${bouquetFlowerPhotoBase}/${file}`),
-    ]),
-  );
   const prepared = source
     .replace('const F=[', 'let F=[')
     .replace("const MIX=['rd','rw','cw','li','rp','of','eu'];", "let MIX=['rose-red','rose-white','chrysanthemum-white','lisianthus-pink','rose-pale','carnation-fuchsia','eucalyptus'];")
+    .replace(/const PH=\{[\s\S]*?\};/, 'const PH={};')
+    .replace(/const SPRIG='data:image\/webp;base64,[^']+';/, "let SPRIG='';")
+    .replace(/<img class="w(?: on)?" data-w="[^"]+" alt="" src="data:image\/webp;base64,[^"]+">/g, '')
+    .replace('<h1>نسّق باقتك</h1>', '<h1 id="stage-title">نسّق باقتك</h1>')
+    .replace('<option>استلام من المحل</option><option>توصيل</option>', '<option value="pickup">استلام من المحل</option><option value="delivery">توصيل</option>')
+    .replace("$('#ad').hidden=$('#dl').value!='توصيل'", "$('#ad').hidden=$('#dl').value!='delivery'")
     .replace("if(f[0]=='eu')", "if(f[0]=='eucalyptus'||f[7]=='eu')")
     .replace("if(f[0]=='li')", "if(f[0]=='lisianthus-pink'||f[7]=='li')")
+    .replace('S.cnt*450', 'S.cnt*(B?.floristMixUnitPriceDzd||450)')
     .replace('PH[id]?', 'PH[f[7]||id]?')
     .replace('PH[id][i%PH[id].length]', 'PH[f[7]||id][i%PH[f[7]||id].length]')
+    .replace("document.querySelectorAll('.col').forEach(b=>b.setAttribute('aria-pressed',b.dataset.w==S.w));", "document.querySelectorAll('.col').forEach(b=>b.setAttribute('aria-pressed',b.dataset.w==S.w));$('#bq').style.backgroundColor=WC.find(option=>option[0]===S.w)?.[2]||'transparent';")
     .replace("r.querySelector('[data-d=\"1\"]').disabled=n>=m.max;", "r.querySelector('[data-d=\"1\"]').disabled=n>=m.max||q>=f[6];")
+    .replace("SP.slice(0,ids.length?Math.min(SP.length,ids.length+1):0).forEach(([x,y,m])=>{const e=new Image();e.src=SPRIG;", "SP.slice(0,ids.length?Math.min(SP.length,ids.length+1):0).forEach(([x,y,m])=>{if(!SPRIG)return;const e=new Image();e.src=SPRIG;")
     .replace('S.order=saved.order.filter(id=>F.some(f=>f[0]==id)).slice(0,sz().max);', 'S.order=saved.order.map(id=>legacyStemIds[id]||id).filter(id=>F.some(f=>f[0]==id)).slice(0,sz().max);')
+    .replace("$('#hint').textContent=need>0?`اختر ${need} ${need>2?'سيقان':'ساقًا'} إضافية على الأقل.`:n>=m.max?'وصلت إلى الحد الأقصى لهذا الحجم.':'باقتك جاهزة، ويمكنك إضافة المزيد.';", "$('#hint').textContent=need>0?(B?.copy.hintAddMore||'اختر {count} سيقان إضافية.').replace('{count}',need):n>=m.max?(B?.copy.hintMaxReached||'وصلت إلى الحد الأقصى لهذا الحجم.'):(B?.copy.hintReady||'باقتك جاهزة.');")
     .replace(
       'setRng();paint();\n</script>',
-      `${catalogBridge}\nObject.assign(PH,${JSON.stringify(bouquetPhotoSources)});\nsetRng();paint();\n</script>`,
+      `${catalogBridge}\nsetRng();paint();\n</script>`,
     );
   if (!prepared.includes('flower-catalog') || !prepared.includes('let F=[') || !prepared.includes('q>=f[6]')) {
     throw new Error('The bouquet builder catalog bridge could not be prepared.');
@@ -152,7 +217,7 @@ type BouquetFrameOrder = {
   bouquet: {
     mode: 'pick' | 'florist';
     size: 'small' | 'medium' | 'large';
-    wrappingColor: 'black' | 'white' | 'red' | 'pink';
+    wrappingColor: string;
     stemCount: number;
     stems: Array<{ code: string; quantity: number }>;
     floristNote: string;
@@ -165,6 +230,7 @@ export function CustomBouquetBuilderFrame() {
   const client = useQueryClient();
   const placeOrder = usePlaceOrder();
   const stemsQuery = useListCustomBouquetStems();
+  const settingsQuery = useGetStoreSettings();
   const srcDoc = useMemo(() => prepareCatalogBuilder(bouquetBuilderSource
     .replace('--ac:#7b1e3a', '--ac:#3a271b')
     .replace('<button id="sur">✨ اقترح لي باقة</button>', '<button id="sur">اقترح لي باقة</button>')
@@ -173,16 +239,17 @@ export function CustomBouquetBuilderFrame() {
 
   useEffect(() => {
     const frame = frameRef.current;
-    if (!frame || !stemsQuery.data) return;
+    if (!frame || !stemsQuery.data || !settingsQuery.data?.bouquetBuilder) return;
     const sendCatalog = () => frame.contentWindow?.postMessage({
       source: 'foli-flora-store',
       type: 'flower-catalog',
       stems: stemsQuery.data,
+      bouquetBuilder: settingsQuery.data.bouquetBuilder,
     }, '*');
     frame.addEventListener('load', sendCatalog);
     sendCatalog();
     return () => frame.removeEventListener('load', sendCatalog);
-  }, [stemsQuery.data]);
+  }, [stemsQuery.data, settingsQuery.data?.bouquetBuilder]);
 
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
@@ -232,13 +299,14 @@ export function CustomBouquetBuilderFrame() {
         onError: (error) => {
           pendingRef.current = false;
           const unavailable = /stem|stock|available/i.test(error.message);
+          const copy = settingsQuery.data?.bouquetBuilder.copy;
           frameRef.current?.contentWindow?.postMessage({
             source: 'foli-flora-store',
             type: 'order-result',
             ok: false,
             message: unavailable
-              ? 'بعض السيقان المطلوبة غير متوفرة الآن. عدّل الباقة وحاول مجددًا.'
-              : 'تعذر تسجيل الطلب. تحقق من الاتصال وحاول مجددًا.',
+              ? copy?.unavailableMessage || 'بعض السيقان المطلوبة غير متوفرة الآن. عدّل الباقة وحاول مجددًا.'
+              : copy?.genericErrorMessage || 'تعذر تسجيل الطلب. تحقق من الاتصال وحاول مجددًا.',
           }, '*');
         },
       });
@@ -246,7 +314,7 @@ export function CustomBouquetBuilderFrame() {
 
     window.addEventListener('message', handleMessage);
     return () => window.removeEventListener('message', handleMessage);
-  }, [client, placeOrder]);
+  }, [client, placeOrder, settingsQuery.data?.bouquetBuilder.copy]);
 
   return <section id="custom-bouquet" aria-label="نسّق باقتك" className="w-full scroll-mt-4">
     <iframe

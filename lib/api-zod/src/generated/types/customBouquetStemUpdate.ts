@@ -28,6 +28,11 @@ export interface CustomBouquetStemUpdate {
   color?: string;
   /** @nullable */
   imageUrl?: string | null;
+  /**
+     * @maxItems 10
+     * @items.maxLength 2048
+     */
+  imageUrls?: string[];
   /** @minimum 0 */
   stockOnHand?: number;
   isActive?: boolean;

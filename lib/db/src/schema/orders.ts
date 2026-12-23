@@ -18,7 +18,7 @@ export type CustomBouquetOrderDetails = {
   kind?: "bouquet";
   mode: "pick" | "florist";
   size: "small" | "medium" | "large";
-  wrappingColor: "black" | "white" | "red" | "pink";
+  wrappingColor: string;
   wrappingFeeDzd: number;
   stemCount: number;
   stems: Array<{

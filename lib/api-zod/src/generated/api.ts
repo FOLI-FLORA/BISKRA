@@ -38,6 +38,12 @@ export const ListStoreProductsResponse = zod.array(ListStoreProductsResponseItem
 /**
  * @summary List flower stems available for custom bouquets and individual purchase
  */
+export const listCustomBouquetStemsResponseImageUrlsItemMax = 2048;
+
+export const listCustomBouquetStemsResponseImageUrlsMax = 10;
+
+
+
 export const ListCustomBouquetStemsResponseItem = zod.object({
   "id": zod.string(),
   "name": zod.string(),
@@ -46,6 +52,7 @@ export const ListCustomBouquetStemsResponseItem = zod.object({
   "unitPriceDzd": zod.int(),
   "color": zod.string(),
   "imageUrl": zod.url().nullish(),
+  "imageUrls": zod.array(zod.url().max(listCustomBouquetStemsResponseImageUrlsItemMax)).max(listCustomBouquetStemsResponseImageUrlsMax).optional(),
   "availableStock": zod.int()
 })
 export const ListCustomBouquetStemsResponse = zod.array(ListCustomBouquetStemsResponseItem)
@@ -88,6 +95,10 @@ export const GetStoreProductResponse = zod.object({
 /**
  * @summary Get store overview metrics
  */
+export const getAdminDashboardResponseRecentOrdersItemItemsItemCustomDetailsWrappingColorMax = 40;
+
+
+
 export const GetAdminDashboardResponse = zod.object({
   "pendingOrders": zod.int(),
   "confirmedOrders": zod.int(),
@@ -115,7 +126,7 @@ export const GetAdminDashboardResponse = zod.object({
   "customDetails": zod.object({
   "mode": zod.enum(['pick', 'florist']),
   "size": zod.enum(['small', 'medium', 'large']),
-  "wrappingColor": zod.enum(['black', 'white', 'red', 'pink']),
+  "wrappingColor": zod.string().min(1).max(getAdminDashboardResponseRecentOrdersItemItemsItemCustomDetailsWrappingColorMax),
   "wrappingFeeDzd": zod.int(),
   "stemCount": zod.int(),
   "stems": zod.array(zod.object({
@@ -408,6 +419,12 @@ export const AdjustProductStockResponse = zod.object({
 /**
  * @summary List stem inventory for custom bouquets
  */
+export const listAdminCustomBouquetStemsResponseOneImageUrlsItemMax = 2048;
+
+export const listAdminCustomBouquetStemsResponseOneImageUrlsMax = 10;
+
+
+
 export const ListAdminCustomBouquetStemsResponseItem = zod.object({
   "id": zod.string(),
   "name": zod.string(),
@@ -416,6 +433,7 @@ export const ListAdminCustomBouquetStemsResponseItem = zod.object({
   "unitPriceDzd": zod.int(),
   "color": zod.string(),
   "imageUrl": zod.url().nullish(),
+  "imageUrls": zod.array(zod.url().max(listAdminCustomBouquetStemsResponseOneImageUrlsItemMax)).max(listAdminCustomBouquetStemsResponseOneImageUrlsMax).optional(),
   "availableStock": zod.int()
 }).and(zod.object({
   "stockOnHand": zod.int(),
@@ -436,6 +454,10 @@ export const createCustomBouquetStemBodyUnitPriceDzdMin = 0;
 export const createCustomBouquetStemBodyUnitPriceDzdMax = 100000000;
 
 export const createCustomBouquetStemBodyColorRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
+export const createCustomBouquetStemBodyImageUrlsItemMax = 2048;
+
+export const createCustomBouquetStemBodyImageUrlsMax = 10;
+
 export const createCustomBouquetStemBodyStockOnHandMin = 0;
 
 
@@ -447,8 +469,15 @@ export const CreateCustomBouquetStemBody = zod.object({
   "unitPriceDzd": zod.int().min(createCustomBouquetStemBodyUnitPriceDzdMin).max(createCustomBouquetStemBodyUnitPriceDzdMax),
   "color": zod.string().regex(createCustomBouquetStemBodyColorRegExp),
   "imageUrl": zod.url().nullish(),
+  "imageUrls": zod.array(zod.url().max(createCustomBouquetStemBodyImageUrlsItemMax)).max(createCustomBouquetStemBodyImageUrlsMax).optional(),
   "stockOnHand": zod.int().min(createCustomBouquetStemBodyStockOnHandMin)
 })
+
+export const createCustomBouquetStemResponseOneImageUrlsItemMax = 2048;
+
+export const createCustomBouquetStemResponseOneImageUrlsMax = 10;
+
+
 
 export const CreateCustomBouquetStemResponse = zod.object({
   "id": zod.string(),
@@ -458,6 +487,7 @@ export const CreateCustomBouquetStemResponse = zod.object({
   "unitPriceDzd": zod.int(),
   "color": zod.string(),
   "imageUrl": zod.url().nullish(),
+  "imageUrls": zod.array(zod.url().max(createCustomBouquetStemResponseOneImageUrlsItemMax)).max(createCustomBouquetStemResponseOneImageUrlsMax).optional(),
   "availableStock": zod.int()
 }).and(zod.object({
   "stockOnHand": zod.int(),
@@ -481,6 +511,10 @@ export const updateCustomBouquetStemBodyUnitPriceDzdMin = 0;
 export const updateCustomBouquetStemBodyUnitPriceDzdMax = 100000000;
 
 export const updateCustomBouquetStemBodyColorRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
+export const updateCustomBouquetStemBodyImageUrlsItemMax = 2048;
+
+export const updateCustomBouquetStemBodyImageUrlsMax = 10;
+
 export const updateCustomBouquetStemBodyStockOnHandMin = 0;
 
 
@@ -492,9 +526,16 @@ export const UpdateCustomBouquetStemBody = zod.object({
   "unitPriceDzd": zod.int().min(updateCustomBouquetStemBodyUnitPriceDzdMin).max(updateCustomBouquetStemBodyUnitPriceDzdMax).optional(),
   "color": zod.string().regex(updateCustomBouquetStemBodyColorRegExp).optional(),
   "imageUrl": zod.url().nullish(),
+  "imageUrls": zod.array(zod.url().max(updateCustomBouquetStemBodyImageUrlsItemMax)).max(updateCustomBouquetStemBodyImageUrlsMax).optional(),
   "stockOnHand": zod.int().min(updateCustomBouquetStemBodyStockOnHandMin).optional(),
   "isActive": zod.boolean().optional()
 })
+
+export const updateCustomBouquetStemResponseOneImageUrlsItemMax = 2048;
+
+export const updateCustomBouquetStemResponseOneImageUrlsMax = 10;
+
+
 
 export const UpdateCustomBouquetStemResponse = zod.object({
   "id": zod.string(),
@@ -504,6 +545,7 @@ export const UpdateCustomBouquetStemResponse = zod.object({
   "unitPriceDzd": zod.int(),
   "color": zod.string(),
   "imageUrl": zod.url().nullish(),
+  "imageUrls": zod.array(zod.url().max(updateCustomBouquetStemResponseOneImageUrlsItemMax)).max(updateCustomBouquetStemResponseOneImageUrlsMax).optional(),
   "availableStock": zod.int()
 }).and(zod.object({
   "stockOnHand": zod.int(),
@@ -519,6 +561,12 @@ export const ArchiveCustomBouquetStemParams = zod.object({
   "id": zod.coerce.string()
 })
 
+export const archiveCustomBouquetStemResponseOneImageUrlsItemMax = 2048;
+
+export const archiveCustomBouquetStemResponseOneImageUrlsMax = 10;
+
+
+
 export const ArchiveCustomBouquetStemResponse = zod.object({
   "id": zod.string(),
   "name": zod.string(),
@@ -527,6 +575,7 @@ export const ArchiveCustomBouquetStemResponse = zod.object({
   "unitPriceDzd": zod.int(),
   "color": zod.string(),
   "imageUrl": zod.url().nullish(),
+  "imageUrls": zod.array(zod.url().max(archiveCustomBouquetStemResponseOneImageUrlsItemMax)).max(archiveCustomBouquetStemResponseOneImageUrlsMax).optional(),
   "availableStock": zod.int()
 }).and(zod.object({
   "stockOnHand": zod.int(),
@@ -560,6 +609,12 @@ export const AdjustCustomBouquetStemStockBody = zod.object({
   "stockOnHand": zod.int().min(adjustCustomBouquetStemStockBodyStockOnHandMin)
 })
 
+export const adjustCustomBouquetStemStockResponseOneImageUrlsItemMax = 2048;
+
+export const adjustCustomBouquetStemStockResponseOneImageUrlsMax = 10;
+
+
+
 export const AdjustCustomBouquetStemStockResponse = zod.object({
   "id": zod.string(),
   "name": zod.string(),
@@ -568,6 +623,7 @@ export const AdjustCustomBouquetStemStockResponse = zod.object({
   "unitPriceDzd": zod.int(),
   "color": zod.string(),
   "imageUrl": zod.url().nullish(),
+  "imageUrls": zod.array(zod.url().max(adjustCustomBouquetStemStockResponseOneImageUrlsItemMax)).max(adjustCustomBouquetStemStockResponseOneImageUrlsMax).optional(),
   "availableStock": zod.int()
 }).and(zod.object({
   "stockOnHand": zod.int(),
@@ -619,6 +675,8 @@ export const placeOrderBodyItemsItemQuantityMax = 50;
 export const placeOrderBodyItemsMin = 0;
 export const placeOrderBodyItemsMax = 30;
 
+export const placeOrderBodyCustomBouquetsItemWrappingColorMax = 40;
+
 export const placeOrderBodyCustomBouquetsItemStemCountMax = 21;
 
 export const placeOrderBodyCustomBouquetsItemStemsItemQuantityMax = 21;
@@ -652,7 +710,7 @@ export const PlaceOrderBody = zod.object({
   "customBouquets": zod.array(zod.object({
   "mode": zod.enum(['pick', 'florist']),
   "size": zod.enum(['small', 'medium', 'large']),
-  "wrappingColor": zod.enum(['black', 'white', 'red', 'pink']),
+  "wrappingColor": zod.string().min(1).max(placeOrderBodyCustomBouquetsItemWrappingColorMax),
   "stemCount": zod.int().min(1).max(placeOrderBodyCustomBouquetsItemStemCountMax),
   "stems": zod.array(zod.object({
   "stemId": zod.string(),
@@ -665,6 +723,10 @@ export const PlaceOrderBody = zod.object({
   "quantity": zod.int().min(1).max(placeOrderBodyFlowerItemsItemQuantityMax)
 })).max(placeOrderBodyFlowerItemsMax).optional()
 })
+
+export const placeOrderResponseItemsItemCustomDetailsWrappingColorMax = 40;
+
+
 
 export const PlaceOrderResponse = zod.object({
   "id": zod.int(),
@@ -687,7 +749,7 @@ export const PlaceOrderResponse = zod.object({
   "customDetails": zod.object({
   "mode": zod.enum(['pick', 'florist']),
   "size": zod.enum(['small', 'medium', 'large']),
-  "wrappingColor": zod.enum(['black', 'white', 'red', 'pink']),
+  "wrappingColor": zod.string().min(1).max(placeOrderResponseItemsItemCustomDetailsWrappingColorMax),
   "wrappingFeeDzd": zod.int(),
   "stemCount": zod.int(),
   "stems": zod.array(zod.object({
@@ -722,6 +784,10 @@ export const ListOrdersQueryParams = zod.object({
   "status": zod.enum(['pending', 'confirmed', 'rejected', 'preparing', 'ready', 'delivered', 'cancelled']).optional()
 })
 
+export const listOrdersResponseItemsItemCustomDetailsWrappingColorMax = 40;
+
+
+
 export const ListOrdersResponseItem = zod.object({
   "id": zod.int(),
   "orderNumber": zod.string(),
@@ -743,7 +809,7 @@ export const ListOrdersResponseItem = zod.object({
   "customDetails": zod.object({
   "mode": zod.enum(['pick', 'florist']),
   "size": zod.enum(['small', 'medium', 'large']),
-  "wrappingColor": zod.enum(['black', 'white', 'red', 'pink']),
+  "wrappingColor": zod.string().min(1).max(listOrdersResponseItemsItemCustomDetailsWrappingColorMax),
   "wrappingFeeDzd": zod.int(),
   "stemCount": zod.int(),
   "stems": zod.array(zod.object({
@@ -779,6 +845,10 @@ export const GetOrderParams = zod.object({
   "id": zod.coerce.number().int()
 })
 
+export const getOrderResponseItemsItemCustomDetailsWrappingColorMax = 40;
+
+
+
 export const GetOrderResponse = zod.object({
   "id": zod.int(),
   "orderNumber": zod.string(),
@@ -800,7 +870,7 @@ export const GetOrderResponse = zod.object({
   "customDetails": zod.object({
   "mode": zod.enum(['pick', 'florist']),
   "size": zod.enum(['small', 'medium', 'large']),
-  "wrappingColor": zod.enum(['black', 'white', 'red', 'pink']),
+  "wrappingColor": zod.string().min(1).max(getOrderResponseItemsItemCustomDetailsWrappingColorMax),
   "wrappingFeeDzd": zod.int(),
   "stemCount": zod.int(),
   "stems": zod.array(zod.object({
@@ -839,6 +909,10 @@ export const UpdateOrderStatusBody = zod.object({
   "status": zod.enum(['pending', 'confirmed', 'rejected', 'preparing', 'ready', 'delivered', 'cancelled'])
 })
 
+export const updateOrderStatusResponseItemsItemCustomDetailsWrappingColorMax = 40;
+
+
+
 export const UpdateOrderStatusResponse = zod.object({
   "id": zod.int(),
   "orderNumber": zod.string(),
@@ -860,7 +934,7 @@ export const UpdateOrderStatusResponse = zod.object({
   "customDetails": zod.object({
   "mode": zod.enum(['pick', 'florist']),
   "size": zod.enum(['small', 'medium', 'large']),
-  "wrappingColor": zod.enum(['black', 'white', 'red', 'pink']),
+  "wrappingColor": zod.string().min(1).max(updateOrderStatusResponseItemsItemCustomDetailsWrappingColorMax),
   "wrappingFeeDzd": zod.int(),
   "stemCount": zod.int(),
   "stems": zod.array(zod.object({
@@ -899,6 +973,10 @@ export const UpdateOrderDeliveryDateBody = zod.object({
   "deliveryDate": zod.coerce.date().nullable()
 })
 
+export const updateOrderDeliveryDateResponseItemsItemCustomDetailsWrappingColorMax = 40;
+
+
+
 export const UpdateOrderDeliveryDateResponse = zod.object({
   "id": zod.int(),
   "orderNumber": zod.string(),
@@ -920,7 +998,7 @@ export const UpdateOrderDeliveryDateResponse = zod.object({
   "customDetails": zod.object({
   "mode": zod.enum(['pick', 'florist']),
   "size": zod.enum(['small', 'medium', 'large']),
-  "wrappingColor": zod.enum(['black', 'white', 'red', 'pink']),
+  "wrappingColor": zod.string().min(1).max(updateOrderDeliveryDateResponseItemsItemCustomDetailsWrappingColorMax),
   "wrappingFeeDzd": zod.int(),
   "stemCount": zod.int(),
   "stems": zod.array(zod.object({
@@ -956,6 +1034,132 @@ export const getStoreSettingsResponseHeroFlowerBagVideoUrlMax = 2048;
 
 export const getStoreSettingsResponseHeroFloralEditVideoUrlMax = 2048;
 
+export const getStoreSettingsResponseBouquetBuilderFloristMixUnitPriceDzdMin = 0;
+export const getStoreSettingsResponseBouquetBuilderFloristMixUnitPriceDzdMax = 100000000;
+
+export const getStoreSettingsResponseBouquetBuilderFloristMixStemIdsItemMax = 120;
+
+export const getStoreSettingsResponseBouquetBuilderFloristMixStemIdsMax = 14;
+
+export const getStoreSettingsResponseBouquetBuilderEnabledStemIdsItemMax = 120;
+
+export const getStoreSettingsResponseBouquetBuilderEnabledStemIdsMax = 100;
+
+export const getStoreSettingsResponseBouquetBuilderSizesSmallLabelMax = 40;
+
+export const getStoreSettingsResponseBouquetBuilderSizesSmallMinMax = 21;
+
+export const getStoreSettingsResponseBouquetBuilderSizesSmallMaxMax = 21;
+
+export const getStoreSettingsResponseBouquetBuilderSizesSmallWrappingFeeDzdMin = 0;
+export const getStoreSettingsResponseBouquetBuilderSizesSmallWrappingFeeDzdMax = 100000000;
+
+export const getStoreSettingsResponseBouquetBuilderSizesMediumLabelMax = 40;
+
+export const getStoreSettingsResponseBouquetBuilderSizesMediumMinMax = 21;
+
+export const getStoreSettingsResponseBouquetBuilderSizesMediumMaxMax = 21;
+
+export const getStoreSettingsResponseBouquetBuilderSizesMediumWrappingFeeDzdMin = 0;
+export const getStoreSettingsResponseBouquetBuilderSizesMediumWrappingFeeDzdMax = 100000000;
+
+export const getStoreSettingsResponseBouquetBuilderSizesLargeLabelMax = 40;
+
+export const getStoreSettingsResponseBouquetBuilderSizesLargeMinMax = 21;
+
+export const getStoreSettingsResponseBouquetBuilderSizesLargeMaxMax = 21;
+
+export const getStoreSettingsResponseBouquetBuilderSizesLargeWrappingFeeDzdMin = 0;
+export const getStoreSettingsResponseBouquetBuilderSizesLargeWrappingFeeDzdMax = 100000000;
+
+export const getStoreSettingsResponseBouquetBuilderWrappingOptionsItemIdRegExp = new RegExp('^[a-z0-9-]{1,40}$');
+export const getStoreSettingsResponseBouquetBuilderWrappingOptionsItemLabelMax = 80;
+
+export const getStoreSettingsResponseBouquetBuilderWrappingOptionsItemColorRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
+export const getStoreSettingsResponseBouquetBuilderWrappingOptionsItemImageUrlMax = 2048;
+
+export const getStoreSettingsResponseBouquetBuilderWrappingOptionsMax = 8;
+
+export const getStoreSettingsResponseBouquetBuilderFlowerImagesItemMax = 2048;
+
+export const getStoreSettingsResponseBouquetBuilderFlowerImagesMaxOne = 6;
+
+export const getStoreSettingsResponseBouquetBuilderFoliageImageUrlMax = 2048;
+
+export const getStoreSettingsResponseBouquetBuilderCopyTitleMax = 120;
+
+export const getStoreSettingsResponseBouquetBuilderCopyWrappingHeadingMax = 80;
+
+export const getStoreSettingsResponseBouquetBuilderCopySizeHeadingMax = 80;
+
+export const getStoreSettingsResponseBouquetBuilderCopyModeHeadingMax = 80;
+
+export const getStoreSettingsResponseBouquetBuilderCopyStemsHeadingMax = 80;
+
+export const getStoreSettingsResponseBouquetBuilderCopyPickModeLabelMax = 80;
+
+export const getStoreSettingsResponseBouquetBuilderCopyFloristModeLabelMax = 80;
+
+export const getStoreSettingsResponseBouquetBuilderCopyFloristInstructionsMax = 400;
+
+export const getStoreSettingsResponseBouquetBuilderCopySuggestButtonMax = 80;
+
+export const getStoreSettingsResponseBouquetBuilderCopyResetButtonMax = 80;
+
+export const getStoreSettingsResponseBouquetBuilderCopyNotesHeadingMax = 80;
+
+export const getStoreSettingsResponseBouquetBuilderCopyOptionalLabelMax = 40;
+
+export const getStoreSettingsResponseBouquetBuilderCopyNotePlaceholderMax = 300;
+
+export const getStoreSettingsResponseBouquetBuilderCopyDeliveryHintMax = 300;
+
+export const getStoreSettingsResponseBouquetBuilderCopyFlowersAllLabelMax = 40;
+
+export const getStoreSettingsResponseBouquetBuilderCopyRosesLabelMax = 40;
+
+export const getStoreSettingsResponseBouquetBuilderCopyCarnationsLabelMax = 40;
+
+export const getStoreSettingsResponseBouquetBuilderCopyChrysanthemumsLabelMax = 40;
+
+export const getStoreSettingsResponseBouquetBuilderCopyOtherFlowersLabelMax = 40;
+
+export const getStoreSettingsResponseBouquetBuilderCopyHintAddMoreMax = 160;
+
+export const getStoreSettingsResponseBouquetBuilderCopyHintMaxReachedMax = 160;
+
+export const getStoreSettingsResponseBouquetBuilderCopyHintReadyMax = 160;
+
+export const getStoreSettingsResponseBouquetBuilderCopyCheckoutButtonMax = 80;
+
+export const getStoreSettingsResponseBouquetBuilderCopyCheckoutTitleMax = 80;
+
+export const getStoreSettingsResponseBouquetBuilderCopyNamePlaceholderMax = 80;
+
+export const getStoreSettingsResponseBouquetBuilderCopyPhonePlaceholderMax = 80;
+
+export const getStoreSettingsResponseBouquetBuilderCopyPickupLabelMax = 80;
+
+export const getStoreSettingsResponseBouquetBuilderCopyDeliveryLabelMax = 80;
+
+export const getStoreSettingsResponseBouquetBuilderCopyAddressPlaceholderMax = 120;
+
+export const getStoreSettingsResponseBouquetBuilderCopyDateLabelMax = 80;
+
+export const getStoreSettingsResponseBouquetBuilderCopySendOrderLabelMax = 80;
+
+export const getStoreSettingsResponseBouquetBuilderCopyBackLabelMax = 80;
+
+export const getStoreSettingsResponseBouquetBuilderCopyInvalidFormMessageMax = 300;
+
+export const getStoreSettingsResponseBouquetBuilderCopySubmittingMessageMax = 160;
+
+export const getStoreSettingsResponseBouquetBuilderCopyOrderSuccessMessageMax = 160;
+
+export const getStoreSettingsResponseBouquetBuilderCopyUnavailableMessageMax = 300;
+
+export const getStoreSettingsResponseBouquetBuilderCopyGenericErrorMessageMax = 300;
+
 
 
 export const GetStoreSettingsResponse = zod.object({
@@ -967,7 +1171,83 @@ export const GetStoreSettingsResponse = zod.object({
   "lowStockThreshold": zod.int(),
   "featuredProductIds": zod.array(zod.int().min(1)).nullable(),
   "heroFlowerBagVideoUrl": zod.url().max(getStoreSettingsResponseHeroFlowerBagVideoUrlMax).nullable(),
-  "heroFloralEditVideoUrl": zod.url().max(getStoreSettingsResponseHeroFloralEditVideoUrlMax).nullable()
+  "heroFloralEditVideoUrl": zod.url().max(getStoreSettingsResponseHeroFloralEditVideoUrlMax).nullable(),
+  "bouquetBuilder": zod.object({
+  "enabled": zod.boolean(),
+  "defaultMode": zod.enum(['pick', 'florist']),
+  "defaultSize": zod.enum(['small', 'medium', 'large']),
+  "floristMixUnitPriceDzd": zod.int().min(getStoreSettingsResponseBouquetBuilderFloristMixUnitPriceDzdMin).max(getStoreSettingsResponseBouquetBuilderFloristMixUnitPriceDzdMax),
+  "floristMixStemIds": zod.array(zod.string().max(getStoreSettingsResponseBouquetBuilderFloristMixStemIdsItemMax)).min(1).max(getStoreSettingsResponseBouquetBuilderFloristMixStemIdsMax),
+  "enabledStemIds": zod.array(zod.string().max(getStoreSettingsResponseBouquetBuilderEnabledStemIdsItemMax)).min(1).max(getStoreSettingsResponseBouquetBuilderEnabledStemIdsMax),
+  "sizes": zod.object({
+  "small": zod.object({
+  "label": zod.string().min(1).max(getStoreSettingsResponseBouquetBuilderSizesSmallLabelMax),
+  "min": zod.int().min(1).max(getStoreSettingsResponseBouquetBuilderSizesSmallMinMax),
+  "max": zod.int().min(1).max(getStoreSettingsResponseBouquetBuilderSizesSmallMaxMax),
+  "wrappingFeeDzd": zod.int().min(getStoreSettingsResponseBouquetBuilderSizesSmallWrappingFeeDzdMin).max(getStoreSettingsResponseBouquetBuilderSizesSmallWrappingFeeDzdMax)
+}),
+  "medium": zod.object({
+  "label": zod.string().min(1).max(getStoreSettingsResponseBouquetBuilderSizesMediumLabelMax),
+  "min": zod.int().min(1).max(getStoreSettingsResponseBouquetBuilderSizesMediumMinMax),
+  "max": zod.int().min(1).max(getStoreSettingsResponseBouquetBuilderSizesMediumMaxMax),
+  "wrappingFeeDzd": zod.int().min(getStoreSettingsResponseBouquetBuilderSizesMediumWrappingFeeDzdMin).max(getStoreSettingsResponseBouquetBuilderSizesMediumWrappingFeeDzdMax)
+}),
+  "large": zod.object({
+  "label": zod.string().min(1).max(getStoreSettingsResponseBouquetBuilderSizesLargeLabelMax),
+  "min": zod.int().min(1).max(getStoreSettingsResponseBouquetBuilderSizesLargeMinMax),
+  "max": zod.int().min(1).max(getStoreSettingsResponseBouquetBuilderSizesLargeMaxMax),
+  "wrappingFeeDzd": zod.int().min(getStoreSettingsResponseBouquetBuilderSizesLargeWrappingFeeDzdMin).max(getStoreSettingsResponseBouquetBuilderSizesLargeWrappingFeeDzdMax)
+})
+}),
+  "wrappingOptions": zod.array(zod.object({
+  "id": zod.string().regex(getStoreSettingsResponseBouquetBuilderWrappingOptionsItemIdRegExp),
+  "label": zod.string().min(1).max(getStoreSettingsResponseBouquetBuilderWrappingOptionsItemLabelMax),
+  "color": zod.string().regex(getStoreSettingsResponseBouquetBuilderWrappingOptionsItemColorRegExp),
+  "imageUrl": zod.url().max(getStoreSettingsResponseBouquetBuilderWrappingOptionsItemImageUrlMax).nullable(),
+  "isActive": zod.boolean()
+})).min(1).max(getStoreSettingsResponseBouquetBuilderWrappingOptionsMax),
+  "flowerImages": zod.record(zod.string(), zod.array(zod.url().max(getStoreSettingsResponseBouquetBuilderFlowerImagesItemMax)).max(getStoreSettingsResponseBouquetBuilderFlowerImagesMaxOne)),
+  "foliageImageUrl": zod.url().max(getStoreSettingsResponseBouquetBuilderFoliageImageUrlMax).nullable(),
+  "copy": zod.object({
+  "title": zod.string().max(getStoreSettingsResponseBouquetBuilderCopyTitleMax),
+  "wrappingHeading": zod.string().max(getStoreSettingsResponseBouquetBuilderCopyWrappingHeadingMax),
+  "sizeHeading": zod.string().max(getStoreSettingsResponseBouquetBuilderCopySizeHeadingMax),
+  "modeHeading": zod.string().max(getStoreSettingsResponseBouquetBuilderCopyModeHeadingMax),
+  "stemsHeading": zod.string().max(getStoreSettingsResponseBouquetBuilderCopyStemsHeadingMax),
+  "pickModeLabel": zod.string().max(getStoreSettingsResponseBouquetBuilderCopyPickModeLabelMax),
+  "floristModeLabel": zod.string().max(getStoreSettingsResponseBouquetBuilderCopyFloristModeLabelMax),
+  "floristInstructions": zod.string().max(getStoreSettingsResponseBouquetBuilderCopyFloristInstructionsMax),
+  "suggestButton": zod.string().max(getStoreSettingsResponseBouquetBuilderCopySuggestButtonMax),
+  "resetButton": zod.string().max(getStoreSettingsResponseBouquetBuilderCopyResetButtonMax),
+  "notesHeading": zod.string().max(getStoreSettingsResponseBouquetBuilderCopyNotesHeadingMax),
+  "optionalLabel": zod.string().max(getStoreSettingsResponseBouquetBuilderCopyOptionalLabelMax),
+  "notePlaceholder": zod.string().max(getStoreSettingsResponseBouquetBuilderCopyNotePlaceholderMax),
+  "deliveryHint": zod.string().max(getStoreSettingsResponseBouquetBuilderCopyDeliveryHintMax),
+  "flowersAllLabel": zod.string().max(getStoreSettingsResponseBouquetBuilderCopyFlowersAllLabelMax),
+  "rosesLabel": zod.string().max(getStoreSettingsResponseBouquetBuilderCopyRosesLabelMax),
+  "carnationsLabel": zod.string().max(getStoreSettingsResponseBouquetBuilderCopyCarnationsLabelMax),
+  "chrysanthemumsLabel": zod.string().max(getStoreSettingsResponseBouquetBuilderCopyChrysanthemumsLabelMax),
+  "otherFlowersLabel": zod.string().max(getStoreSettingsResponseBouquetBuilderCopyOtherFlowersLabelMax),
+  "hintAddMore": zod.string().max(getStoreSettingsResponseBouquetBuilderCopyHintAddMoreMax),
+  "hintMaxReached": zod.string().max(getStoreSettingsResponseBouquetBuilderCopyHintMaxReachedMax),
+  "hintReady": zod.string().max(getStoreSettingsResponseBouquetBuilderCopyHintReadyMax),
+  "checkoutButton": zod.string().max(getStoreSettingsResponseBouquetBuilderCopyCheckoutButtonMax),
+  "checkoutTitle": zod.string().max(getStoreSettingsResponseBouquetBuilderCopyCheckoutTitleMax),
+  "namePlaceholder": zod.string().max(getStoreSettingsResponseBouquetBuilderCopyNamePlaceholderMax),
+  "phonePlaceholder": zod.string().max(getStoreSettingsResponseBouquetBuilderCopyPhonePlaceholderMax),
+  "pickupLabel": zod.string().max(getStoreSettingsResponseBouquetBuilderCopyPickupLabelMax),
+  "deliveryLabel": zod.string().max(getStoreSettingsResponseBouquetBuilderCopyDeliveryLabelMax),
+  "addressPlaceholder": zod.string().max(getStoreSettingsResponseBouquetBuilderCopyAddressPlaceholderMax),
+  "dateLabel": zod.string().max(getStoreSettingsResponseBouquetBuilderCopyDateLabelMax),
+  "sendOrderLabel": zod.string().max(getStoreSettingsResponseBouquetBuilderCopySendOrderLabelMax),
+  "backLabel": zod.string().max(getStoreSettingsResponseBouquetBuilderCopyBackLabelMax),
+  "invalidFormMessage": zod.string().max(getStoreSettingsResponseBouquetBuilderCopyInvalidFormMessageMax),
+  "submittingMessage": zod.string().max(getStoreSettingsResponseBouquetBuilderCopySubmittingMessageMax),
+  "orderSuccessMessage": zod.string().max(getStoreSettingsResponseBouquetBuilderCopyOrderSuccessMessageMax),
+  "unavailableMessage": zod.string().max(getStoreSettingsResponseBouquetBuilderCopyUnavailableMessageMax),
+  "genericErrorMessage": zod.string().max(getStoreSettingsResponseBouquetBuilderCopyGenericErrorMessageMax)
+})
+})
 })
 
 
@@ -989,6 +1269,132 @@ export const updateStoreSettingsBodyHeroFlowerBagVideoUrlMax = 2048;
 
 export const updateStoreSettingsBodyHeroFloralEditVideoUrlMax = 2048;
 
+export const updateStoreSettingsBodyBouquetBuilderFloristMixUnitPriceDzdMin = 0;
+export const updateStoreSettingsBodyBouquetBuilderFloristMixUnitPriceDzdMax = 100000000;
+
+export const updateStoreSettingsBodyBouquetBuilderFloristMixStemIdsItemMax = 120;
+
+export const updateStoreSettingsBodyBouquetBuilderFloristMixStemIdsMax = 14;
+
+export const updateStoreSettingsBodyBouquetBuilderEnabledStemIdsItemMax = 120;
+
+export const updateStoreSettingsBodyBouquetBuilderEnabledStemIdsMax = 100;
+
+export const updateStoreSettingsBodyBouquetBuilderSizesSmallLabelMax = 40;
+
+export const updateStoreSettingsBodyBouquetBuilderSizesSmallMinMax = 21;
+
+export const updateStoreSettingsBodyBouquetBuilderSizesSmallMaxMax = 21;
+
+export const updateStoreSettingsBodyBouquetBuilderSizesSmallWrappingFeeDzdMin = 0;
+export const updateStoreSettingsBodyBouquetBuilderSizesSmallWrappingFeeDzdMax = 100000000;
+
+export const updateStoreSettingsBodyBouquetBuilderSizesMediumLabelMax = 40;
+
+export const updateStoreSettingsBodyBouquetBuilderSizesMediumMinMax = 21;
+
+export const updateStoreSettingsBodyBouquetBuilderSizesMediumMaxMax = 21;
+
+export const updateStoreSettingsBodyBouquetBuilderSizesMediumWrappingFeeDzdMin = 0;
+export const updateStoreSettingsBodyBouquetBuilderSizesMediumWrappingFeeDzdMax = 100000000;
+
+export const updateStoreSettingsBodyBouquetBuilderSizesLargeLabelMax = 40;
+
+export const updateStoreSettingsBodyBouquetBuilderSizesLargeMinMax = 21;
+
+export const updateStoreSettingsBodyBouquetBuilderSizesLargeMaxMax = 21;
+
+export const updateStoreSettingsBodyBouquetBuilderSizesLargeWrappingFeeDzdMin = 0;
+export const updateStoreSettingsBodyBouquetBuilderSizesLargeWrappingFeeDzdMax = 100000000;
+
+export const updateStoreSettingsBodyBouquetBuilderWrappingOptionsItemIdRegExp = new RegExp('^[a-z0-9-]{1,40}$');
+export const updateStoreSettingsBodyBouquetBuilderWrappingOptionsItemLabelMax = 80;
+
+export const updateStoreSettingsBodyBouquetBuilderWrappingOptionsItemColorRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
+export const updateStoreSettingsBodyBouquetBuilderWrappingOptionsItemImageUrlMax = 2048;
+
+export const updateStoreSettingsBodyBouquetBuilderWrappingOptionsMax = 8;
+
+export const updateStoreSettingsBodyBouquetBuilderFlowerImagesItemMax = 2048;
+
+export const updateStoreSettingsBodyBouquetBuilderFlowerImagesMaxOne = 6;
+
+export const updateStoreSettingsBodyBouquetBuilderFoliageImageUrlMax = 2048;
+
+export const updateStoreSettingsBodyBouquetBuilderCopyTitleMax = 120;
+
+export const updateStoreSettingsBodyBouquetBuilderCopyWrappingHeadingMax = 80;
+
+export const updateStoreSettingsBodyBouquetBuilderCopySizeHeadingMax = 80;
+
+export const updateStoreSettingsBodyBouquetBuilderCopyModeHeadingMax = 80;
+
+export const updateStoreSettingsBodyBouquetBuilderCopyStemsHeadingMax = 80;
+
+export const updateStoreSettingsBodyBouquetBuilderCopyPickModeLabelMax = 80;
+
+export const updateStoreSettingsBodyBouquetBuilderCopyFloristModeLabelMax = 80;
+
+export const updateStoreSettingsBodyBouquetBuilderCopyFloristInstructionsMax = 400;
+
+export const updateStoreSettingsBodyBouquetBuilderCopySuggestButtonMax = 80;
+
+export const updateStoreSettingsBodyBouquetBuilderCopyResetButtonMax = 80;
+
+export const updateStoreSettingsBodyBouquetBuilderCopyNotesHeadingMax = 80;
+
+export const updateStoreSettingsBodyBouquetBuilderCopyOptionalLabelMax = 40;
+
+export const updateStoreSettingsBodyBouquetBuilderCopyNotePlaceholderMax = 300;
+
+export const updateStoreSettingsBodyBouquetBuilderCopyDeliveryHintMax = 300;
+
+export const updateStoreSettingsBodyBouquetBuilderCopyFlowersAllLabelMax = 40;
+
+export const updateStoreSettingsBodyBouquetBuilderCopyRosesLabelMax = 40;
+
+export const updateStoreSettingsBodyBouquetBuilderCopyCarnationsLabelMax = 40;
+
+export const updateStoreSettingsBodyBouquetBuilderCopyChrysanthemumsLabelMax = 40;
+
+export const updateStoreSettingsBodyBouquetBuilderCopyOtherFlowersLabelMax = 40;
+
+export const updateStoreSettingsBodyBouquetBuilderCopyHintAddMoreMax = 160;
+
+export const updateStoreSettingsBodyBouquetBuilderCopyHintMaxReachedMax = 160;
+
+export const updateStoreSettingsBodyBouquetBuilderCopyHintReadyMax = 160;
+
+export const updateStoreSettingsBodyBouquetBuilderCopyCheckoutButtonMax = 80;
+
+export const updateStoreSettingsBodyBouquetBuilderCopyCheckoutTitleMax = 80;
+
+export const updateStoreSettingsBodyBouquetBuilderCopyNamePlaceholderMax = 80;
+
+export const updateStoreSettingsBodyBouquetBuilderCopyPhonePlaceholderMax = 80;
+
+export const updateStoreSettingsBodyBouquetBuilderCopyPickupLabelMax = 80;
+
+export const updateStoreSettingsBodyBouquetBuilderCopyDeliveryLabelMax = 80;
+
+export const updateStoreSettingsBodyBouquetBuilderCopyAddressPlaceholderMax = 120;
+
+export const updateStoreSettingsBodyBouquetBuilderCopyDateLabelMax = 80;
+
+export const updateStoreSettingsBodyBouquetBuilderCopySendOrderLabelMax = 80;
+
+export const updateStoreSettingsBodyBouquetBuilderCopyBackLabelMax = 80;
+
+export const updateStoreSettingsBodyBouquetBuilderCopyInvalidFormMessageMax = 300;
+
+export const updateStoreSettingsBodyBouquetBuilderCopySubmittingMessageMax = 160;
+
+export const updateStoreSettingsBodyBouquetBuilderCopyOrderSuccessMessageMax = 160;
+
+export const updateStoreSettingsBodyBouquetBuilderCopyUnavailableMessageMax = 300;
+
+export const updateStoreSettingsBodyBouquetBuilderCopyGenericErrorMessageMax = 300;
+
 
 
 export const UpdateStoreSettingsBody = zod.object({
@@ -999,13 +1405,215 @@ export const UpdateStoreSettingsBody = zod.object({
   "lowStockThreshold": zod.int().min(updateStoreSettingsBodyLowStockThresholdMin),
   "featuredProductIds": zod.array(zod.int().min(1)),
   "heroFlowerBagVideoUrl": zod.url().max(updateStoreSettingsBodyHeroFlowerBagVideoUrlMax).nullable(),
-  "heroFloralEditVideoUrl": zod.url().max(updateStoreSettingsBodyHeroFloralEditVideoUrlMax).nullable()
+  "heroFloralEditVideoUrl": zod.url().max(updateStoreSettingsBodyHeroFloralEditVideoUrlMax).nullable(),
+  "bouquetBuilder": zod.object({
+  "enabled": zod.boolean(),
+  "defaultMode": zod.enum(['pick', 'florist']),
+  "defaultSize": zod.enum(['small', 'medium', 'large']),
+  "floristMixUnitPriceDzd": zod.int().min(updateStoreSettingsBodyBouquetBuilderFloristMixUnitPriceDzdMin).max(updateStoreSettingsBodyBouquetBuilderFloristMixUnitPriceDzdMax),
+  "floristMixStemIds": zod.array(zod.string().max(updateStoreSettingsBodyBouquetBuilderFloristMixStemIdsItemMax)).min(1).max(updateStoreSettingsBodyBouquetBuilderFloristMixStemIdsMax),
+  "enabledStemIds": zod.array(zod.string().max(updateStoreSettingsBodyBouquetBuilderEnabledStemIdsItemMax)).min(1).max(updateStoreSettingsBodyBouquetBuilderEnabledStemIdsMax),
+  "sizes": zod.object({
+  "small": zod.object({
+  "label": zod.string().min(1).max(updateStoreSettingsBodyBouquetBuilderSizesSmallLabelMax),
+  "min": zod.int().min(1).max(updateStoreSettingsBodyBouquetBuilderSizesSmallMinMax),
+  "max": zod.int().min(1).max(updateStoreSettingsBodyBouquetBuilderSizesSmallMaxMax),
+  "wrappingFeeDzd": zod.int().min(updateStoreSettingsBodyBouquetBuilderSizesSmallWrappingFeeDzdMin).max(updateStoreSettingsBodyBouquetBuilderSizesSmallWrappingFeeDzdMax)
+}),
+  "medium": zod.object({
+  "label": zod.string().min(1).max(updateStoreSettingsBodyBouquetBuilderSizesMediumLabelMax),
+  "min": zod.int().min(1).max(updateStoreSettingsBodyBouquetBuilderSizesMediumMinMax),
+  "max": zod.int().min(1).max(updateStoreSettingsBodyBouquetBuilderSizesMediumMaxMax),
+  "wrappingFeeDzd": zod.int().min(updateStoreSettingsBodyBouquetBuilderSizesMediumWrappingFeeDzdMin).max(updateStoreSettingsBodyBouquetBuilderSizesMediumWrappingFeeDzdMax)
+}),
+  "large": zod.object({
+  "label": zod.string().min(1).max(updateStoreSettingsBodyBouquetBuilderSizesLargeLabelMax),
+  "min": zod.int().min(1).max(updateStoreSettingsBodyBouquetBuilderSizesLargeMinMax),
+  "max": zod.int().min(1).max(updateStoreSettingsBodyBouquetBuilderSizesLargeMaxMax),
+  "wrappingFeeDzd": zod.int().min(updateStoreSettingsBodyBouquetBuilderSizesLargeWrappingFeeDzdMin).max(updateStoreSettingsBodyBouquetBuilderSizesLargeWrappingFeeDzdMax)
+})
+}),
+  "wrappingOptions": zod.array(zod.object({
+  "id": zod.string().regex(updateStoreSettingsBodyBouquetBuilderWrappingOptionsItemIdRegExp),
+  "label": zod.string().min(1).max(updateStoreSettingsBodyBouquetBuilderWrappingOptionsItemLabelMax),
+  "color": zod.string().regex(updateStoreSettingsBodyBouquetBuilderWrappingOptionsItemColorRegExp),
+  "imageUrl": zod.url().max(updateStoreSettingsBodyBouquetBuilderWrappingOptionsItemImageUrlMax).nullable(),
+  "isActive": zod.boolean()
+})).min(1).max(updateStoreSettingsBodyBouquetBuilderWrappingOptionsMax),
+  "flowerImages": zod.record(zod.string(), zod.array(zod.url().max(updateStoreSettingsBodyBouquetBuilderFlowerImagesItemMax)).max(updateStoreSettingsBodyBouquetBuilderFlowerImagesMaxOne)),
+  "foliageImageUrl": zod.url().max(updateStoreSettingsBodyBouquetBuilderFoliageImageUrlMax).nullable(),
+  "copy": zod.object({
+  "title": zod.string().max(updateStoreSettingsBodyBouquetBuilderCopyTitleMax),
+  "wrappingHeading": zod.string().max(updateStoreSettingsBodyBouquetBuilderCopyWrappingHeadingMax),
+  "sizeHeading": zod.string().max(updateStoreSettingsBodyBouquetBuilderCopySizeHeadingMax),
+  "modeHeading": zod.string().max(updateStoreSettingsBodyBouquetBuilderCopyModeHeadingMax),
+  "stemsHeading": zod.string().max(updateStoreSettingsBodyBouquetBuilderCopyStemsHeadingMax),
+  "pickModeLabel": zod.string().max(updateStoreSettingsBodyBouquetBuilderCopyPickModeLabelMax),
+  "floristModeLabel": zod.string().max(updateStoreSettingsBodyBouquetBuilderCopyFloristModeLabelMax),
+  "floristInstructions": zod.string().max(updateStoreSettingsBodyBouquetBuilderCopyFloristInstructionsMax),
+  "suggestButton": zod.string().max(updateStoreSettingsBodyBouquetBuilderCopySuggestButtonMax),
+  "resetButton": zod.string().max(updateStoreSettingsBodyBouquetBuilderCopyResetButtonMax),
+  "notesHeading": zod.string().max(updateStoreSettingsBodyBouquetBuilderCopyNotesHeadingMax),
+  "optionalLabel": zod.string().max(updateStoreSettingsBodyBouquetBuilderCopyOptionalLabelMax),
+  "notePlaceholder": zod.string().max(updateStoreSettingsBodyBouquetBuilderCopyNotePlaceholderMax),
+  "deliveryHint": zod.string().max(updateStoreSettingsBodyBouquetBuilderCopyDeliveryHintMax),
+  "flowersAllLabel": zod.string().max(updateStoreSettingsBodyBouquetBuilderCopyFlowersAllLabelMax),
+  "rosesLabel": zod.string().max(updateStoreSettingsBodyBouquetBuilderCopyRosesLabelMax),
+  "carnationsLabel": zod.string().max(updateStoreSettingsBodyBouquetBuilderCopyCarnationsLabelMax),
+  "chrysanthemumsLabel": zod.string().max(updateStoreSettingsBodyBouquetBuilderCopyChrysanthemumsLabelMax),
+  "otherFlowersLabel": zod.string().max(updateStoreSettingsBodyBouquetBuilderCopyOtherFlowersLabelMax),
+  "hintAddMore": zod.string().max(updateStoreSettingsBodyBouquetBuilderCopyHintAddMoreMax),
+  "hintMaxReached": zod.string().max(updateStoreSettingsBodyBouquetBuilderCopyHintMaxReachedMax),
+  "hintReady": zod.string().max(updateStoreSettingsBodyBouquetBuilderCopyHintReadyMax),
+  "checkoutButton": zod.string().max(updateStoreSettingsBodyBouquetBuilderCopyCheckoutButtonMax),
+  "checkoutTitle": zod.string().max(updateStoreSettingsBodyBouquetBuilderCopyCheckoutTitleMax),
+  "namePlaceholder": zod.string().max(updateStoreSettingsBodyBouquetBuilderCopyNamePlaceholderMax),
+  "phonePlaceholder": zod.string().max(updateStoreSettingsBodyBouquetBuilderCopyPhonePlaceholderMax),
+  "pickupLabel": zod.string().max(updateStoreSettingsBodyBouquetBuilderCopyPickupLabelMax),
+  "deliveryLabel": zod.string().max(updateStoreSettingsBodyBouquetBuilderCopyDeliveryLabelMax),
+  "addressPlaceholder": zod.string().max(updateStoreSettingsBodyBouquetBuilderCopyAddressPlaceholderMax),
+  "dateLabel": zod.string().max(updateStoreSettingsBodyBouquetBuilderCopyDateLabelMax),
+  "sendOrderLabel": zod.string().max(updateStoreSettingsBodyBouquetBuilderCopySendOrderLabelMax),
+  "backLabel": zod.string().max(updateStoreSettingsBodyBouquetBuilderCopyBackLabelMax),
+  "invalidFormMessage": zod.string().max(updateStoreSettingsBodyBouquetBuilderCopyInvalidFormMessageMax),
+  "submittingMessage": zod.string().max(updateStoreSettingsBodyBouquetBuilderCopySubmittingMessageMax),
+  "orderSuccessMessage": zod.string().max(updateStoreSettingsBodyBouquetBuilderCopyOrderSuccessMessageMax),
+  "unavailableMessage": zod.string().max(updateStoreSettingsBodyBouquetBuilderCopyUnavailableMessageMax),
+  "genericErrorMessage": zod.string().max(updateStoreSettingsBodyBouquetBuilderCopyGenericErrorMessageMax)
+})
+}).optional()
 })
 
 
 export const updateStoreSettingsResponseHeroFlowerBagVideoUrlMax = 2048;
 
 export const updateStoreSettingsResponseHeroFloralEditVideoUrlMax = 2048;
+
+export const updateStoreSettingsResponseBouquetBuilderFloristMixUnitPriceDzdMin = 0;
+export const updateStoreSettingsResponseBouquetBuilderFloristMixUnitPriceDzdMax = 100000000;
+
+export const updateStoreSettingsResponseBouquetBuilderFloristMixStemIdsItemMax = 120;
+
+export const updateStoreSettingsResponseBouquetBuilderFloristMixStemIdsMax = 14;
+
+export const updateStoreSettingsResponseBouquetBuilderEnabledStemIdsItemMax = 120;
+
+export const updateStoreSettingsResponseBouquetBuilderEnabledStemIdsMax = 100;
+
+export const updateStoreSettingsResponseBouquetBuilderSizesSmallLabelMax = 40;
+
+export const updateStoreSettingsResponseBouquetBuilderSizesSmallMinMax = 21;
+
+export const updateStoreSettingsResponseBouquetBuilderSizesSmallMaxMax = 21;
+
+export const updateStoreSettingsResponseBouquetBuilderSizesSmallWrappingFeeDzdMin = 0;
+export const updateStoreSettingsResponseBouquetBuilderSizesSmallWrappingFeeDzdMax = 100000000;
+
+export const updateStoreSettingsResponseBouquetBuilderSizesMediumLabelMax = 40;
+
+export const updateStoreSettingsResponseBouquetBuilderSizesMediumMinMax = 21;
+
+export const updateStoreSettingsResponseBouquetBuilderSizesMediumMaxMax = 21;
+
+export const updateStoreSettingsResponseBouquetBuilderSizesMediumWrappingFeeDzdMin = 0;
+export const updateStoreSettingsResponseBouquetBuilderSizesMediumWrappingFeeDzdMax = 100000000;
+
+export const updateStoreSettingsResponseBouquetBuilderSizesLargeLabelMax = 40;
+
+export const updateStoreSettingsResponseBouquetBuilderSizesLargeMinMax = 21;
+
+export const updateStoreSettingsResponseBouquetBuilderSizesLargeMaxMax = 21;
+
+export const updateStoreSettingsResponseBouquetBuilderSizesLargeWrappingFeeDzdMin = 0;
+export const updateStoreSettingsResponseBouquetBuilderSizesLargeWrappingFeeDzdMax = 100000000;
+
+export const updateStoreSettingsResponseBouquetBuilderWrappingOptionsItemIdRegExp = new RegExp('^[a-z0-9-]{1,40}$');
+export const updateStoreSettingsResponseBouquetBuilderWrappingOptionsItemLabelMax = 80;
+
+export const updateStoreSettingsResponseBouquetBuilderWrappingOptionsItemColorRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
+export const updateStoreSettingsResponseBouquetBuilderWrappingOptionsItemImageUrlMax = 2048;
+
+export const updateStoreSettingsResponseBouquetBuilderWrappingOptionsMax = 8;
+
+export const updateStoreSettingsResponseBouquetBuilderFlowerImagesItemMax = 2048;
+
+export const updateStoreSettingsResponseBouquetBuilderFlowerImagesMaxOne = 6;
+
+export const updateStoreSettingsResponseBouquetBuilderFoliageImageUrlMax = 2048;
+
+export const updateStoreSettingsResponseBouquetBuilderCopyTitleMax = 120;
+
+export const updateStoreSettingsResponseBouquetBuilderCopyWrappingHeadingMax = 80;
+
+export const updateStoreSettingsResponseBouquetBuilderCopySizeHeadingMax = 80;
+
+export const updateStoreSettingsResponseBouquetBuilderCopyModeHeadingMax = 80;
+
+export const updateStoreSettingsResponseBouquetBuilderCopyStemsHeadingMax = 80;
+
+export const updateStoreSettingsResponseBouquetBuilderCopyPickModeLabelMax = 80;
+
+export const updateStoreSettingsResponseBouquetBuilderCopyFloristModeLabelMax = 80;
+
+export const updateStoreSettingsResponseBouquetBuilderCopyFloristInstructionsMax = 400;
+
+export const updateStoreSettingsResponseBouquetBuilderCopySuggestButtonMax = 80;
+
+export const updateStoreSettingsResponseBouquetBuilderCopyResetButtonMax = 80;
+
+export const updateStoreSettingsResponseBouquetBuilderCopyNotesHeadingMax = 80;
+
+export const updateStoreSettingsResponseBouquetBuilderCopyOptionalLabelMax = 40;
+
+export const updateStoreSettingsResponseBouquetBuilderCopyNotePlaceholderMax = 300;
+
+export const updateStoreSettingsResponseBouquetBuilderCopyDeliveryHintMax = 300;
+
+export const updateStoreSettingsResponseBouquetBuilderCopyFlowersAllLabelMax = 40;
+
+export const updateStoreSettingsResponseBouquetBuilderCopyRosesLabelMax = 40;
+
+export const updateStoreSettingsResponseBouquetBuilderCopyCarnationsLabelMax = 40;
+
+export const updateStoreSettingsResponseBouquetBuilderCopyChrysanthemumsLabelMax = 40;
+
+export const updateStoreSettingsResponseBouquetBuilderCopyOtherFlowersLabelMax = 40;
+
+export const updateStoreSettingsResponseBouquetBuilderCopyHintAddMoreMax = 160;
+
+export const updateStoreSettingsResponseBouquetBuilderCopyHintMaxReachedMax = 160;
+
+export const updateStoreSettingsResponseBouquetBuilderCopyHintReadyMax = 160;
+
+export const updateStoreSettingsResponseBouquetBuilderCopyCheckoutButtonMax = 80;
+
+export const updateStoreSettingsResponseBouquetBuilderCopyCheckoutTitleMax = 80;
+
+export const updateStoreSettingsResponseBouquetBuilderCopyNamePlaceholderMax = 80;
+
+export const updateStoreSettingsResponseBouquetBuilderCopyPhonePlaceholderMax = 80;
+
+export const updateStoreSettingsResponseBouquetBuilderCopyPickupLabelMax = 80;
+
+export const updateStoreSettingsResponseBouquetBuilderCopyDeliveryLabelMax = 80;
+
+export const updateStoreSettingsResponseBouquetBuilderCopyAddressPlaceholderMax = 120;
+
+export const updateStoreSettingsResponseBouquetBuilderCopyDateLabelMax = 80;
+
+export const updateStoreSettingsResponseBouquetBuilderCopySendOrderLabelMax = 80;
+
+export const updateStoreSettingsResponseBouquetBuilderCopyBackLabelMax = 80;
+
+export const updateStoreSettingsResponseBouquetBuilderCopyInvalidFormMessageMax = 300;
+
+export const updateStoreSettingsResponseBouquetBuilderCopySubmittingMessageMax = 160;
+
+export const updateStoreSettingsResponseBouquetBuilderCopyOrderSuccessMessageMax = 160;
+
+export const updateStoreSettingsResponseBouquetBuilderCopyUnavailableMessageMax = 300;
+
+export const updateStoreSettingsResponseBouquetBuilderCopyGenericErrorMessageMax = 300;
 
 
 
@@ -1018,7 +1626,497 @@ export const UpdateStoreSettingsResponse = zod.object({
   "lowStockThreshold": zod.int(),
   "featuredProductIds": zod.array(zod.int().min(1)).nullable(),
   "heroFlowerBagVideoUrl": zod.url().max(updateStoreSettingsResponseHeroFlowerBagVideoUrlMax).nullable(),
-  "heroFloralEditVideoUrl": zod.url().max(updateStoreSettingsResponseHeroFloralEditVideoUrlMax).nullable()
+  "heroFloralEditVideoUrl": zod.url().max(updateStoreSettingsResponseHeroFloralEditVideoUrlMax).nullable(),
+  "bouquetBuilder": zod.object({
+  "enabled": zod.boolean(),
+  "defaultMode": zod.enum(['pick', 'florist']),
+  "defaultSize": zod.enum(['small', 'medium', 'large']),
+  "floristMixUnitPriceDzd": zod.int().min(updateStoreSettingsResponseBouquetBuilderFloristMixUnitPriceDzdMin).max(updateStoreSettingsResponseBouquetBuilderFloristMixUnitPriceDzdMax),
+  "floristMixStemIds": zod.array(zod.string().max(updateStoreSettingsResponseBouquetBuilderFloristMixStemIdsItemMax)).min(1).max(updateStoreSettingsResponseBouquetBuilderFloristMixStemIdsMax),
+  "enabledStemIds": zod.array(zod.string().max(updateStoreSettingsResponseBouquetBuilderEnabledStemIdsItemMax)).min(1).max(updateStoreSettingsResponseBouquetBuilderEnabledStemIdsMax),
+  "sizes": zod.object({
+  "small": zod.object({
+  "label": zod.string().min(1).max(updateStoreSettingsResponseBouquetBuilderSizesSmallLabelMax),
+  "min": zod.int().min(1).max(updateStoreSettingsResponseBouquetBuilderSizesSmallMinMax),
+  "max": zod.int().min(1).max(updateStoreSettingsResponseBouquetBuilderSizesSmallMaxMax),
+  "wrappingFeeDzd": zod.int().min(updateStoreSettingsResponseBouquetBuilderSizesSmallWrappingFeeDzdMin).max(updateStoreSettingsResponseBouquetBuilderSizesSmallWrappingFeeDzdMax)
+}),
+  "medium": zod.object({
+  "label": zod.string().min(1).max(updateStoreSettingsResponseBouquetBuilderSizesMediumLabelMax),
+  "min": zod.int().min(1).max(updateStoreSettingsResponseBouquetBuilderSizesMediumMinMax),
+  "max": zod.int().min(1).max(updateStoreSettingsResponseBouquetBuilderSizesMediumMaxMax),
+  "wrappingFeeDzd": zod.int().min(updateStoreSettingsResponseBouquetBuilderSizesMediumWrappingFeeDzdMin).max(updateStoreSettingsResponseBouquetBuilderSizesMediumWrappingFeeDzdMax)
+}),
+  "large": zod.object({
+  "label": zod.string().min(1).max(updateStoreSettingsResponseBouquetBuilderSizesLargeLabelMax),
+  "min": zod.int().min(1).max(updateStoreSettingsResponseBouquetBuilderSizesLargeMinMax),
+  "max": zod.int().min(1).max(updateStoreSettingsResponseBouquetBuilderSizesLargeMaxMax),
+  "wrappingFeeDzd": zod.int().min(updateStoreSettingsResponseBouquetBuilderSizesLargeWrappingFeeDzdMin).max(updateStoreSettingsResponseBouquetBuilderSizesLargeWrappingFeeDzdMax)
+})
+}),
+  "wrappingOptions": zod.array(zod.object({
+  "id": zod.string().regex(updateStoreSettingsResponseBouquetBuilderWrappingOptionsItemIdRegExp),
+  "label": zod.string().min(1).max(updateStoreSettingsResponseBouquetBuilderWrappingOptionsItemLabelMax),
+  "color": zod.string().regex(updateStoreSettingsResponseBouquetBuilderWrappingOptionsItemColorRegExp),
+  "imageUrl": zod.url().max(updateStoreSettingsResponseBouquetBuilderWrappingOptionsItemImageUrlMax).nullable(),
+  "isActive": zod.boolean()
+})).min(1).max(updateStoreSettingsResponseBouquetBuilderWrappingOptionsMax),
+  "flowerImages": zod.record(zod.string(), zod.array(zod.url().max(updateStoreSettingsResponseBouquetBuilderFlowerImagesItemMax)).max(updateStoreSettingsResponseBouquetBuilderFlowerImagesMaxOne)),
+  "foliageImageUrl": zod.url().max(updateStoreSettingsResponseBouquetBuilderFoliageImageUrlMax).nullable(),
+  "copy": zod.object({
+  "title": zod.string().max(updateStoreSettingsResponseBouquetBuilderCopyTitleMax),
+  "wrappingHeading": zod.string().max(updateStoreSettingsResponseBouquetBuilderCopyWrappingHeadingMax),
+  "sizeHeading": zod.string().max(updateStoreSettingsResponseBouquetBuilderCopySizeHeadingMax),
+  "modeHeading": zod.string().max(updateStoreSettingsResponseBouquetBuilderCopyModeHeadingMax),
+  "stemsHeading": zod.string().max(updateStoreSettingsResponseBouquetBuilderCopyStemsHeadingMax),
+  "pickModeLabel": zod.string().max(updateStoreSettingsResponseBouquetBuilderCopyPickModeLabelMax),
+  "floristModeLabel": zod.string().max(updateStoreSettingsResponseBouquetBuilderCopyFloristModeLabelMax),
+  "floristInstructions": zod.string().max(updateStoreSettingsResponseBouquetBuilderCopyFloristInstructionsMax),
+  "suggestButton": zod.string().max(updateStoreSettingsResponseBouquetBuilderCopySuggestButtonMax),
+  "resetButton": zod.string().max(updateStoreSettingsResponseBouquetBuilderCopyResetButtonMax),
+  "notesHeading": zod.string().max(updateStoreSettingsResponseBouquetBuilderCopyNotesHeadingMax),
+  "optionalLabel": zod.string().max(updateStoreSettingsResponseBouquetBuilderCopyOptionalLabelMax),
+  "notePlaceholder": zod.string().max(updateStoreSettingsResponseBouquetBuilderCopyNotePlaceholderMax),
+  "deliveryHint": zod.string().max(updateStoreSettingsResponseBouquetBuilderCopyDeliveryHintMax),
+  "flowersAllLabel": zod.string().max(updateStoreSettingsResponseBouquetBuilderCopyFlowersAllLabelMax),
+  "rosesLabel": zod.string().max(updateStoreSettingsResponseBouquetBuilderCopyRosesLabelMax),
+  "carnationsLabel": zod.string().max(updateStoreSettingsResponseBouquetBuilderCopyCarnationsLabelMax),
+  "chrysanthemumsLabel": zod.string().max(updateStoreSettingsResponseBouquetBuilderCopyChrysanthemumsLabelMax),
+  "otherFlowersLabel": zod.string().max(updateStoreSettingsResponseBouquetBuilderCopyOtherFlowersLabelMax),
+  "hintAddMore": zod.string().max(updateStoreSettingsResponseBouquetBuilderCopyHintAddMoreMax),
+  "hintMaxReached": zod.string().max(updateStoreSettingsResponseBouquetBuilderCopyHintMaxReachedMax),
+  "hintReady": zod.string().max(updateStoreSettingsResponseBouquetBuilderCopyHintReadyMax),
+  "checkoutButton": zod.string().max(updateStoreSettingsResponseBouquetBuilderCopyCheckoutButtonMax),
+  "checkoutTitle": zod.string().max(updateStoreSettingsResponseBouquetBuilderCopyCheckoutTitleMax),
+  "namePlaceholder": zod.string().max(updateStoreSettingsResponseBouquetBuilderCopyNamePlaceholderMax),
+  "phonePlaceholder": zod.string().max(updateStoreSettingsResponseBouquetBuilderCopyPhonePlaceholderMax),
+  "pickupLabel": zod.string().max(updateStoreSettingsResponseBouquetBuilderCopyPickupLabelMax),
+  "deliveryLabel": zod.string().max(updateStoreSettingsResponseBouquetBuilderCopyDeliveryLabelMax),
+  "addressPlaceholder": zod.string().max(updateStoreSettingsResponseBouquetBuilderCopyAddressPlaceholderMax),
+  "dateLabel": zod.string().max(updateStoreSettingsResponseBouquetBuilderCopyDateLabelMax),
+  "sendOrderLabel": zod.string().max(updateStoreSettingsResponseBouquetBuilderCopySendOrderLabelMax),
+  "backLabel": zod.string().max(updateStoreSettingsResponseBouquetBuilderCopyBackLabelMax),
+  "invalidFormMessage": zod.string().max(updateStoreSettingsResponseBouquetBuilderCopyInvalidFormMessageMax),
+  "submittingMessage": zod.string().max(updateStoreSettingsResponseBouquetBuilderCopySubmittingMessageMax),
+  "orderSuccessMessage": zod.string().max(updateStoreSettingsResponseBouquetBuilderCopyOrderSuccessMessageMax),
+  "unavailableMessage": zod.string().max(updateStoreSettingsResponseBouquetBuilderCopyUnavailableMessageMax),
+  "genericErrorMessage": zod.string().max(updateStoreSettingsResponseBouquetBuilderCopyGenericErrorMessageMax)
+})
+})
+})
+
+
+/**
+ * @summary Update custom bouquet builder settings
+ */
+export const updateBouquetBuilderSettingsBodyFloristMixUnitPriceDzdMin = 0;
+export const updateBouquetBuilderSettingsBodyFloristMixUnitPriceDzdMax = 100000000;
+
+export const updateBouquetBuilderSettingsBodyFloristMixStemIdsItemMax = 120;
+
+export const updateBouquetBuilderSettingsBodyFloristMixStemIdsMax = 14;
+
+export const updateBouquetBuilderSettingsBodyEnabledStemIdsItemMax = 120;
+
+export const updateBouquetBuilderSettingsBodyEnabledStemIdsMax = 100;
+
+export const updateBouquetBuilderSettingsBodySizesSmallLabelMax = 40;
+
+export const updateBouquetBuilderSettingsBodySizesSmallMinMax = 21;
+
+export const updateBouquetBuilderSettingsBodySizesSmallMaxMax = 21;
+
+export const updateBouquetBuilderSettingsBodySizesSmallWrappingFeeDzdMin = 0;
+export const updateBouquetBuilderSettingsBodySizesSmallWrappingFeeDzdMax = 100000000;
+
+export const updateBouquetBuilderSettingsBodySizesMediumLabelMax = 40;
+
+export const updateBouquetBuilderSettingsBodySizesMediumMinMax = 21;
+
+export const updateBouquetBuilderSettingsBodySizesMediumMaxMax = 21;
+
+export const updateBouquetBuilderSettingsBodySizesMediumWrappingFeeDzdMin = 0;
+export const updateBouquetBuilderSettingsBodySizesMediumWrappingFeeDzdMax = 100000000;
+
+export const updateBouquetBuilderSettingsBodySizesLargeLabelMax = 40;
+
+export const updateBouquetBuilderSettingsBodySizesLargeMinMax = 21;
+
+export const updateBouquetBuilderSettingsBodySizesLargeMaxMax = 21;
+
+export const updateBouquetBuilderSettingsBodySizesLargeWrappingFeeDzdMin = 0;
+export const updateBouquetBuilderSettingsBodySizesLargeWrappingFeeDzdMax = 100000000;
+
+export const updateBouquetBuilderSettingsBodyWrappingOptionsItemIdRegExp = new RegExp('^[a-z0-9-]{1,40}$');
+export const updateBouquetBuilderSettingsBodyWrappingOptionsItemLabelMax = 80;
+
+export const updateBouquetBuilderSettingsBodyWrappingOptionsItemColorRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
+export const updateBouquetBuilderSettingsBodyWrappingOptionsItemImageUrlMax = 2048;
+
+export const updateBouquetBuilderSettingsBodyWrappingOptionsMax = 8;
+
+export const updateBouquetBuilderSettingsBodyFlowerImagesItemMax = 2048;
+
+export const updateBouquetBuilderSettingsBodyFlowerImagesMaxOne = 6;
+
+export const updateBouquetBuilderSettingsBodyFoliageImageUrlMax = 2048;
+
+export const updateBouquetBuilderSettingsBodyCopyTitleMax = 120;
+
+export const updateBouquetBuilderSettingsBodyCopyWrappingHeadingMax = 80;
+
+export const updateBouquetBuilderSettingsBodyCopySizeHeadingMax = 80;
+
+export const updateBouquetBuilderSettingsBodyCopyModeHeadingMax = 80;
+
+export const updateBouquetBuilderSettingsBodyCopyStemsHeadingMax = 80;
+
+export const updateBouquetBuilderSettingsBodyCopyPickModeLabelMax = 80;
+
+export const updateBouquetBuilderSettingsBodyCopyFloristModeLabelMax = 80;
+
+export const updateBouquetBuilderSettingsBodyCopyFloristInstructionsMax = 400;
+
+export const updateBouquetBuilderSettingsBodyCopySuggestButtonMax = 80;
+
+export const updateBouquetBuilderSettingsBodyCopyResetButtonMax = 80;
+
+export const updateBouquetBuilderSettingsBodyCopyNotesHeadingMax = 80;
+
+export const updateBouquetBuilderSettingsBodyCopyOptionalLabelMax = 40;
+
+export const updateBouquetBuilderSettingsBodyCopyNotePlaceholderMax = 300;
+
+export const updateBouquetBuilderSettingsBodyCopyDeliveryHintMax = 300;
+
+export const updateBouquetBuilderSettingsBodyCopyFlowersAllLabelMax = 40;
+
+export const updateBouquetBuilderSettingsBodyCopyRosesLabelMax = 40;
+
+export const updateBouquetBuilderSettingsBodyCopyCarnationsLabelMax = 40;
+
+export const updateBouquetBuilderSettingsBodyCopyChrysanthemumsLabelMax = 40;
+
+export const updateBouquetBuilderSettingsBodyCopyOtherFlowersLabelMax = 40;
+
+export const updateBouquetBuilderSettingsBodyCopyHintAddMoreMax = 160;
+
+export const updateBouquetBuilderSettingsBodyCopyHintMaxReachedMax = 160;
+
+export const updateBouquetBuilderSettingsBodyCopyHintReadyMax = 160;
+
+export const updateBouquetBuilderSettingsBodyCopyCheckoutButtonMax = 80;
+
+export const updateBouquetBuilderSettingsBodyCopyCheckoutTitleMax = 80;
+
+export const updateBouquetBuilderSettingsBodyCopyNamePlaceholderMax = 80;
+
+export const updateBouquetBuilderSettingsBodyCopyPhonePlaceholderMax = 80;
+
+export const updateBouquetBuilderSettingsBodyCopyPickupLabelMax = 80;
+
+export const updateBouquetBuilderSettingsBodyCopyDeliveryLabelMax = 80;
+
+export const updateBouquetBuilderSettingsBodyCopyAddressPlaceholderMax = 120;
+
+export const updateBouquetBuilderSettingsBodyCopyDateLabelMax = 80;
+
+export const updateBouquetBuilderSettingsBodyCopySendOrderLabelMax = 80;
+
+export const updateBouquetBuilderSettingsBodyCopyBackLabelMax = 80;
+
+export const updateBouquetBuilderSettingsBodyCopyInvalidFormMessageMax = 300;
+
+export const updateBouquetBuilderSettingsBodyCopySubmittingMessageMax = 160;
+
+export const updateBouquetBuilderSettingsBodyCopyOrderSuccessMessageMax = 160;
+
+export const updateBouquetBuilderSettingsBodyCopyUnavailableMessageMax = 300;
+
+export const updateBouquetBuilderSettingsBodyCopyGenericErrorMessageMax = 300;
+
+
+
+export const UpdateBouquetBuilderSettingsBody = zod.object({
+  "enabled": zod.boolean(),
+  "defaultMode": zod.enum(['pick', 'florist']),
+  "defaultSize": zod.enum(['small', 'medium', 'large']),
+  "floristMixUnitPriceDzd": zod.int().min(updateBouquetBuilderSettingsBodyFloristMixUnitPriceDzdMin).max(updateBouquetBuilderSettingsBodyFloristMixUnitPriceDzdMax),
+  "floristMixStemIds": zod.array(zod.string().max(updateBouquetBuilderSettingsBodyFloristMixStemIdsItemMax)).min(1).max(updateBouquetBuilderSettingsBodyFloristMixStemIdsMax),
+  "enabledStemIds": zod.array(zod.string().max(updateBouquetBuilderSettingsBodyEnabledStemIdsItemMax)).min(1).max(updateBouquetBuilderSettingsBodyEnabledStemIdsMax),
+  "sizes": zod.object({
+  "small": zod.object({
+  "label": zod.string().min(1).max(updateBouquetBuilderSettingsBodySizesSmallLabelMax),
+  "min": zod.int().min(1).max(updateBouquetBuilderSettingsBodySizesSmallMinMax),
+  "max": zod.int().min(1).max(updateBouquetBuilderSettingsBodySizesSmallMaxMax),
+  "wrappingFeeDzd": zod.int().min(updateBouquetBuilderSettingsBodySizesSmallWrappingFeeDzdMin).max(updateBouquetBuilderSettingsBodySizesSmallWrappingFeeDzdMax)
+}),
+  "medium": zod.object({
+  "label": zod.string().min(1).max(updateBouquetBuilderSettingsBodySizesMediumLabelMax),
+  "min": zod.int().min(1).max(updateBouquetBuilderSettingsBodySizesMediumMinMax),
+  "max": zod.int().min(1).max(updateBouquetBuilderSettingsBodySizesMediumMaxMax),
+  "wrappingFeeDzd": zod.int().min(updateBouquetBuilderSettingsBodySizesMediumWrappingFeeDzdMin).max(updateBouquetBuilderSettingsBodySizesMediumWrappingFeeDzdMax)
+}),
+  "large": zod.object({
+  "label": zod.string().min(1).max(updateBouquetBuilderSettingsBodySizesLargeLabelMax),
+  "min": zod.int().min(1).max(updateBouquetBuilderSettingsBodySizesLargeMinMax),
+  "max": zod.int().min(1).max(updateBouquetBuilderSettingsBodySizesLargeMaxMax),
+  "wrappingFeeDzd": zod.int().min(updateBouquetBuilderSettingsBodySizesLargeWrappingFeeDzdMin).max(updateBouquetBuilderSettingsBodySizesLargeWrappingFeeDzdMax)
+})
+}),
+  "wrappingOptions": zod.array(zod.object({
+  "id": zod.string().regex(updateBouquetBuilderSettingsBodyWrappingOptionsItemIdRegExp),
+  "label": zod.string().min(1).max(updateBouquetBuilderSettingsBodyWrappingOptionsItemLabelMax),
+  "color": zod.string().regex(updateBouquetBuilderSettingsBodyWrappingOptionsItemColorRegExp),
+  "imageUrl": zod.url().max(updateBouquetBuilderSettingsBodyWrappingOptionsItemImageUrlMax).nullable(),
+  "isActive": zod.boolean()
+})).min(1).max(updateBouquetBuilderSettingsBodyWrappingOptionsMax),
+  "flowerImages": zod.record(zod.string(), zod.array(zod.url().max(updateBouquetBuilderSettingsBodyFlowerImagesItemMax)).max(updateBouquetBuilderSettingsBodyFlowerImagesMaxOne)),
+  "foliageImageUrl": zod.url().max(updateBouquetBuilderSettingsBodyFoliageImageUrlMax).nullable(),
+  "copy": zod.object({
+  "title": zod.string().max(updateBouquetBuilderSettingsBodyCopyTitleMax),
+  "wrappingHeading": zod.string().max(updateBouquetBuilderSettingsBodyCopyWrappingHeadingMax),
+  "sizeHeading": zod.string().max(updateBouquetBuilderSettingsBodyCopySizeHeadingMax),
+  "modeHeading": zod.string().max(updateBouquetBuilderSettingsBodyCopyModeHeadingMax),
+  "stemsHeading": zod.string().max(updateBouquetBuilderSettingsBodyCopyStemsHeadingMax),
+  "pickModeLabel": zod.string().max(updateBouquetBuilderSettingsBodyCopyPickModeLabelMax),
+  "floristModeLabel": zod.string().max(updateBouquetBuilderSettingsBodyCopyFloristModeLabelMax),
+  "floristInstructions": zod.string().max(updateBouquetBuilderSettingsBodyCopyFloristInstructionsMax),
+  "suggestButton": zod.string().max(updateBouquetBuilderSettingsBodyCopySuggestButtonMax),
+  "resetButton": zod.string().max(updateBouquetBuilderSettingsBodyCopyResetButtonMax),
+  "notesHeading": zod.string().max(updateBouquetBuilderSettingsBodyCopyNotesHeadingMax),
+  "optionalLabel": zod.string().max(updateBouquetBuilderSettingsBodyCopyOptionalLabelMax),
+  "notePlaceholder": zod.string().max(updateBouquetBuilderSettingsBodyCopyNotePlaceholderMax),
+  "deliveryHint": zod.string().max(updateBouquetBuilderSettingsBodyCopyDeliveryHintMax),
+  "flowersAllLabel": zod.string().max(updateBouquetBuilderSettingsBodyCopyFlowersAllLabelMax),
+  "rosesLabel": zod.string().max(updateBouquetBuilderSettingsBodyCopyRosesLabelMax),
+  "carnationsLabel": zod.string().max(updateBouquetBuilderSettingsBodyCopyCarnationsLabelMax),
+  "chrysanthemumsLabel": zod.string().max(updateBouquetBuilderSettingsBodyCopyChrysanthemumsLabelMax),
+  "otherFlowersLabel": zod.string().max(updateBouquetBuilderSettingsBodyCopyOtherFlowersLabelMax),
+  "hintAddMore": zod.string().max(updateBouquetBuilderSettingsBodyCopyHintAddMoreMax),
+  "hintMaxReached": zod.string().max(updateBouquetBuilderSettingsBodyCopyHintMaxReachedMax),
+  "hintReady": zod.string().max(updateBouquetBuilderSettingsBodyCopyHintReadyMax),
+  "checkoutButton": zod.string().max(updateBouquetBuilderSettingsBodyCopyCheckoutButtonMax),
+  "checkoutTitle": zod.string().max(updateBouquetBuilderSettingsBodyCopyCheckoutTitleMax),
+  "namePlaceholder": zod.string().max(updateBouquetBuilderSettingsBodyCopyNamePlaceholderMax),
+  "phonePlaceholder": zod.string().max(updateBouquetBuilderSettingsBodyCopyPhonePlaceholderMax),
+  "pickupLabel": zod.string().max(updateBouquetBuilderSettingsBodyCopyPickupLabelMax),
+  "deliveryLabel": zod.string().max(updateBouquetBuilderSettingsBodyCopyDeliveryLabelMax),
+  "addressPlaceholder": zod.string().max(updateBouquetBuilderSettingsBodyCopyAddressPlaceholderMax),
+  "dateLabel": zod.string().max(updateBouquetBuilderSettingsBodyCopyDateLabelMax),
+  "sendOrderLabel": zod.string().max(updateBouquetBuilderSettingsBodyCopySendOrderLabelMax),
+  "backLabel": zod.string().max(updateBouquetBuilderSettingsBodyCopyBackLabelMax),
+  "invalidFormMessage": zod.string().max(updateBouquetBuilderSettingsBodyCopyInvalidFormMessageMax),
+  "submittingMessage": zod.string().max(updateBouquetBuilderSettingsBodyCopySubmittingMessageMax),
+  "orderSuccessMessage": zod.string().max(updateBouquetBuilderSettingsBodyCopyOrderSuccessMessageMax),
+  "unavailableMessage": zod.string().max(updateBouquetBuilderSettingsBodyCopyUnavailableMessageMax),
+  "genericErrorMessage": zod.string().max(updateBouquetBuilderSettingsBodyCopyGenericErrorMessageMax)
+})
+})
+
+export const updateBouquetBuilderSettingsResponseFloristMixUnitPriceDzdMin = 0;
+export const updateBouquetBuilderSettingsResponseFloristMixUnitPriceDzdMax = 100000000;
+
+export const updateBouquetBuilderSettingsResponseFloristMixStemIdsItemMax = 120;
+
+export const updateBouquetBuilderSettingsResponseFloristMixStemIdsMax = 14;
+
+export const updateBouquetBuilderSettingsResponseEnabledStemIdsItemMax = 120;
+
+export const updateBouquetBuilderSettingsResponseEnabledStemIdsMax = 100;
+
+export const updateBouquetBuilderSettingsResponseSizesSmallLabelMax = 40;
+
+export const updateBouquetBuilderSettingsResponseSizesSmallMinMax = 21;
+
+export const updateBouquetBuilderSettingsResponseSizesSmallMaxMax = 21;
+
+export const updateBouquetBuilderSettingsResponseSizesSmallWrappingFeeDzdMin = 0;
+export const updateBouquetBuilderSettingsResponseSizesSmallWrappingFeeDzdMax = 100000000;
+
+export const updateBouquetBuilderSettingsResponseSizesMediumLabelMax = 40;
+
+export const updateBouquetBuilderSettingsResponseSizesMediumMinMax = 21;
+
+export const updateBouquetBuilderSettingsResponseSizesMediumMaxMax = 21;
+
+export const updateBouquetBuilderSettingsResponseSizesMediumWrappingFeeDzdMin = 0;
+export const updateBouquetBuilderSettingsResponseSizesMediumWrappingFeeDzdMax = 100000000;
+
+export const updateBouquetBuilderSettingsResponseSizesLargeLabelMax = 40;
+
+export const updateBouquetBuilderSettingsResponseSizesLargeMinMax = 21;
+
+export const updateBouquetBuilderSettingsResponseSizesLargeMaxMax = 21;
+
+export const updateBouquetBuilderSettingsResponseSizesLargeWrappingFeeDzdMin = 0;
+export const updateBouquetBuilderSettingsResponseSizesLargeWrappingFeeDzdMax = 100000000;
+
+export const updateBouquetBuilderSettingsResponseWrappingOptionsItemIdRegExp = new RegExp('^[a-z0-9-]{1,40}$');
+export const updateBouquetBuilderSettingsResponseWrappingOptionsItemLabelMax = 80;
+
+export const updateBouquetBuilderSettingsResponseWrappingOptionsItemColorRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
+export const updateBouquetBuilderSettingsResponseWrappingOptionsItemImageUrlMax = 2048;
+
+export const updateBouquetBuilderSettingsResponseWrappingOptionsMax = 8;
+
+export const updateBouquetBuilderSettingsResponseFlowerImagesItemMax = 2048;
+
+export const updateBouquetBuilderSettingsResponseFlowerImagesMaxOne = 6;
+
+export const updateBouquetBuilderSettingsResponseFoliageImageUrlMax = 2048;
+
+export const updateBouquetBuilderSettingsResponseCopyTitleMax = 120;
+
+export const updateBouquetBuilderSettingsResponseCopyWrappingHeadingMax = 80;
+
+export const updateBouquetBuilderSettingsResponseCopySizeHeadingMax = 80;
+
+export const updateBouquetBuilderSettingsResponseCopyModeHeadingMax = 80;
+
+export const updateBouquetBuilderSettingsResponseCopyStemsHeadingMax = 80;
+
+export const updateBouquetBuilderSettingsResponseCopyPickModeLabelMax = 80;
+
+export const updateBouquetBuilderSettingsResponseCopyFloristModeLabelMax = 80;
+
+export const updateBouquetBuilderSettingsResponseCopyFloristInstructionsMax = 400;
+
+export const updateBouquetBuilderSettingsResponseCopySuggestButtonMax = 80;
+
+export const updateBouquetBuilderSettingsResponseCopyResetButtonMax = 80;
+
+export const updateBouquetBuilderSettingsResponseCopyNotesHeadingMax = 80;
+
+export const updateBouquetBuilderSettingsResponseCopyOptionalLabelMax = 40;
+
+export const updateBouquetBuilderSettingsResponseCopyNotePlaceholderMax = 300;
+
+export const updateBouquetBuilderSettingsResponseCopyDeliveryHintMax = 300;
+
+export const updateBouquetBuilderSettingsResponseCopyFlowersAllLabelMax = 40;
+
+export const updateBouquetBuilderSettingsResponseCopyRosesLabelMax = 40;
+
+export const updateBouquetBuilderSettingsResponseCopyCarnationsLabelMax = 40;
+
+export const updateBouquetBuilderSettingsResponseCopyChrysanthemumsLabelMax = 40;
+
+export const updateBouquetBuilderSettingsResponseCopyOtherFlowersLabelMax = 40;
+
+export const updateBouquetBuilderSettingsResponseCopyHintAddMoreMax = 160;
+
+export const updateBouquetBuilderSettingsResponseCopyHintMaxReachedMax = 160;
+
+export const updateBouquetBuilderSettingsResponseCopyHintReadyMax = 160;
+
+export const updateBouquetBuilderSettingsResponseCopyCheckoutButtonMax = 80;
+
+export const updateBouquetBuilderSettingsResponseCopyCheckoutTitleMax = 80;
+
+export const updateBouquetBuilderSettingsResponseCopyNamePlaceholderMax = 80;
+
+export const updateBouquetBuilderSettingsResponseCopyPhonePlaceholderMax = 80;
+
+export const updateBouquetBuilderSettingsResponseCopyPickupLabelMax = 80;
+
+export const updateBouquetBuilderSettingsResponseCopyDeliveryLabelMax = 80;
+
+export const updateBouquetBuilderSettingsResponseCopyAddressPlaceholderMax = 120;
+
+export const updateBouquetBuilderSettingsResponseCopyDateLabelMax = 80;
+
+export const updateBouquetBuilderSettingsResponseCopySendOrderLabelMax = 80;
+
+export const updateBouquetBuilderSettingsResponseCopyBackLabelMax = 80;
+
+export const updateBouquetBuilderSettingsResponseCopyInvalidFormMessageMax = 300;
+
+export const updateBouquetBuilderSettingsResponseCopySubmittingMessageMax = 160;
+
+export const updateBouquetBuilderSettingsResponseCopyOrderSuccessMessageMax = 160;
+
+export const updateBouquetBuilderSettingsResponseCopyUnavailableMessageMax = 300;
+
+export const updateBouquetBuilderSettingsResponseCopyGenericErrorMessageMax = 300;
+
+
+
+export const UpdateBouquetBuilderSettingsResponse = zod.object({
+  "enabled": zod.boolean(),
+  "defaultMode": zod.enum(['pick', 'florist']),
+  "defaultSize": zod.enum(['small', 'medium', 'large']),
+  "floristMixUnitPriceDzd": zod.int().min(updateBouquetBuilderSettingsResponseFloristMixUnitPriceDzdMin).max(updateBouquetBuilderSettingsResponseFloristMixUnitPriceDzdMax),
+  "floristMixStemIds": zod.array(zod.string().max(updateBouquetBuilderSettingsResponseFloristMixStemIdsItemMax)).min(1).max(updateBouquetBuilderSettingsResponseFloristMixStemIdsMax),
+  "enabledStemIds": zod.array(zod.string().max(updateBouquetBuilderSettingsResponseEnabledStemIdsItemMax)).min(1).max(updateBouquetBuilderSettingsResponseEnabledStemIdsMax),
+  "sizes": zod.object({
+  "small": zod.object({
+  "label": zod.string().min(1).max(updateBouquetBuilderSettingsResponseSizesSmallLabelMax),
+  "min": zod.int().min(1).max(updateBouquetBuilderSettingsResponseSizesSmallMinMax),
+  "max": zod.int().min(1).max(updateBouquetBuilderSettingsResponseSizesSmallMaxMax),
+  "wrappingFeeDzd": zod.int().min(updateBouquetBuilderSettingsResponseSizesSmallWrappingFeeDzdMin).max(updateBouquetBuilderSettingsResponseSizesSmallWrappingFeeDzdMax)
+}),
+  "medium": zod.object({
+  "label": zod.string().min(1).max(updateBouquetBuilderSettingsResponseSizesMediumLabelMax),
+  "min": zod.int().min(1).max(updateBouquetBuilderSettingsResponseSizesMediumMinMax),
+  "max": zod.int().min(1).max(updateBouquetBuilderSettingsResponseSizesMediumMaxMax),
+  "wrappingFeeDzd": zod.int().min(updateBouquetBuilderSettingsResponseSizesMediumWrappingFeeDzdMin).max(updateBouquetBuilderSettingsResponseSizesMediumWrappingFeeDzdMax)
+}),
+  "large": zod.object({
+  "label": zod.string().min(1).max(updateBouquetBuilderSettingsResponseSizesLargeLabelMax),
+  "min": zod.int().min(1).max(updateBouquetBuilderSettingsResponseSizesLargeMinMax),
+  "max": zod.int().min(1).max(updateBouquetBuilderSettingsResponseSizesLargeMaxMax),
+  "wrappingFeeDzd": zod.int().min(updateBouquetBuilderSettingsResponseSizesLargeWrappingFeeDzdMin).max(updateBouquetBuilderSettingsResponseSizesLargeWrappingFeeDzdMax)
+})
+}),
+  "wrappingOptions": zod.array(zod.object({
+  "id": zod.string().regex(updateBouquetBuilderSettingsResponseWrappingOptionsItemIdRegExp),
+  "label": zod.string().min(1).max(updateBouquetBuilderSettingsResponseWrappingOptionsItemLabelMax),
+  "color": zod.string().regex(updateBouquetBuilderSettingsResponseWrappingOptionsItemColorRegExp),
+  "imageUrl": zod.url().max(updateBouquetBuilderSettingsResponseWrappingOptionsItemImageUrlMax).nullable(),
+  "isActive": zod.boolean()
+})).min(1).max(updateBouquetBuilderSettingsResponseWrappingOptionsMax),
+  "flowerImages": zod.record(zod.string(), zod.array(zod.url().max(updateBouquetBuilderSettingsResponseFlowerImagesItemMax)).max(updateBouquetBuilderSettingsResponseFlowerImagesMaxOne)),
+  "foliageImageUrl": zod.url().max(updateBouquetBuilderSettingsResponseFoliageImageUrlMax).nullable(),
+  "copy": zod.object({
+  "title": zod.string().max(updateBouquetBuilderSettingsResponseCopyTitleMax),
+  "wrappingHeading": zod.string().max(updateBouquetBuilderSettingsResponseCopyWrappingHeadingMax),
+  "sizeHeading": zod.string().max(updateBouquetBuilderSettingsResponseCopySizeHeadingMax),
+  "modeHeading": zod.string().max(updateBouquetBuilderSettingsResponseCopyModeHeadingMax),
+  "stemsHeading": zod.string().max(updateBouquetBuilderSettingsResponseCopyStemsHeadingMax),
+  "pickModeLabel": zod.string().max(updateBouquetBuilderSettingsResponseCopyPickModeLabelMax),
+  "floristModeLabel": zod.string().max(updateBouquetBuilderSettingsResponseCopyFloristModeLabelMax),
+  "floristInstructions": zod.string().max(updateBouquetBuilderSettingsResponseCopyFloristInstructionsMax),
+  "suggestButton": zod.string().max(updateBouquetBuilderSettingsResponseCopySuggestButtonMax),
+  "resetButton": zod.string().max(updateBouquetBuilderSettingsResponseCopyResetButtonMax),
+  "notesHeading": zod.string().max(updateBouquetBuilderSettingsResponseCopyNotesHeadingMax),
+  "optionalLabel": zod.string().max(updateBouquetBuilderSettingsResponseCopyOptionalLabelMax),
+  "notePlaceholder": zod.string().max(updateBouquetBuilderSettingsResponseCopyNotePlaceholderMax),
+  "deliveryHint": zod.string().max(updateBouquetBuilderSettingsResponseCopyDeliveryHintMax),
+  "flowersAllLabel": zod.string().max(updateBouquetBuilderSettingsResponseCopyFlowersAllLabelMax),
+  "rosesLabel": zod.string().max(updateBouquetBuilderSettingsResponseCopyRosesLabelMax),
+  "carnationsLabel": zod.string().max(updateBouquetBuilderSettingsResponseCopyCarnationsLabelMax),
+  "chrysanthemumsLabel": zod.string().max(updateBouquetBuilderSettingsResponseCopyChrysanthemumsLabelMax),
+  "otherFlowersLabel": zod.string().max(updateBouquetBuilderSettingsResponseCopyOtherFlowersLabelMax),
+  "hintAddMore": zod.string().max(updateBouquetBuilderSettingsResponseCopyHintAddMoreMax),
+  "hintMaxReached": zod.string().max(updateBouquetBuilderSettingsResponseCopyHintMaxReachedMax),
+  "hintReady": zod.string().max(updateBouquetBuilderSettingsResponseCopyHintReadyMax),
+  "checkoutButton": zod.string().max(updateBouquetBuilderSettingsResponseCopyCheckoutButtonMax),
+  "checkoutTitle": zod.string().max(updateBouquetBuilderSettingsResponseCopyCheckoutTitleMax),
+  "namePlaceholder": zod.string().max(updateBouquetBuilderSettingsResponseCopyNamePlaceholderMax),
+  "phonePlaceholder": zod.string().max(updateBouquetBuilderSettingsResponseCopyPhonePlaceholderMax),
+  "pickupLabel": zod.string().max(updateBouquetBuilderSettingsResponseCopyPickupLabelMax),
+  "deliveryLabel": zod.string().max(updateBouquetBuilderSettingsResponseCopyDeliveryLabelMax),
+  "addressPlaceholder": zod.string().max(updateBouquetBuilderSettingsResponseCopyAddressPlaceholderMax),
+  "dateLabel": zod.string().max(updateBouquetBuilderSettingsResponseCopyDateLabelMax),
+  "sendOrderLabel": zod.string().max(updateBouquetBuilderSettingsResponseCopySendOrderLabelMax),
+  "backLabel": zod.string().max(updateBouquetBuilderSettingsResponseCopyBackLabelMax),
+  "invalidFormMessage": zod.string().max(updateBouquetBuilderSettingsResponseCopyInvalidFormMessageMax),
+  "submittingMessage": zod.string().max(updateBouquetBuilderSettingsResponseCopySubmittingMessageMax),
+  "orderSuccessMessage": zod.string().max(updateBouquetBuilderSettingsResponseCopyOrderSuccessMessageMax),
+  "unavailableMessage": zod.string().max(updateBouquetBuilderSettingsResponseCopyUnavailableMessageMax),
+  "genericErrorMessage": zod.string().max(updateBouquetBuilderSettingsResponseCopyGenericErrorMessageMax)
+})
 })
 
 
@@ -1044,7 +2142,39 @@ export const RequestProductImageUploadResponse = zod.object({
   "api_key": zod.string(),
   "timestamp": zod.int(),
   "public_id": zod.string(),
-  "signature": zod.string()
+  "signature": zod.string(),
+  "allowed_formats": zod.string(),
+  "max_file_size": zod.int()
+}).optional()
+})
+
+
+/**
+ * @summary Request a protected bouquet builder image upload URL
+ */
+export const requestBouquetBuilderImageUploadBodyNameMax = 255;
+
+export const requestBouquetBuilderImageUploadBodySizeMax = 10485760;
+
+
+
+export const RequestBouquetBuilderImageUploadBody = zod.object({
+  "name": zod.string().min(1).max(requestBouquetBuilderImageUploadBodyNameMax),
+  "size": zod.int().min(1).max(requestBouquetBuilderImageUploadBodySizeMax),
+  "contentType": zod.enum(['image/jpeg', 'image/png', 'image/webp']),
+  "purpose": zod.enum(['flower', 'wrapping', 'foliage'])
+})
+
+export const RequestBouquetBuilderImageUploadResponse = zod.object({
+  "uploadURL": zod.url(),
+  "imageUrl": zod.url(),
+  "uploadParameters": zod.object({
+  "api_key": zod.string(),
+  "timestamp": zod.int(),
+  "public_id": zod.string(),
+  "signature": zod.string(),
+  "allowed_formats": zod.string(),
+  "max_file_size": zod.int()
 }).optional()
 })
 

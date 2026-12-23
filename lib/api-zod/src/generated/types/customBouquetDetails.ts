@@ -8,12 +8,15 @@
 import type { CustomBouquetDetailsMode } from './customBouquetDetailsMode';
 import type { CustomBouquetDetailsSize } from './customBouquetDetailsSize';
 import type { CustomBouquetDetailsStemsItem } from './customBouquetDetailsStemsItem';
-import type { CustomBouquetDetailsWrappingColor } from './customBouquetDetailsWrappingColor';
 
 export interface CustomBouquetDetails {
   mode: CustomBouquetDetailsMode;
   size: CustomBouquetDetailsSize;
-  wrappingColor: CustomBouquetDetailsWrappingColor;
+  /**
+     * @minLength 1
+     * @maxLength 40
+     */
+  wrappingColor: string;
   wrappingFeeDzd: number;
   stemCount: number;
   stems: CustomBouquetDetailsStemsItem[];

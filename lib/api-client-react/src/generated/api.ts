@@ -22,6 +22,8 @@ import type {
 import type {
   AdminCustomBouquetStem,
   AdminProduct,
+  BouquetBuilderImageUploadInput,
+  BouquetBuilderSettings,
   Category,
   CategoryInput,
   CategoryUpdate,
@@ -2246,6 +2248,77 @@ export const useUpdateStoreSettings = <TError = ErrorType<unknown>,
       return useMutation(getUpdateStoreSettingsMutationOptions(options));
     }
 
+export const getUpdateBouquetBuilderSettingsUrl = () => {
+
+
+
+
+  return `/api/admin/bouquet-builder`
+}
+
+/**
+ * @summary Update custom bouquet builder settings
+ */
+export const updateBouquetBuilderSettings = async (bouquetBuilderSettings: BouquetBuilderSettings, options?: Parameters<typeof customFetch>[1]): Promise<BouquetBuilderSettings> => {
+
+  return customFetch<BouquetBuilderSettings>(getUpdateBouquetBuilderSettingsUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(bouquetBuilderSettings)
+  }
+);}
+
+
+
+
+
+export const getUpdateBouquetBuilderSettingsMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateBouquetBuilderSettings>>, TError,{data: BodyType<BouquetBuilderSettings>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateBouquetBuilderSettings>>, TError,{data: BodyType<BouquetBuilderSettings>}, TContext> => {
+
+const mutationKey = ['updateBouquetBuilderSettings'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateBouquetBuilderSettings>>, {data: BodyType<BouquetBuilderSettings>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateBouquetBuilderSettings(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateBouquetBuilderSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof updateBouquetBuilderSettings>>>
+    export type UpdateBouquetBuilderSettingsMutationBody = BodyType<BouquetBuilderSettings>
+    export type UpdateBouquetBuilderSettingsMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Update custom bouquet builder settings
+ */
+export const useUpdateBouquetBuilderSettings = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateBouquetBuilderSettings>>, TError,{data: BodyType<BouquetBuilderSettings>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateBouquetBuilderSettings>>,
+        TError,
+        {data: BodyType<BouquetBuilderSettings>},
+        TContext
+      > => {
+      return useMutation(getUpdateBouquetBuilderSettingsMutationOptions(options));
+    }
+
 export const getRequestProductImageUploadUrl = () => {
 
 
@@ -2315,6 +2388,77 @@ export const useRequestProductImageUpload = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getRequestProductImageUploadMutationOptions(options));
+    }
+
+export const getRequestBouquetBuilderImageUploadUrl = () => {
+
+
+
+
+  return `/api/storage/bouquet-builder-uploads/request-url`
+}
+
+/**
+ * @summary Request a protected bouquet builder image upload URL
+ */
+export const requestBouquetBuilderImageUpload = async (bouquetBuilderImageUploadInput: BouquetBuilderImageUploadInput, options?: Parameters<typeof customFetch>[1]): Promise<UploadUrl> => {
+
+  return customFetch<UploadUrl>(getRequestBouquetBuilderImageUploadUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(bouquetBuilderImageUploadInput)
+  }
+);}
+
+
+
+
+
+export const getRequestBouquetBuilderImageUploadMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestBouquetBuilderImageUpload>>, TError,{data: BodyType<BouquetBuilderImageUploadInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestBouquetBuilderImageUpload>>, TError,{data: BodyType<BouquetBuilderImageUploadInput>}, TContext> => {
+
+const mutationKey = ['requestBouquetBuilderImageUpload'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestBouquetBuilderImageUpload>>, {data: BodyType<BouquetBuilderImageUploadInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  requestBouquetBuilderImageUpload(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestBouquetBuilderImageUploadMutationResult = NonNullable<Awaited<ReturnType<typeof requestBouquetBuilderImageUpload>>>
+    export type RequestBouquetBuilderImageUploadMutationBody = BodyType<BouquetBuilderImageUploadInput>
+    export type RequestBouquetBuilderImageUploadMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Request a protected bouquet builder image upload URL
+ */
+export const useRequestBouquetBuilderImageUpload = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestBouquetBuilderImageUpload>>, TError,{data: BodyType<BouquetBuilderImageUploadInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof requestBouquetBuilderImageUpload>>,
+        TError,
+        {data: BodyType<BouquetBuilderImageUploadInput>},
+        TContext
+      > => {
+      return useMutation(getRequestBouquetBuilderImageUploadMutationOptions(options));
     }
 
 export const getRequestHeroVideoUploadUrl = () => {

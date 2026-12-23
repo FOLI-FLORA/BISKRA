@@ -16,5 +16,10 @@ export interface CustomBouquetStem {
   color: string;
   /** @nullable */
   imageUrl?: string | null;
+  /**
+     * @maxItems 10
+     * @items.maxLength 2048
+     */
+  imageUrls?: string[];
   availableStock: number;
 }
