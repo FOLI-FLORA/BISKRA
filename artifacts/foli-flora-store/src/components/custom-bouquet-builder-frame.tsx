@@ -193,7 +193,6 @@ function prepareCatalogBuilder(source: string): string {
     .replace('S.cnt*450', 'S.cnt*(B?.floristMixUnitPriceDzd||450)')
     .replace('PH[id]?', 'PH[f[7]||id]?')
     .replace('PH[id][i%PH[id].length]', 'PH[f[7]||id][i%PH[f[7]||id].length]')
-    .replace("r.querySelector('[data-d=\"1\"]').disabled=n>=m.max;", "r.querySelector('[data-d=\"1\"]').disabled=n>=m.max||q>=f[6];")
     .replace("SP.slice(0,ids.length?Math.min(SP.length,ids.length+1):0).forEach(([x,y,m])=>{const e=new Image();e.src=SPRIG;", "SP.slice(0,ids.length?Math.min(SP.length,ids.length+1):0).forEach(([x,y,m])=>{if(!SPRIG)return;const e=new Image();e.src=SPRIG;")
     .replace('S.order=saved.order.filter(id=>F.some(f=>f[0]==id)).slice(0,sz().max);', 'S.order=saved.order.map(id=>legacyStemIds[id]||id).filter(id=>F.some(f=>f[0]==id)).slice(0,sz().max);')
     .replace("$('#hint').textContent=need>0?`اختر ${need} ${need>2?'سيقان':'ساقًا'} إضافية على الأقل.`:n>=m.max?'وصلت إلى الحد الأقصى لهذا الحجم.':'باقتك جاهزة، ويمكنك إضافة المزيد.';", "$('#hint').textContent=need>0?(B?.copy.hintAddMore||'اختر {count} سيقان إضافية.').replace('{count}',need):n>=m.max?(B?.copy.hintMaxReached||'وصلت إلى الحد الأقصى لهذا الحجم.'):(B?.copy.hintReady||'باقتك جاهزة.');")
@@ -201,7 +200,7 @@ function prepareCatalogBuilder(source: string): string {
       'setRng();paint();\n</script>',
       `${catalogBridge}\nsetRng();paint();\n</script>`,
     );
-  if (!prepared.includes('flower-catalog') || !prepared.includes('let F=[') || !prepared.includes('q>=f[6]')) {
+  if (!prepared.includes('flower-catalog') || !prepared.includes('let F=[') || !prepared.includes('function availableForStem(id)')) {
     throw new Error('The bouquet builder catalog bridge could not be prepared.');
   }
   return prepared;
