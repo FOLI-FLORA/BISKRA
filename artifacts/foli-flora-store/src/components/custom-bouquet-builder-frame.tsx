@@ -193,7 +193,6 @@ function prepareCatalogBuilder(source: string): string {
     .replace('S.cnt*450', 'S.cnt*(B?.floristMixUnitPriceDzd||450)')
     .replace('PH[id]?', 'PH[f[7]||id]?')
     .replace('PH[id][i%PH[id].length]', 'PH[f[7]||id][i%PH[f[7]||id].length]')
-    .replace("document.querySelectorAll('.col').forEach(b=>b.setAttribute('aria-pressed',b.dataset.w==S.w));", "document.querySelectorAll('.col').forEach(b=>b.setAttribute('aria-pressed',b.dataset.w==S.w));$('#bq').style.backgroundColor=WC.find(option=>option[0]===S.w)?.[2]||'transparent';")
     .replace("r.querySelector('[data-d=\"1\"]').disabled=n>=m.max;", "r.querySelector('[data-d=\"1\"]').disabled=n>=m.max||q>=f[6];")
     .replace("SP.slice(0,ids.length?Math.min(SP.length,ids.length+1):0).forEach(([x,y,m])=>{const e=new Image();e.src=SPRIG;", "SP.slice(0,ids.length?Math.min(SP.length,ids.length+1):0).forEach(([x,y,m])=>{if(!SPRIG)return;const e=new Image();e.src=SPRIG;")
     .replace('S.order=saved.order.filter(id=>F.some(f=>f[0]==id)).slice(0,sz().max);', 'S.order=saved.order.map(id=>legacyStemIds[id]||id).filter(id=>F.some(f=>f[0]==id)).slice(0,sz().max);')
