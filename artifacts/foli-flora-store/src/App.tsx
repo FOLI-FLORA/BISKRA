@@ -808,8 +808,16 @@ function SignInPage() {
       });
       const result = await response.json().catch(() => ({})) as { error?: string };
       if (!response.ok) throw new Error(result.error || 'Sign-in failed.');
+      const sessionResponse = await fetch(apiUrl('/api/admin/auth/session'), {
+        credentials: apiCredentials(),
+        cache: 'no-store',
+      });
+      const session = await sessionResponse.json().catch(() => ({})) as { authenticated?: boolean };
+      if (!sessionResponse.ok || !session.authenticated) {
+        throw new Error('The server could not confirm the sign-in. Please try again.');
+      }
       setPassword('');
-      await queryClient.invalidateQueries({ queryKey: ['admin-session'] });
+      queryClient.setQueryData(['admin-session'], session);
       setLocation('/admin', { replace: true });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Sign-in failed.');
@@ -834,7 +842,7 @@ function SignInPage() {
         {error && <p className="text-xs text-[#a94e36]" role="alert">{t(error)}</p>}
         <button className="admin-button admin-button-primary w-full justify-center" type="submit" disabled={submitting}>
           {submitting ? <LoaderCircle className="animate-spin" size={14} /> : null}
-          {t('Sign in')}
+          {t(submitting ? 'Signing in…' : 'Sign in')}
         </button>
       </form>
     </section>

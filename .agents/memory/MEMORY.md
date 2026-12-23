@@ -4,4 +4,4 @@
 - [Firebase numeric-key normalization](firebase-numeric-key-normalization.md) — RTDB REST may turn numeric-key records into sparse arrays; ignore null slots and handle omitted null fields.
 - [Safe flower deletion](safe-flower-deletion.md) — preserve archive/restore, and block permanent removal while any nonterminal order references a flower.
 - [Customer and confirmed delivery dates](order-delivery-date-choice.md) — keep the customer's requested date separate from the store's confirmed delivery date.
-- [Replit preview sign-in origin](dev-preview-auth-origin.md) — allow the exact Replit preview origin in development while keeping production restricted to the storefront origin.
+- [Admin sign-in in preview](dev-preview-auth-origin.md) — allow only the exact preview origin in development and confirm the session before navigating.
