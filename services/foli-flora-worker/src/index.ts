@@ -261,7 +261,7 @@ async function cloudinaryHeroVideoUploadRequest(env: Env, input: unknown) {
   crypto.getRandomValues(publicIdBytes);
   const publicId = `foli-flora/hero/${body.slot}/${[...publicIdBytes].map((byte) => byte.toString(16).padStart(2, "0")).join("")}`;
   const signature = toHex(await cloudinaryDigest(
-    `allowed_formats=${HERO_VIDEO_FORMATS}&max_file_size=${MAX_HERO_VIDEO_SIZE}&public_id=${publicId}&timestamp=${timestamp}${env.CLOUDINARY_API_SECRET}`,
+    `allowed_formats=${HERO_VIDEO_FORMATS}&public_id=${publicId}&timestamp=${timestamp}${env.CLOUDINARY_API_SECRET}`,
   ));
   return RequestHeroVideoUploadResponse.parse({
     uploadURL: `https://api.cloudinary.com/v1_1/${encodeURIComponent(env.CLOUDINARY_CLOUD_NAME)}/video/upload`,
@@ -356,7 +356,7 @@ async function cloudinaryUploadRequest(env: Env, folder = "foli-flora/uploads", 
   const publicIdBytes = new Uint8Array(18);
   crypto.getRandomValues(publicIdBytes);
   const publicId = `${folder}/${[...publicIdBytes].map((byte) => byte.toString(16).padStart(2, "0")).join("")}`;
-  const signature = toHex(await cloudinaryDigest(`allowed_formats=${allowedFormats}&max_file_size=${maxFileSize}&public_id=${publicId}&timestamp=${timestamp}${env.CLOUDINARY_API_SECRET}`));
+  const signature = toHex(await cloudinaryDigest(`allowed_formats=${allowedFormats}&public_id=${publicId}&timestamp=${timestamp}${env.CLOUDINARY_API_SECRET}`));
   const uploadURL = `https://api.cloudinary.com/v1_1/${encodeURIComponent(env.CLOUDINARY_CLOUD_NAME)}/image/upload`;
   const imageUrl = `https://res.cloudinary.com/${env.CLOUDINARY_CLOUD_NAME}/image/upload/${optimizedWidth ? `c_limit,w_${optimizedWidth}/f_webp/q_auto/` : ""}${publicId}`;
   return {
