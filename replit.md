@@ -6,21 +6,21 @@ A luxury static storefront for Foli FLORA flower arrangements, keepsake gifts, p
 
 - Install dependencies with `pnpm install --frozen-lockfile`.
 - In Replit, start the managed workflow `artifacts/foli-flora-store: web` to open the storefront at `/`. It supplies the required `PORT` and `BASE_PATH` values.
-- The storefront loads products, flower-stem availability, settings, and orders through the API and PostgreSQL. Admin sign-in and management require the API server, PostgreSQL, and the `ADMIN_PASSWORD` and `SESSION_SECRET` Replit Secrets. The cart is stored in the browser; checkout saves pending orders and reserves available stock, but does not take online payments.
+- GitHub Pages hosts the storefront at `https://foli-flora.github.io/BISKRA/`; it calls the published Replit API at `https://foli-flora.replit.app`. The API uses JSONBin for products and categories, Firebase Realtime Database for settings, orders, and inventory, and Cloudinary for media. Admin sign-in requires the Replit API plus the `ADMIN_PASSWORD` and `SESSION_SECRET` Replit Secrets. Checkout saves pending orders and reserves stock; it does not take online payments.
 - `pnpm --filter @workspace/foli-flora-store run dev` — run the storefront locally (the managed workflow provides `PORT` and `BASE_PATH`)
 - `pnpm --filter @workspace/api-server run dev` — run the optional API server (the managed workflow provides its port)
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env for the API/DB packages: `DATABASE_URL` — Postgres connection string
-- Required secret for admin sign-in: `ADMIN_PASSWORD` — a strong shared password of at least 12 characters; never store it in source control
+- Required API Replit Secrets: `FIREBASE_DATABASE_URL`, `FIREBASE_SERVICE_ACCOUNT_JSON`, `JSONBIN_BIN_ID`, `JSONBIN_MASTER_KEY`, `JSONBIN_ACCESS_KEY`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `ADMIN_PASSWORD`, and `SESSION_SECRET`. Never store secret values in source control.
 
 ## Stack
 
 - pnpm workspaces, Node.js 20, TypeScript 5.9
-- API: Express 5
-- DB: PostgreSQL + Drizzle ORM
+- API: Express 5 running the shared store API handler in Replit
+- Store data: Firebase Realtime Database and JSONBin
+- Media: Cloudinary
 - Validation: Zod (`zod/v4`), `drizzle-zod`
 - API codegen: Orval (from OpenAPI spec)
 - Build: esbuild (CJS bundle)
@@ -30,13 +30,14 @@ A luxury static storefront for Foli FLORA flower arrangements, keepsake gifts, p
 - `artifacts/foli-flora-store/src/App.tsx` — storefront pages, product data, cart state, and checkout presentation
 - `artifacts/foli-flora-store/src/index.css` — typography, theme tokens, and storefront animations
 - `artifacts/foli-flora-store/public/assets/` — product and hero media
-- `artifacts/api-server/` — optional Express API service
-- `lib/db/` — database schema and Drizzle access
+- `artifacts/api-server/` — published Replit API service
+- `services/foli-flora-worker/` — shared API handler and Firebase/JSONBin/Cloudinary integration, executed by the Replit Express service (not deployed as a Cloudflare Worker)
+- `lib/db/` — legacy PostgreSQL modules; not used by the active store API
 
 ## Architecture decisions
 
 - Individual flower sales reuse the custom-bouquet stem inventory and reservation logic; keep one stock source for custom and standalone orders.
-- For the planned Cloudflare Worker migration, store provider credentials in GitHub Actions Secrets and have the deploy workflow inject runtime credentials into the Worker. Never expose them in browser code.
+- Keep the storefront on GitHub Pages and the API on Replit. Keep Firebase, JSONBin, Cloudinary, admin-password, and session credentials in Replit Secrets; never expose them in browser code or move API traffic to Cloudflare Worker without the owner's request.
 
 ## Product
 

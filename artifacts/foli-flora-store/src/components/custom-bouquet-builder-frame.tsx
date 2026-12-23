@@ -5,7 +5,7 @@ import {
   useGetStoreSettings, useListCustomBouquetStems, usePlaceOrder,
 } from '@workspace/api-client-react';
 import type { CustomBouquetInput, OrderInput } from '@workspace/api-client-react';
-import bouquetBuilderSource from '../../../../attached_assets/نسّق_باقتك_(1)_1797861365180.html?raw';
+import bouquetBuilderSource from '../assets/bouquet-builder-template.html?raw';
 
 const frameBridge = `<script>
 (() => {

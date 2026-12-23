@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>نسّق باقتك</title>
+<meta name="claude:search" content="Arabic bouquet builder in a 9:16 mobile layout. The bouquet stays fixed at the top while the options scroll below. Choose wrapping color (black, white, red, pink), size and stems; the bouquet fills with flowers. An order sheet produces a copyable summary. Beige look with a dark mode.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&family=Noto+Naskh+Arabic:wght@600;700&display=swap">
+<style>
+:root{--bg:#e6d8c3;--fr:#f4ebdd;--sf:#fbf6ee;--ln:#dccdb6;--tx:#3a2a22;--mu:#8a7565;--ac:#7b1e3a;--ac2:#f4ebdd;--f:'Tajawal',system-ui,sans-serif;--h:'Noto Naskh Arabic','Tajawal',serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--tx);font:400 15px/1.55 var(--f);display:flex;justify-content:center}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.app{height:100dvh;width:min(100vw,calc(100dvh*9/16));background:var(--fr);display:flex;flex-direction:column;position:relative;overflow:hidden;box-shadow:0 0 60px rgba(60,40,20,.18);padding-top:env(safe-area-inset-top,0px)}
+.stage{flex:0 0 42%;position:relative;display:flex;justify-content:center;align-items:center;padding:6px 0 0;background:radial-gradient(ellipse at 50% 55%,#fbf6ee 0,#f4ebdd 70%);border-bottom:1px solid var(--ln)}
+.stage h1{position:absolute;top:10px;inset-inline-start:16px;margin:0;font:700 22px var(--h);z-index:3}
+.chip{position:absolute;top:12px;inset-inline-end:16px;background:var(--tx);color:var(--fr);padding:3px 12px;border-radius:999px;font-weight:700;font-size:14px;z-index:3}
+.bq{position:relative;height:100%;aspect-ratio:3/4;max-width:100%;filter:drop-shadow(0 14px 14px rgba(60,30,20,.25));transform-origin:50% 90%}
+.bq.bump{animation:bump .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes bump{40%{transform:scale(1.035)}}
+.bq img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transition:opacity .5s,transform .6s cubic-bezier(.3,1.3,.5,1)}
+.bq .w{opacity:0;transform:scale(.94) rotate(-2.5deg)}
+.bq .w.on{opacity:1;transform:none}
+.bq .fl{opacity:0;transform-origin:50% 70%;transform:translateY(14%) scale(.6)}
+.scroll{flex:1;overflow-y:auto;padding:4px 18px 24px;overscroll-behavior:contain;scroll-behavior:smooth}
+h2{font:700 17px var(--h);margin:22px 0 10px;display:flex;justify-content:space-between;align-items:baseline}
+h2 small{font:400 13px var(--f);color:var(--mu)}
+.cols{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.col{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:14px;padding:4px 0}
+.col i{width:46px;height:46px;border-radius:50%;border:3px solid var(--fr);box-shadow:0 0 0 1.5px var(--ln);transition:box-shadow .25s,transform .35s cubic-bezier(.3,1.6,.5,1)}
+.col[aria-pressed=true] i{box-shadow:0 0 0 2.5px var(--ac);transform:scale(1.14)}
+.col[aria-pressed=true]{font-weight:700}
+.sizes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.size{background:var(--sf);border:1.5px solid var(--ln);border-radius:14px;padding:10px 8px;text-align:center;transition:all .25s}
+.size b{display:block;font-size:16px}.size span{display:block;font-size:12.5px;color:var(--mu);line-height:1.35}
+.size[aria-pressed=true]{border-color:var(--ac);background:#fff;transform:translateY(-2px);box-shadow:0 6px 14px rgba(123,30,58,.14)}
+.seg{display:flex;background:var(--sf);border:1px solid var(--ln);border-radius:999px;padding:3px;position:relative}
+.seg button{flex:1;background:none;border:0;padding:8px;border-radius:999px;position:relative;z-index:1;transition:color .25s}
+.seg button[aria-pressed=true]{color:var(--fr);font-weight:700}
+.seg i{position:absolute;top:3px;bottom:3px;width:calc(50% - 3px);border-radius:999px;background:var(--ac);transition:inset-inline-start .35s cubic-bezier(.3,1.3,.5,1);inset-inline-start:3px}
+.seg.mx i{inset-inline-start:50%}
+.meter{height:6px;border-radius:6px;background:var(--ln);overflow:hidden;margin:12px 0 4px}
+.meter div{height:100%;width:0;background:var(--ac);border-radius:6px;transition:width .5s cubic-bezier(.3,1.2,.5,1)}
+.hint{color:var(--mu);font-size:13.5px;margin:0 0 10px;min-height:21px}
+.chips{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;padding-bottom:2px}
+.ch{flex:none;background:none;border:1px solid var(--ln);border-radius:999px;padding:3px 14px;font-size:13.5px;color:var(--mu);transition:all .2s}
+.ch[aria-pressed=true]{background:var(--tx);color:var(--fr);border-color:var(--tx)}
+.row{display:flex;align-items:center;gap:12px;background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:8px 12px;margin-bottom:8px;transition:border-color .25s,background .25s}
+.row.on{border-color:var(--ac);background:#fff}
+.dot{width:36px;height:36px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 2px rgba(0,0,0,.1)}
+.nm{flex:1;min-width:0;line-height:1.3}.nm b{display:block;font-weight:500}.nm span{font-size:12.5px;color:var(--mu)}
+.step{display:flex;align-items:center;direction:ltr}
+.step button{width:34px;height:34px;border-radius:50%;border:1px solid var(--ln);background:var(--fr);font-size:18px;transition:background .2s,transform .15s,opacity .2s}
+.step button:hover:not(:disabled){background:var(--ac);color:var(--fr)}
+.step button:active:not(:disabled){transform:scale(.86)}
+.step button:disabled{opacity:.35;cursor:not-allowed}
+.step output{min-width:28px;text-align:center;font-weight:700}
+.step output.pop{animation:pop .3s}
+@keyframes pop{50%{transform:scale(1.45);color:var(--ac)}}
+.mix{background:var(--sf);border:1px dashed var(--ln);border-radius:14px;padding:16px}
+.mix input{width:100%;accent-color:var(--ac)}
+textarea{width:100%;min-height:80px;background:var(--sf);border:1px solid var(--ln);border-radius:14px;color:var(--tx);font:inherit;padding:12px;resize:none}
+textarea:focus{border-color:var(--ac);outline:0}
+.bar{flex:none;background:var(--sf);border-top:1px solid var(--ln);padding:10px 18px calc(10px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:14px}
+.bar div{flex:none}.bar small{display:block;color:var(--mu);font-size:12px;line-height:1.2}.bar b{font:700 22px var(--h)}
+.add{flex:1;padding:13px;border-radius:12px;border:0;background:var(--ac);color:var(--fr);font-weight:700;font-size:16px;transition:transform .15s,background .3s}
+.add:disabled{background:var(--ln);color:var(--mu);cursor:not-allowed}
+.add:not(:disabled):active{transform:scale(.97)}
+.add.ok{background:#4d7a4f}
+.toast{position:absolute;inset-inline:0;bottom:84px;margin:auto;width:max-content;max-width:90%;background:var(--tx);color:var(--fr);padding:10px 18px;border-radius:12px;font-weight:700;transform:translateY(200%);transition:transform .45s cubic-bezier(.3,1.4,.5,1);z-index:9}
+.toast.show{transform:none}
+@media(prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation:none!important}}
+:root{--hi:#fff;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#171210;--fr:#221a17;--sf:#2d231f;--ln:#4a3b33;--tx:#f4ebdd;--mu:#b7a393;--ac:#e0809a;--hi:#3a2d28;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#171210;--fr:#221a17;--sf:#2d231f;--ln:#4a3b33;--tx:#f4ebdd;--mu:#b7a393;--ac:#e0809a;--hi:#3a2d28;color-scheme:dark}
+.stage{background:radial-gradient(ellipse at 50% 55%,var(--sf) 0,var(--fr) 70%)!important}
+.size[aria-pressed=true],.row.on{background:var(--hi)!important}
+.tools{display:flex;gap:8px;margin-top:18px}.tools button,.sec{flex:1;background:var(--sf);border:1.5px solid var(--ln);border-radius:12px;padding:10px}
+.sheet{position:absolute;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;z-index:8}.sheet[hidden]{display:none}
+.panel{width:100%;max-height:92%;overflow:auto;background:var(--fr);border-radius:20px 20px 0 0;padding:4px 18px calc(18px + env(safe-area-inset-bottom,0px))}
+.panel input,.panel select{width:100%;margin-bottom:8px;padding:11px;border-radius:12px;border:1px solid var(--ln);background:var(--sf);color:var(--tx);font:inherit}
+.panel textarea{min-height:170px}.panel .add{width:100%;margin:8px 0}.panel .sec{width:100%}
+#fl{position:absolute;inset:0}
+#fl img{position:absolute;translate:-50% -50%}
+#fl svg{position:absolute;aspect-ratio:1;overflow:visible;translate:-50% -50%;filter:drop-shadow(0 2px 3px #0006);transition:left .4s,top .4s,width .4s;animation:in .4s cubic-bezier(.3,1.6,.5,1)}
+@keyframes in{from{scale:0}}
+@media (min-width:900px){
+ html,body{height:100%;overflow:hidden}
+ body{align-items:stretch;justify-content:center}
+ .app{width:min(100vw,1440px);height:100dvh;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"scroll stage" "bar bar";overflow:hidden;padding-top:0;box-shadow:0 14px 50px rgba(60,40,20,.12)}
+ .stage{grid-area:stage;min-height:0;height:100%;flex:none;padding:32px;border-bottom:0;border-inline-start:1px solid var(--ln)}
+ .stage h1{top:28px;inset-inline-start:clamp(24px,3vw,48px);font-size:clamp(26px,2.4vw,38px)}
+ .bq{height:min(72vh,760px);max-width:94%}
+ .scroll{grid-area:scroll;min-height:0;padding:clamp(24px,3vw,48px);overscroll-behavior:contain}
+ h2{font-size:19px;margin:16px 0 10px}
+ .cols,.sizes{gap:12px}
+ .size{padding:14px 12px}
+ .row{padding:12px 16px;gap:14px}
+ .bar{grid-area:bar;padding:14px clamp(24px,4vw,56px);gap:24px}
+ .bar .add{max-width:480px}
+ .sheet{align-items:center;justify-content:center;padding:24px}
+ .panel{width:min(100%,560px);max-height:min(88%,760px);border-radius:20px;padding:14px 24px 24px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<section class="stage">
+<h1>نسّق باقتك</h1><span class="chip" id="chip">0 ساق</span>
+<div class="bq" id="bq">
+
+
+
+
+<div id="fl" aria-hidden="true"></div>
+</div>
+</section>
+
+<main class="scroll" id="sc">
+<h2>لون التغليف</h2>
+<div class="cols" id="cols"></div>
+
+<h2>الحجم</h2>
+<div class="sizes" id="sizes"></div>
+
+<h2>الطريقة</h2>
+<div class="seg" id="mode"><i></i><button data-m="pick" aria-pressed="true">أختار سيقاني</button><button data-m="mix" aria-pressed="false">تركيبة بائع الزهور</button></div>
+
+<div class="tools"><button id="sur">✨ اقترح لي باقة</button><button id="rst">ابدأ من جديد</button></div>
+<h2>السيقان <small id="cnt"></small></h2>
+<div class="meter"><div id="mb"></div></div>
+<p class="hint" id="hint"></p>
+<div id="pick"><div class="chips" id="chips"></div><div id="list"></div></div>
+<div id="mix" class="mix" hidden><p style="margin:0 0 10px">اختر عدد السيقان، وسينسّق بائع الزهور أجمل ما وصل اليوم.</p><input type="range" id="rng" aria-label="عدد السيقان"></div>
+
+<h2>كلمة لبائع الزهور <small>اختياري</small></h2>
+<textarea id="note" placeholder="مناسبة، لون يجب تجنّبه…"></textarea>
+<p class="hint" style="margin-top:12px">استلام أو توصيل · الدفع عند التسليم أو عبر الإنترنت · تأكيد هاتفيًا.</p>
+</main>
+
+<div class="bar"><div><small id="sm">0 ساق</small><b id="tot">700 DA</b></div><button class="add" id="add" disabled>إتمام الطلب</button></div>
+<div class="sheet" id="sheet" hidden><div class="panel" role="dialog" aria-modal="true" aria-label="إتمام الطلب">
+<h2>إتمام الطلب</h2>
+<input id="nm" placeholder="الاسم" aria-label="الاسم">
+<input id="ph" type="tel" placeholder="رقم الهاتف" aria-label="رقم الهاتف">
+<select id="dl" aria-label="طريقة الاستلام"><option>استلام من المحل</option><option>توصيل</option></select>
+<input id="ad" placeholder="عنوان التوصيل" aria-label="عنوان التوصيل" hidden>
+<input id="dt" type="date" aria-label="تاريخ الاستلام">
+<button class="add" id="submit">إرسال الطلب</button><button class="sec" id="cl">رجوع</button>
+</div></div>
+<div class="toast" id="toast" role="status"></div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const F=[
+['cw','أقحوان','أبيض نقي',500,'#f4f1ea','chr'],['cm','أقحوان','أرجواني',500,'#c2185b','chr'],
+['ov','قرنفل','أبيض بلمسة بنفسجية',500,'#d9cfe6','oei'],['ow','قرنفل','أبيض نقي',500,'#fbf8f3','oei'],['of','قرنفل','فوشي',500,'#d81b72','oei'],
+['li','ليزيانثس','وردي سكّري',500,'#f08cb4','oth'],['eu','أوكالبتوس','أخضر',500,'#9db99a','oth'],
+['bp','وردة صغيرة','وردي فاتح',400,'#f7c6cf','ros'],['bd','وردة صغيرة','وردي مُغبَّر',400,'#f0937f','ros'],['br','وردة صغيرة','أحمر',400,'#b3122a','ros'],
+['rw','وردة','بيضاء',500,'#f3f1e0','ros'],['rr','وردة','وردية',500,'#ec4f86','ros'],['rp','وردة','وردي فاتح',500,'#f8b7c9','ros'],['rd','وردة','حمراء',500,'#a8102a','ros']];
+const SZ={s:{n:'صغير',min:5,max:9,w:500,d:'لشكر أو لفتة لطيفة'},m:{n:'متوسط',min:7,max:13,w:700,d:'الكلاسيكي الذي يُسعد دائمًا'},l:{n:'كبير',min:11,max:21,w:1000,d:'لترك أثر'}};
+const WC=[['black','أسود','#1d1a1b'],['white','أبيض','#fdfcfb'],['red','أحمر','#c8102e'],['pink','وردي','#f4a7c0']];
+const CH=[['all','الكل'],['ros','ورد'],['oei','قرنفل'],['chr','أقحوان'],['oth','أخرى']];
+const S={w:'black',mode:'pick',size:'m',order:[],cnt:9,f:'all'};
+const fmt=n=>n.toLocaleString('en-US').replace(/,/g,' ')+' DA';
+const sz=()=>SZ[S.size];
+$('#cols').innerHTML=WC.map(c=>`<button class="col" data-w="${c[0]}" aria-pressed="${c[0]==S.w}"><i style="background:${c[2]}"></i>${c[1]}</button>`).join('');
+$('#sizes').innerHTML=Object.entries(SZ).map(([k,v])=>`<button class="size" data-s="${k}" aria-pressed="${k==S.size}"><b>${v.n}</b><span>${v.min}–${v.max} ساقًا</span><span>تغليف ${fmt(v.w)}</span></button>`).join('');
+$('#chips').innerHTML=CH.map(c=>`<button class="ch" data-f="${c[0]}" aria-pressed="${c[0]=='all'}">${c[1]}</button>`).join('');
+$('#list').innerHTML=F.map(f=>`<div class="row" data-id="${f[0]}" data-g="${f[5]}"><span class="dot" style="background:${f[4]}"></span><div class="nm"><b>${f[1]} · ${f[2]}</b><span>${fmt(f[3])} / ساق</span></div><div class="step"><button data-d="1" aria-label="زيادة">+</button><output>0</output><button data-d="-1" aria-label="إنقاص">−</button></div></div>`).join('');
+const PH={};
+const MIX=['rd','rw','cw','li','rp','of','eu'];
+function art(f){
+ const c=f[4],ring=(n,rx,ry,d,o=0)=>Array.from({length:n},(_,i)=>`<ellipse cx="50" cy="${50-d}" rx="${rx}" ry="${ry}" transform="rotate(${o+i*360/n} 50 50)" fill="${c}" stroke="#0003"/>`).join('');
+ if(f[0]=='eu')return `<path d="M50 96V12" stroke="#5f7a5c" stroke-width="3"/>`+[18,34,50,66].map(y=>`<circle cx="36" cy="${y+4}" r="13" fill="${c}" stroke="#5f7a5c"/><circle cx="64" cy="${y-4}" r="13" fill="${c}" stroke="#5f7a5c"/>`).join('');
+ if(f[5]=='chr')return ring(18,5,22,24)+ring(12,5,15,15,10)+'<circle cx="50" cy="50" r="10" fill="#e8b92e"/>';
+ if(f[5]=='oei')return ring(12,13,18,24)+ring(9,12,15,15,20)+ring(6,9,12,7)+'<path d="M38 50l8-7 4 8 6-8 6 7" fill="none" stroke="#0004" stroke-width="2"/>';
+ if(f[0]=='li')return ring(5,22,27,19)+'<circle cx="50" cy="50" r="8" fill="#cfd96a"/>';
+ return ring(5,26,23,21)+ring(5,19,17,12,36)+`<circle cx="50" cy="50" r="19" fill="${c}" stroke="#0004"/><path d="M50 50c6-2 7 8-1 8s-13-11-4-17 22-1 20 11-16 19-27 10" fill="none" stroke="#0005" stroke-width="2.5"/>`;
+}
+let SPRIG='';
+// [x, y, width] measured on the 1080x1440 reference photo
+const RS=[[465,412,180],[318,470,170],[722,480,140],[637,345,140],[535,250,155]];
+const DS=[[640,550,170],[492,522,165],[590,448,140],[515,335,150],[388,315,145]];
+const EX=[[240,385,145],[830,390,145],[420,215,135],[675,255,135],[250,560,135],[830,540,135],[410,610,140],[555,640,140],[730,620,135],[310,285,130],[775,285,130]];
+const SP=[[200,600,0],[900,425,1],[350,270,0],[700,270,1],[520,665,0],[785,610,1],[330,600,1]];
+function flowers(ids){
+ const box=$('#fl'),used=new Set();
+ box.textContent='';
+ const put=(el,x,y,w,z)=>{el.style.left=x/10.8+'%';el.style.top=y/14.4+'%';el.style.width=w/10.8+'%';el.style.zIndex=z;box.append(el)};
+ SP.slice(0,ids.length?Math.min(SP.length,ids.length+1):0).forEach(([x,y,m])=>{const e=new Image();e.src=SPRIG;e.alt='';e.style.scale=m?'-1 1':'1';put(e,x,y,190,1)});
+ ids.forEach((id,i)=>{
+  const f=F.find(f=>f[0]==id),list=(f[5]=='ros'?[...RS,...DS,...EX]:[...DS,...RS,...EX]);
+  const [x,y,w]=list.find(p=>!used.has(p))||EX[0];used.add(list.find(p=>!used.has(p)));
+  const e=document.createElementNS('http://www.w3.org/2000/svg','svg'),key=id+x+y;
+  e.setAttribute('viewBox','0 0 100 100');
+  e.innerHTML=PH[id]?`<image href="${PH[id][i%PH[id].length]}" width="100" height="100"/>`:art(f);
+  if(shown.has(key))e.style.animation='none';
+  e.dataset.key=key;put(e,x,y,w,Math.round(y/10));
+ });
+ shown=new Set([...box.querySelectorAll('svg')].map(e=>e.dataset.key));
+}
+let shown=new Set();
+let prev=0,cur=700,raf;
+function paint(){
+ const m=sz(),pick=S.mode=='pick',n=pick?S.order.length:S.cnt;
+ const sub=pick?S.order.reduce((a,id)=>a+F.find(f=>f[0]==id)[3],0):S.cnt*450;
+ document.querySelectorAll('.size').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s==S.size));
+ document.querySelectorAll('.bq .w').forEach(i=>i.classList.toggle('on',i.dataset.w==S.w));
+ document.querySelectorAll('.col').forEach(b=>b.setAttribute('aria-pressed',b.dataset.w==S.w));
+ flowers(pick?S.order:Array.from({length:n},(_,i)=>MIX[i%MIX.length]));
+ if(n!=prev){const b=$('#bq');b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump');prev=n}
+ document.querySelectorAll('.row').forEach(r=>{const id=r.dataset.id,q=S.order.filter(x=>x==id).length,o=r.querySelector('output');
+  if(o.textContent!=q){o.textContent=q;o.classList.remove('pop');void o.offsetWidth;o.classList.add('pop')}
+  r.classList.toggle('on',q>0);r.querySelector('[data-d="-1"]').disabled=!q;r.querySelector('[data-d="1"]').disabled=n>=m.max;
+  r.hidden=!(S.f=='all'||r.dataset.g==S.f)});
+ $('#cnt').textContent=`${n} / ${m.max}`;$('#chip').textContent=`${n} ساق`;
+ $('#mb').style.width=Math.min(100,n/m.max*100)+'%';
+ const need=m.min-n;
+ $('#hint').textContent=need>0?`اختر ${need} ${need>2?'سيقان':'ساقًا'} إضافية على الأقل.`:n>=m.max?'وصلت إلى الحد الأقصى لهذا الحجم.':'باقتك جاهزة، ويمكنك إضافة المزيد.';
+ $('#sm').textContent=`${n} ساق${pick?'':' · تقديري'} + تغليف ${fmt(m.w)}`;
+ tween(sub+m.w);$('#add').disabled=!(n>=m.min&&n<=m.max);
+}
+function tween(to){cancelAnimationFrame(raf);const a=cur,t0=performance.now();const go=t=>{const k=Math.min(1,(t-t0)/450);cur=Math.round(a+(to-a)*(1-Math.pow(1-k,3)));$('#tot').textContent=fmt(cur);if(k<1)raf=requestAnimationFrame(go)};raf=requestAnimationFrame(go)}
+function setRng(){const m=sz(),r=$('#rng');r.min=m.min;r.max=m.max;S.cnt=Math.min(m.max,Math.max(m.min,S.cnt));r.value=S.cnt}
+$('#cols').onclick=e=>{const b=e.target.closest('.col');if(b){S.w=b.dataset.w;paint()}};
+$('#sizes').onclick=e=>{const b=e.target.closest('.size');if(!b||!SZ[b.dataset.s])return;S.size=b.dataset.s;
+ S.order.length=Math.min(S.order.length,sz().max);setRng();paint();save()};
+$('#mode').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.mode=b.dataset.m;
+ document.querySelectorAll('#mode button').forEach(x=>x.setAttribute('aria-pressed',x==b));$('#mode').classList.toggle('mx',S.mode=='mix');
+ $('#pick').hidden=S.mode!='pick';$('#mix').hidden=S.mode!='mix';paint()};
+$('#rng').oninput=e=>{S.cnt=+e.target.value;paint()};
+$('#chips').onclick=e=>{const b=e.target.closest('.ch');if(!b)return;S.f=b.dataset.f;document.querySelectorAll('.ch').forEach(x=>x.setAttribute('aria-pressed',x==b));paint()};
+$('#list').onclick=e=>{const b=e.target.closest('button');if(!b)return;const id=b.closest('.row').dataset.id;
+ if(b.dataset.d=='1'&&S.order.length<sz().max)S.order.push(id);
+ else if(b.dataset.d=='-1'){const i=S.order.lastIndexOf(id);if(i>-1)S.order.splice(i,1)}paint()};
+const toast=x=>{const t=$('#toast');t.textContent=x;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200)};
+ function updateDeliveryField(){$('#ad').hidden=$('#dl').value!='توصيل'}
+ $('#add').onclick=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());$('#dt').min=d.toISOString().slice(0,10);updateDeliveryField();$('#sheet').hidden=false;$('#nm').focus()};
+ $('#sheet').oninput=updateDeliveryField;
+ $('#dl').onchange=updateDeliveryField;
+$('#cl').onclick=()=>$('#sheet').hidden=true;
+$('#sur').onclick=()=>{const m=sz(),n=m.min+2;
+ if(S.mode=='mix'){S.cnt=n;setRng()}else{const t=[...F].sort(()=>Math.random()-.5).slice(0,3);S.order=Array.from({length:n},(_,i)=>t[i%3][0])}paint()};
+$('#rst').onclick=()=>{S.order=[];S.cnt=9;$('#note').value='';setRng();paint();save()};
+const KEY='bouquet';
+function save(){try{localStorage.setItem(KEY,JSON.stringify({...S,note:$('#note').value}))}catch(e){}}
+let saved;try{saved=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(saved&&SZ[saved.size]&&Array.isArray(saved.order)){
+ S.size=saved.size;S.w=WC.some(c=>c[0]==saved.w)?saved.w:S.w;S.cnt=+saved.cnt||9;
+ S.order=saved.order.filter(id=>F.some(f=>f[0]==id)).slice(0,sz().max);$('#note').value=saved.note||'';
+ document.querySelectorAll('.size').forEach(x=>x.setAttribute('aria-pressed',x.dataset.s==S.size));
+ if(saved.mode=='mix')$('#mode [data-m=mix]').click();
+}
+document.querySelector('.app').addEventListener('click',save);
+document.querySelector('.app').addEventListener('input',save);
+setRng();paint();
+</script>
+</body>
+</html>
