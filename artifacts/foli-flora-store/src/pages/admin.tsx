@@ -308,8 +308,11 @@ function ProductsPage() {
       } else {
         result = await fetch(response.uploadURL, { method: 'PUT', headers: { 'Content-Type': file.type }, body: file });
       }
-      if (!result.ok) throw new Error(`Image upload failed (${result.status}).`);
-      const uploaded = await result.json() as { secure_url?: string };
+      const uploaded = await result.json().catch(() => ({})) as {
+        secure_url?: string;
+        error?: { message?: string };
+      };
+      if (!result.ok) throw new Error(uploaded.error?.message || `Image upload failed (${result.status}).`);
       const imageUrl = uploaded.secure_url ?? response.imageUrl;
       setDraft((current) => ({ ...current, images: [...current.images, imageUrl].slice(0, 10) }));
     } catch (error) { setFormError(t(error instanceof Error ? error.message : 'Image upload failed.')); }
@@ -647,8 +650,11 @@ function CustomStemInventoryPanel() {
         } else {
           result = await fetch(response.uploadURL, { method: 'PUT', headers: { 'Content-Type': file.type }, body: file });
         }
-        if (!result.ok) throw new Error(`Image upload failed (${result.status}).`);
-        const uploaded = await result.json() as { secure_url?: string };
+        const uploaded = await result.json().catch(() => ({})) as {
+          secure_url?: string;
+          error?: { message?: string };
+        };
+        if (!result.ok) throw new Error(uploaded.error?.message || `Image upload failed (${result.status}).`);
         imageUrls.push(uploaded.secure_url ?? response.imageUrl);
         setDraft((current) => ({ ...current, imageUrls: [...imageUrls] }));
       }
