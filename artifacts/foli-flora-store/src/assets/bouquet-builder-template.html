@@ -64,7 +64,7 @@ h2 small{font:400 13px var(--f);color:var(--mu)}
 textarea{width:100%;min-height:80px;background:var(--sf);border:1px solid var(--ln);border-radius:14px;color:var(--tx);font:inherit;padding:12px;resize:none}
 textarea:focus{border-color:var(--ac);outline:0}
 .bar{flex:none;background:var(--sf);border-top:1px solid var(--ln);padding:10px 18px calc(10px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:14px}
-.bar div{flex:none}.bar small{display:block;color:var(--mu);font-size:12px;line-height:1.2}.bar b{font:700 22px var(--h)}
+.bar div{flex:none}.bar small{display:block;color:var(--mu);font-size:12px;line-height:1.2}.bar b{font:700 22px var(--h)}#tot{direction:ltr;unicode-bidi:isolate}
 .add{flex:1;padding:13px;border-radius:12px;border:0;background:var(--ac);color:var(--fr);font-weight:700;font-size:16px;transition:transform .15s,background .3s}
 .add:disabled{background:var(--ln);color:var(--mu);cursor:not-allowed}
 .add:not(:disabled):active{transform:scale(.97)}
@@ -140,7 +140,7 @@ textarea:focus{border-color:var(--ac);outline:0}
 <p class="hint" style="margin-top:12px">استلام أو توصيل · الدفع عند التسليم أو عبر الإنترنت · تأكيد هاتفيًا.</p>
 </main>
 
-<div class="bar"><div><small id="sm">0 ساق</small><b id="tot">700 DA</b></div><button class="add" id="add" disabled>إتمام الطلب</button></div>
+<div class="bar"><div><small id="sm">0 ساق</small><b id="tot" dir="ltr">700 DA</b></div><button class="add" id="add" disabled>إتمام الطلب</button></div>
 <div class="sheet" id="sheet" hidden><div class="panel" role="dialog" aria-modal="true" aria-label="إتمام الطلب">
 <h2>إتمام الطلب</h2>
 <input id="nm" placeholder="الاسم" aria-label="الاسم">
@@ -165,7 +165,7 @@ const SZ={s:{n:'صغير',min:5,max:9,w:500,d:'لشكر أو لفتة لطيفة
 const WC=[['black','أسود','#1d1a1b'],['white','أبيض','#fdfcfb'],['red','أحمر','#c8102e'],['pink','وردي','#f4a7c0']];
 const CH=[['all','الكل'],['ros','ورد'],['oei','قرنفل'],['chr','أقحوان'],['oth','أخرى']];
 const S={w:'black',mode:'pick',size:'m',order:[],cnt:9,f:'all'};
-const fmt=n=>n.toLocaleString('en-US').replace(/,/g,' ')+' DA';
+const fmt=n=>'\u2066'+n.toLocaleString('en-US').replace(/,/g,' ')+' DA\u2069';
 const sz=()=>SZ[S.size];
 $('#cols').innerHTML=WC.map(c=>`<button class="col" data-w="${c[0]}" aria-pressed="${c[0]==S.w}"><i style="background:${c[2]}"></i>${c[1]}</button>`).join('');
 $('#sizes').innerHTML=Object.entries(SZ).map(([k,v])=>`<button class="size" data-s="${k}" aria-pressed="${k==S.size}"><b>${v.n}</b><span>${v.min}–${v.max} ساقًا</span><span>تغليف ${fmt(v.w)}</span></button>`).join('');
