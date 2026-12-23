@@ -85,6 +85,9 @@ const env: Env = {
   CLOUDINARY_API_KEY: process.env.CLOUDINARY_API_KEY ?? "",
   CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET ?? "",
   PUBLIC_SITE_ORIGIN: process.env.PUBLIC_SITE_ORIGIN ?? "https://foli-flora.github.io",
+  DEV_PREVIEW_ORIGIN: process.env.NODE_ENV === "development" && process.env.REPLIT_DEV_DOMAIN
+    ? `https://${process.env.REPLIT_DEV_DOMAIN}`
+    : undefined,
   COOKIE_DOMAIN: process.env.COOKIE_DOMAIN || undefined,
   SESSION_COOKIE_SAMESITE: process.env.SESSION_COOKIE_SAMESITE ?? "None",
   CATALOG_LOCK: undefined as unknown as DurableObjectNamespace,

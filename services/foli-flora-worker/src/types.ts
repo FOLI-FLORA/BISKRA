@@ -119,6 +119,7 @@ export interface Env {
   CLOUDINARY_API_KEY: string;
   CLOUDINARY_API_SECRET: string;
   PUBLIC_SITE_ORIGIN: string;
+  DEV_PREVIEW_ORIGIN?: string;
   COOKIE_DOMAIN?: string;
   SESSION_COOKIE_SAMESITE?: string;
   CATALOG_LOCK: DurableObjectNamespace;

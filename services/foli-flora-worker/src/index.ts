@@ -84,14 +84,15 @@ function corsHeaders(request: Request, env: Env): Headers {
     "Vary": "Origin",
   });
   const origin = request.headers.get("Origin");
-  if (origin && env.PUBLIC_SITE_ORIGIN) {
+  if (origin && [env.PUBLIC_SITE_ORIGIN, env.DEV_PREVIEW_ORIGIN].some((allowedOrigin) => {
+    if (!allowedOrigin) return false;
     try {
-      if (new URL(origin).origin === new URL(env.PUBLIC_SITE_ORIGIN).origin) {
-        headers.set("Access-Control-Allow-Origin", origin);
-      }
+      return new URL(origin).origin === new URL(allowedOrigin).origin;
     } catch {
-      // A malformed configured origin denies CORS rather than widening access.
+      return false;
     }
+  })) {
+    headers.set("Access-Control-Allow-Origin", origin);
   }
   return headers;
 }

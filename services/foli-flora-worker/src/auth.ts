@@ -113,12 +113,15 @@ function cookieValue(request: Request): string | null {
 
 function sameSiteRequest(request: Request, env: AuthEnv): boolean {
   const origin = request.headers.get("origin");
-  if (!origin || !env.PUBLIC_SITE_ORIGIN) return false;
-  try {
-    return new URL(origin).origin === new URL(env.PUBLIC_SITE_ORIGIN).origin;
-  } catch {
-    return false;
-  }
+  if (!origin) return false;
+  const allowedOrigins = [env.PUBLIC_SITE_ORIGIN, env.DEV_PREVIEW_ORIGIN].filter(Boolean);
+  return allowedOrigins.some((allowedOrigin) => {
+    try {
+      return new URL(origin).origin === new URL(allowedOrigin!).origin;
+    } catch {
+      return false;
+    }
+  });
 }
 
 function sessionSigningSecret(env: AuthEnv): string {
