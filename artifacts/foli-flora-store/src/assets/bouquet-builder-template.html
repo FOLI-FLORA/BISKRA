@@ -217,7 +217,7 @@ function paint(){
   if(o.textContent!=q){o.textContent=q;o.classList.remove('pop');void o.offsetWidth;o.classList.add('pop')}
   r.classList.toggle('on',q>0);r.querySelector('[data-d="-1"]').disabled=!q;r.querySelector('[data-d="1"]').disabled=n>=m.max;
   r.hidden=!(S.f=='all'||r.dataset.g==S.f)});
- $('#cnt').textContent=`${n} / ${m.max}`;$('#chip').textContent=`${n} ساق`;
+$('#cnt').textContent=`${n} / ${m.min}–${m.max}`;$('#chip').textContent=`${n} ساق`;
  $('#mb').style.width=Math.min(100,n/m.max*100)+'%';
  const need=m.min-n;
  $('#hint').textContent=need>0?`اختر ${need} ${need>2?'سيقان':'ساقًا'} إضافية على الأقل.`:n>=m.max?'وصلت إلى الحد الأقصى لهذا الحجم.':'باقتك جاهزة، ويمكنك إضافة المزيد.';
@@ -226,9 +226,16 @@ function paint(){
 }
 function tween(to){cancelAnimationFrame(raf);const a=cur,t0=performance.now();const go=t=>{const k=Math.min(1,(t-t0)/450);cur=Math.round(a+(to-a)*(1-Math.pow(1-k,3)));$('#tot').textContent=fmt(cur);if(k<1)raf=requestAnimationFrame(go)};raf=requestAnimationFrame(go)}
 function setRng(){const m=sz(),r=$('#rng');r.min=m.min;r.max=m.max;S.cnt=Math.min(m.max,Math.max(m.min,S.cnt));r.value=S.cnt}
+function fitPickToSize(){
+ const capacities=new Map(F.map(f=>[f[0],Math.max(0,f[6]||0)])),quantities=new Map(),fitted=[];
+ for(const id of S.order){if(fitted.length>=sz().max)break;const used=quantities.get(id)||0;if(used>=(capacities.get(id)||0))continue;fitted.push(id);quantities.set(id,used+1)}
+ const candidates=[...new Set([...MIX,...F.map(f=>f[0])])];
+ for(const id of candidates){if(fitted.length>=sz().min)break;const used=quantities.get(id)||0;if(used>=(capacities.get(id)||0))continue;fitted.push(id);quantities.set(id,used+1)}
+ S.order=fitted;
+}
 $('#cols').onclick=e=>{const b=e.target.closest('.col');if(b){S.w=b.dataset.w;paint()}};
 $('#sizes').onclick=e=>{const b=e.target.closest('.size');if(!b||!SZ[b.dataset.s])return;S.size=b.dataset.s;
- S.order.length=Math.min(S.order.length,sz().max);setRng();paint();save()};
+ if(S.mode=='pick')fitPickToSize();setRng();paint();save()};
 $('#mode').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.mode=b.dataset.m;
  document.querySelectorAll('#mode button').forEach(x=>x.setAttribute('aria-pressed',x==b));$('#mode').classList.toggle('mx',S.mode=='mix');
  $('#pick').hidden=S.mode!='pick';$('#mix').hidden=S.mode!='mix';paint()};
