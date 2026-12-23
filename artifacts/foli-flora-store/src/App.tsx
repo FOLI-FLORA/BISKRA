@@ -646,6 +646,17 @@ function PublicHome() {
           }, { once: true });
         }}
       />
+      {enterRequestedAt !== null && <button
+        type="button"
+        aria-label={t('Skip animated introduction')}
+        onClick={() => {
+          hasShownStoreSplash = true;
+          setSplashState('hidden');
+        }}
+        className="absolute bottom-6 left-1/2 z-[101] -translate-x-1/2 border border-[#c9b99e] bg-[#f0e8d9]/90 px-3 py-1.5 font-mono text-[9px] uppercase tracking-[.18em] text-[#6b5140] transition-colors hover:bg-[#e3d6c5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a94e36]"
+      >
+        SKIP
+      </button>}
     </div>}
     <Header cartCount={cartCount} onCart={() => setCartOpen(true)} overHero={!catalogOnly} />
     <main>
