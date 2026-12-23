@@ -20,6 +20,8 @@ export interface Order {
   fulfillment?: OrderFulfillment;
   /** @nullable */
   scheduledDate?: Date | null;
+  /** @nullable */
+  deliveryDate?: Date | null;
   customerMessage: string;
   totalDzd: number;
   items: OrderItem[];

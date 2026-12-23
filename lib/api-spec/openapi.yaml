@@ -601,6 +601,38 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
+  /admin/orders/{id}/delivery-date:
+    patch:
+      operationId: updateOrderDeliveryDate
+      tags: [admin]
+      summary: Set or clear the confirmed delivery date for an order
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderDeliveryDateInput"
+      responses:
+        "200":
+          description: Updated order with its confirmed delivery date.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "400":
+          description: Invalid delivery date.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "404":
+          description: Order not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
   /store/settings:
     get:
       operationId: getStoreSettings
@@ -792,6 +824,7 @@ components:
         deliveryAddress: { type: string }
         fulfillment: { type: string, enum: [delivery, pickup] }
         scheduledDate: { type: ["string", "null"], format: date }
+        deliveryDate: { type: ["string", "null"], format: date }
         customerMessage: { type: string }
         totalDzd: { type: integer }
         items: { type: array, items: { $ref: "#/components/schemas/OrderItem" } }
@@ -928,6 +961,11 @@ components:
       required: [status]
       properties:
         status: { $ref: "#/components/schemas/OrderStatus" }
+    OrderDeliveryDateInput:
+      type: object
+      required: [deliveryDate]
+      properties:
+        deliveryDate: { type: ["string", "null"], format: date }
     DashboardSummary:
       type: object
       required: [pendingOrders, confirmedOrders, activeProducts, lowStockProducts, salesTodayDzd, recentOrders]

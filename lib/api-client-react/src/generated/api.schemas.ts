@@ -269,6 +269,8 @@ export interface Order {
   fulfillment?: OrderFulfillment;
   /** @nullable */
   scheduledDate?: string | null;
+  /** @nullable */
+  deliveryDate?: string | null;
   customerMessage: string;
   totalDzd: number;
   items: OrderItem[];
@@ -497,6 +499,11 @@ export interface CustomBouquetStemStockInput {
 
 export interface OrderStatusInput {
   status: OrderStatus;
+}
+
+export interface OrderDeliveryDateInput {
+  /** @nullable */
+  deliveryDate: string | null;
 }
 
 export interface DashboardSummary {

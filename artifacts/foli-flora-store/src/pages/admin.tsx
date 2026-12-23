@@ -19,7 +19,7 @@ import {
   useArchiveCustomBouquetStem, useCreateCustomBouquetStem, useUpdateCustomBouquetStem,
   useDeleteCategory, useGetAdminDashboard, useListAdminProducts, useListCategories,
   useAdjustCustomBouquetStemStock, useListAdminCustomBouquetStems, useGetStoreSettings, useListOrders, useListStockMovements, useRequestProductImageUpload, useUpdateCategory,
-  useUpdateOrderStatus, useUpdateProduct, useUpdateStoreSettings,
+  useUpdateOrderDeliveryDate, useUpdateOrderStatus, useUpdateProduct, useUpdateStoreSettings,
 } from '@workspace/api-client-react';
 import type {
   AdminCustomBouquetStem, AdminProduct, Category, CategoryInput, Order, OrderStatus, ProductInput, StoreSettings,
@@ -412,9 +412,11 @@ function OrdersPage() {
   const client = useQueryClient();
   const [filter, setFilter] = useState<OrderStatus | 'all'>('all');
   const [selected, setSelected] = useState<Order | null>(null);
+  const [deliveryDateDraft, setDeliveryDateDraft] = useState('');
   const [message, setMessage] = useState('');
   const query = useListOrders(filter === 'all' ? undefined : { status: filter });
   const statusMutation = useUpdateOrderStatus();
+  const deliveryDateMutation = useUpdateOrderDeliveryDate();
   const invalidate = () => Promise.all([client.invalidateQueries({ queryKey: getListOrdersQueryKey() }), client.invalidateQueries({ queryKey: getGetAdminDashboardQueryKey() }), client.invalidateQueries({ queryKey: getListAdminProductsQueryKey() }), client.invalidateQueries({ queryKey: getListStockMovementsQueryKey() })]);
   const states: Array<OrderStatus | 'all'> = ['all', 'pending', 'confirmed', 'preparing', 'ready', 'delivered', 'rejected', 'cancelled'];
   function change(order: Order, status: OrderStatus) {
@@ -423,9 +425,17 @@ function OrdersPage() {
     setMessage('');
     statusMutation.mutate({ id: order.id, data: { status } }, { onSuccess: (updated) => { void invalidate(); setSelected(updated); }, onError: (e) => setMessage(t(e.message)) });
   }
+  function saveDeliveryDate() {
+    if (!selected) return;
+    setMessage('');
+    deliveryDateMutation.mutate(
+      { id: selected.id, data: { deliveryDate: deliveryDateDraft || null } },
+      { onSuccess: (updated) => { void invalidate(); setSelected(updated); setDeliveryDateDraft(updated.deliveryDate ?? ''); }, onError: (error) => setMessage(t(error.message)) },
+    );
+  }
   return <div><PageHeading eyebrow="Customer care / order book" title="Orders" text="Review each request, confirm the details, and move it through preparation and delivery." />
     <div className="mb-4 flex items-center gap-2 overflow-x-auto pb-2">{states.map((state) => <button key={state} type="button" onClick={() => setFilter(state)} className={`shrink-0 border px-3 py-2 text-[9px] uppercase tracking-[.12em] ${filter === state ? 'border-[#34241d] bg-[#34241d] text-[#f8f4ec]' : 'border-[#ded2c0] text-[#7f6d5c] hover:border-[#a94e36]'}`}>{state === 'all' ? t('All orders') : t(statusNames[state])}</button>)}</div>
-    {query.isLoading ? <div className="admin-panel"><LoadingRows rows={5} /></div> : query.isError ? <ErrorState error={query.error} retry={() => void query.refetch()} /> : <div className="admin-panel overflow-hidden">{query.data?.length ? <div className="overflow-x-auto"><table className="admin-table w-full min-w-[870px] text-left"><thead><tr>{['Order', 'Customer', 'Pieces', 'Received', 'Total', 'Status', 'Review'].map((head) => <th key={head} className="px-4 py-3">{t(head)}</th>)}</tr></thead><tbody>{query.data.map((order) => <tr key={order.id}><td className="px-4 py-4 text-xs font-semibold">{order.orderNumber}</td><td className="px-4 py-4"><p className="text-xs">{order.customerName}</p><p className="mt-1 text-[10px] text-[#8c7967]">{order.customerPhone}</p></td><td className="px-4 py-4 text-xs">{order.items.reduce((count, item) => count + item.quantity, 0)} {t('items')}</td><td className="px-4 py-4 text-[10px] text-[#8c7967]">{readableDate(order.createdAt, locale)}</td><td className="px-4 py-4 text-xs">{money(order.totalDzd, locale)}</td><td className="px-4 py-4"><span className={statusClass(order.status)}>{t(statusNames[order.status])}</span></td><td className="px-4 py-4"><button className="admin-button !min-h-8" type="button" onClick={() => { setSelected(order); setMessage(''); }}>{t('Open order')}</button></td></tr>)}</tbody></table></div> : <EmptyState title="A quiet order book" copy="New customer orders appear here for review. Inventory is reserved when a customer submits." />}</div>}
+    {query.isLoading ? <div className="admin-panel"><LoadingRows rows={5} /></div> : query.isError ? <ErrorState error={query.error} retry={() => void query.refetch()} /> : <div className="admin-panel overflow-hidden">{query.data?.length ? <div className="overflow-x-auto"><table className="admin-table w-full min-w-[970px] text-left"><thead><tr>{['Order', 'Customer', 'Pieces', 'Received', 'Delivery date', 'Total', 'Status', 'Review'].map((head) => <th key={head} className="px-4 py-3">{t(head)}</th>)}</tr></thead><tbody>{query.data.map((order) => { const priorityDate = order.deliveryDate ?? order.scheduledDate; return <tr key={order.id}><td className="px-4 py-4 text-xs font-semibold">{order.orderNumber}</td><td className="px-4 py-4"><p className="text-xs">{order.customerName}</p><p className="mt-1 text-[10px] text-[#8c7967]">{order.customerPhone}</p></td><td className="px-4 py-4 text-xs">{order.items.reduce((count, item) => count + item.quantity, 0)} {t('items')}</td><td className="px-4 py-4 text-[10px] text-[#8c7967]">{readableDate(order.createdAt, locale)}</td><td className="px-4 py-4 text-xs">{priorityDate ? readableDate(priorityDate, locale) : t('Not scheduled')}</td><td className="px-4 py-4 text-xs">{money(order.totalDzd, locale)}</td><td className="px-4 py-4"><span className={statusClass(order.status)}>{t(statusNames[order.status])}</span></td><td className="px-4 py-4"><button className="admin-button !min-h-8" type="button" onClick={() => { setSelected(order); setDeliveryDateDraft(order.deliveryDate ?? ''); setMessage(''); }}>{t('Open order')}</button></td></tr>; })}</tbody></table></div> : <EmptyState title="A quiet order book" copy="New customer orders appear here for review. Inventory is reserved when a customer submits." />}</div>}
     {selected && <Overlay title={t('Order {number}', { number: selected.orderNumber })} onClose={() => setSelected(null)}>
       <OverlayHeading label={t('Order {number}', { number: selected.orderNumber })} onClose={() => setSelected(null)} />
       <div className="grid gap-5 px-5 py-5 sm:grid-cols-[1fr_.85fr] sm:px-7">
@@ -440,6 +450,7 @@ function OrdersPage() {
             <p className="font-medium text-[#3a271b]">{t(selected.fulfillment === 'pickup' ? 'Pickup from atelier' : 'Delivery')}</p>
             <p className="leading-5 text-[#756554]">{selected.deliveryAddress}</p>
             {selected.scheduledDate && <p>{t('Requested date')}: {readableDate(selected.scheduledDate, locale)}</p>}
+            <p>{t('Confirmed delivery date')}: {selected.deliveryDate ? readableDate(selected.deliveryDate, locale) : t('Not scheduled')}</p>
             {selected.customerMessage && <blockquote className="border-l-2 border-[#d6a768] pl-3 italic text-[#766252]">{selected.customerMessage}</blockquote>}
           </div>
           <p className="admin-kicker mt-5">{t('Items requested')}</p>
@@ -466,6 +477,13 @@ function OrdersPage() {
         <div className="bg-[#efe5d6] p-4">
           <p className="admin-kicker">{t('Server total')}</p><p className="serif mt-2 text-3xl">{money(selected.totalDzd, locale)}</p>
           <p className="mt-1 text-[9px] text-[#8b7967]">{t('Prices and total are supplied by the store server.')}</p>
+          <div className="mt-5 border-t border-[#d7c7b1] pt-4">
+            <Field label="Confirmed delivery date"><input className="admin-input" type="date" value={deliveryDateDraft} onChange={(event) => setDeliveryDateDraft(event.target.value)} /></Field>
+            <p className="mt-2 text-[9px] leading-4 text-[#8b7967]">{t('The customer requested date stays unchanged. Orders are prioritized by the nearest delivery date.')}</p>
+            <button type="button" className="admin-button admin-button-primary mt-3 w-full" onClick={saveDeliveryDate} disabled={deliveryDateMutation.isPending || deliveryDateDraft === (selected.deliveryDate ?? '')}>
+              {deliveryDateMutation.isPending && <LoaderCircle size={13} className="animate-spin" />}{t('Save delivery date')}
+            </button>
+          </div>
           <p className="admin-kicker mt-6">{t('Move order forward')}</p>
           <div className="mt-3 space-y-2">{(orderNext[selected.status] ?? []).map((status) => <button type="button" key={status} disabled={statusMutation.isPending} onClick={() => change(selected, status)} className={`admin-button w-full ${status === 'confirmed' || status === 'ready' || status === 'delivered' ? 'admin-button-primary' : ''}`}>{statusMutation.isPending && <LoaderCircle size={13} className="animate-spin" />}{status === 'confirmed' ? <Check size={14} /> : null}{t(statusNames[status])}</button>)}</div>
           {message && <p className="mt-3 text-[10px] text-[#a94e36]" role="alert">{t(message)}</p>}

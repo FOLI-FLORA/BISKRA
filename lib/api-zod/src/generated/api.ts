@@ -104,6 +104,7 @@ export const GetAdminDashboardResponse = zod.object({
   "deliveryAddress": zod.string(),
   "fulfillment": zod.enum(['delivery', 'pickup']).optional(),
   "scheduledDate": zod.coerce.date().nullish(),
+  "deliveryDate": zod.coerce.date().nullish(),
   "customerMessage": zod.string(),
   "totalDzd": zod.int(),
   "items": zod.array(zod.object({
@@ -675,6 +676,7 @@ export const PlaceOrderResponse = zod.object({
   "deliveryAddress": zod.string(),
   "fulfillment": zod.enum(['delivery', 'pickup']).optional(),
   "scheduledDate": zod.coerce.date().nullish(),
+  "deliveryDate": zod.coerce.date().nullish(),
   "customerMessage": zod.string(),
   "totalDzd": zod.int(),
   "items": zod.array(zod.object({
@@ -730,6 +732,7 @@ export const ListOrdersResponseItem = zod.object({
   "deliveryAddress": zod.string(),
   "fulfillment": zod.enum(['delivery', 'pickup']).optional(),
   "scheduledDate": zod.coerce.date().nullish(),
+  "deliveryDate": zod.coerce.date().nullish(),
   "customerMessage": zod.string(),
   "totalDzd": zod.int(),
   "items": zod.array(zod.object({
@@ -786,6 +789,7 @@ export const GetOrderResponse = zod.object({
   "deliveryAddress": zod.string(),
   "fulfillment": zod.enum(['delivery', 'pickup']).optional(),
   "scheduledDate": zod.coerce.date().nullish(),
+  "deliveryDate": zod.coerce.date().nullish(),
   "customerMessage": zod.string(),
   "totalDzd": zod.int(),
   "items": zod.array(zod.object({
@@ -845,6 +849,67 @@ export const UpdateOrderStatusResponse = zod.object({
   "deliveryAddress": zod.string(),
   "fulfillment": zod.enum(['delivery', 'pickup']).optional(),
   "scheduledDate": zod.coerce.date().nullish(),
+  "deliveryDate": zod.coerce.date().nullish(),
+  "customerMessage": zod.string(),
+  "totalDzd": zod.int(),
+  "items": zod.array(zod.object({
+  "productId": zod.int().nullish(),
+  "productName": zod.string(),
+  "unitPriceDzd": zod.int(),
+  "quantity": zod.int(),
+  "customDetails": zod.object({
+  "mode": zod.enum(['pick', 'florist']),
+  "size": zod.enum(['small', 'medium', 'large']),
+  "wrappingColor": zod.enum(['black', 'white', 'red', 'pink']),
+  "wrappingFeeDzd": zod.int(),
+  "stemCount": zod.int(),
+  "stems": zod.array(zod.object({
+  "stemId": zod.string(),
+  "name": zod.string(),
+  "variety": zod.string(),
+  "quantity": zod.int(),
+  "unitPriceDzd": zod.int()
+})),
+  "floristNote": zod.string(),
+  "stockReviewRequired": zod.boolean().optional(),
+  "reservedAtSubmission": zod.boolean().optional()
+}).optional(),
+  "flowerDetails": zod.object({
+  "stemId": zod.string(),
+  "name": zod.string(),
+  "variety": zod.string(),
+  "color": zod.string(),
+  "stockReviewRequired": zod.boolean(),
+  "reservedAtSubmission": zod.boolean()
+}).optional()
+})),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date().optional()
+})
+
+
+/**
+ * @summary Set or clear the confirmed delivery date for an order
+ */
+export const UpdateOrderDeliveryDateParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const UpdateOrderDeliveryDateBody = zod.object({
+  "deliveryDate": zod.coerce.date().nullable()
+})
+
+export const UpdateOrderDeliveryDateResponse = zod.object({
+  "id": zod.int(),
+  "orderNumber": zod.string(),
+  "status": zod.enum(['pending', 'confirmed', 'rejected', 'preparing', 'ready', 'delivered', 'cancelled']),
+  "customerName": zod.string(),
+  "customerEmail": zod.string(),
+  "customerPhone": zod.string(),
+  "deliveryAddress": zod.string(),
+  "fulfillment": zod.enum(['delivery', 'pickup']).optional(),
+  "scheduledDate": zod.coerce.date().nullish(),
+  "deliveryDate": zod.coerce.date().nullish(),
   "customerMessage": zod.string(),
   "totalDzd": zod.int(),
   "items": zod.array(zod.object({

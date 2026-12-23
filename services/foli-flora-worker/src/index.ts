@@ -22,6 +22,8 @@ import {
   UpdateCustomBouquetStemParams,
   UpdateOrderStatusBody,
   UpdateOrderStatusParams,
+  UpdateOrderDeliveryDateBody,
+  UpdateOrderDeliveryDateParams,
   UpdateProductBody,
   UpdateProductParams,
   UpdateStoreSettingsBody,
@@ -161,6 +163,15 @@ function publicCategories(catalog: Catalog) {
 
 function allOrders(state: StoreState): StoreOrder[] {
   return Object.values(state.orders).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+}
+
+function compareOrdersByDeliveryDate(a: StoreOrder, b: StoreOrder): number {
+  const aDate = a.deliveryDate ?? a.scheduledDate;
+  const bDate = b.deliveryDate ?? b.scheduledDate;
+  if (aDate && bDate) return aDate.localeCompare(bDate) || Date.parse(a.createdAt) - Date.parse(b.createdAt);
+  if (aDate) return -1;
+  if (bDate) return 1;
+  return Date.parse(b.createdAt) - Date.parse(a.createdAt);
 }
 
 function addMovement(
@@ -400,6 +411,7 @@ async function placeOrder(env: Env, input: unknown): Promise<Response> {
       deliveryAddress: body.deliveryAddress.trim(),
       fulfillment: body.fulfillment ?? "delivery",
       scheduledDate: body.scheduledDate?.toISOString().slice(0, 10) ?? null,
+      deliveryDate: null,
       customerMessage: body.customerMessage?.trim() ?? "",
       totalDzd: allItems.reduce((sum, item) => sum + item.unitPriceDzd * item.quantity, deliveryFee),
       items: allItems,
@@ -771,13 +783,30 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
   if (path === `${API_PREFIX}/admin/orders` && method === "GET") {
     const query = valid(ListOrdersQueryParams, Object.fromEntries(url.searchParams));
     const orders = allOrders(await readStoreState(env));
-    return json(orders.filter((order) => !query.status || order.status === query.status).slice(0, 100));
+    return json(orders
+      .filter((order) => !query.status || order.status === query.status)
+      .sort(compareOrdersByDeliveryDate)
+      .slice(0, 100));
   }
   const orderStatusMatch = path.match(/^\/api\/admin\/orders\/(\d+)\/status$/);
   if (orderStatusMatch && method === "PATCH") {
     const id = valid(UpdateOrderStatusParams, { id: orderStatusMatch[1] }).id;
     const body = valid(UpdateOrderStatusBody, await readJson(request));
     return json(await updateOrderStatus(env, id, body.status));
+  }
+  const orderDeliveryDateMatch = path.match(/^\/api\/admin\/orders\/(\d+)\/delivery-date$/);
+  if (orderDeliveryDateMatch && method === "PATCH") {
+    const id = valid(UpdateOrderDeliveryDateParams, { id: orderDeliveryDateMatch[1] }).id;
+    const body = valid(UpdateOrderDeliveryDateBody, await readJson(request));
+    const updated = await transactStoreState(env, (current) => {
+      const next = structuredClone(current);
+      const order = next.orders[String(id)];
+      if (!order) throw new HttpError(404, "Order not found.");
+      order.deliveryDate = body.deliveryDate?.toISOString().slice(0, 10) ?? null;
+      order.updatedAt = new Date().toISOString();
+      return { next, result: order };
+    });
+    return json(updated);
   }
   const orderMatch = path.match(/^\/api\/admin\/orders\/(\d+)$/);
   if (orderMatch && method === "GET") {

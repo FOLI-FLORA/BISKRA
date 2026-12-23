@@ -37,6 +37,7 @@ export * from './listAdminProductsParams';
 export * from './listOrdersParams';
 export * from './listStockMovementsParams';
 export * from './order';
+export * from './orderDeliveryDateInput';
 export * from './orderFulfillment';
 export * from './orderInput';
 export * from './orderInputFulfillment';

@@ -36,6 +36,7 @@ import type {
   ListOrdersParams,
   ListStockMovementsParams,
   Order,
+  OrderDeliveryDateInput,
   OrderInput,
   OrderStatusInput,
   ProductInput,
@@ -2021,6 +2022,78 @@ export const useUpdateOrderStatus = <TError = ErrorType<ErrorEnvelope>,
         TContext
       > => {
       return useMutation(getUpdateOrderStatusMutationOptions(options));
+    }
+
+export const getUpdateOrderDeliveryDateUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/orders/${id}/delivery-date`
+}
+
+/**
+ * @summary Set or clear the confirmed delivery date for an order
+ */
+export const updateOrderDeliveryDate = async (id: number,
+    orderDeliveryDateInput: OrderDeliveryDateInput, options?: Parameters<typeof customFetch>[1]): Promise<Order> => {
+
+  return customFetch<Order>(getUpdateOrderDeliveryDateUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(orderDeliveryDateInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateOrderDeliveryDateMutationOptions = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOrderDeliveryDate>>, TError,{id: number;data: BodyType<OrderDeliveryDateInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateOrderDeliveryDate>>, TError,{id: number;data: BodyType<OrderDeliveryDateInput>}, TContext> => {
+
+const mutationKey = ['updateOrderDeliveryDate'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateOrderDeliveryDate>>, {id: number;data: BodyType<OrderDeliveryDateInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateOrderDeliveryDate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateOrderDeliveryDateMutationResult = NonNullable<Awaited<ReturnType<typeof updateOrderDeliveryDate>>>
+    export type UpdateOrderDeliveryDateMutationBody = BodyType<OrderDeliveryDateInput>
+    export type UpdateOrderDeliveryDateMutationError = ErrorType<ErrorEnvelope>
+
+    /**
+ * @summary Set or clear the confirmed delivery date for an order
+ */
+export const useUpdateOrderDeliveryDate = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOrderDeliveryDate>>, TError,{id: number;data: BodyType<OrderDeliveryDateInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateOrderDeliveryDate>>,
+        TError,
+        {id: number;data: BodyType<OrderDeliveryDateInput>},
+        TContext
+      > => {
+      return useMutation(getUpdateOrderDeliveryDateMutationOptions(options));
     }
 
 export const getGetStoreSettingsUrl = () => {

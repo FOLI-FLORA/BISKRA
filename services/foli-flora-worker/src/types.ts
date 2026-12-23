@@ -75,6 +75,7 @@ export type StoreOrder = {
   deliveryAddress: string;
   fulfillment: "delivery" | "pickup";
   scheduledDate: string | null;
+  deliveryDate?: string | null;
   customerMessage: string;
   totalDzd: number;
   items: OrderLine[];

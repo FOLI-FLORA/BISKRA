@@ -3,3 +3,4 @@
 - [GitHub Pages with Replit API](pages-workers-no-custom-domain.md) — use the published Replit API, no custom domain, and allow only the Pages origin.
 - [Firebase numeric-key normalization](firebase-numeric-key-normalization.md) — RTDB REST may turn numeric-key records into sparse arrays; ignore null slots and handle omitted null fields.
 - [Safe flower deletion](safe-flower-deletion.md) — preserve archive/restore, and block permanent removal while any nonterminal order references a flower.
+- [Customer and confirmed delivery dates](order-delivery-date-choice.md) — keep the customer's requested date separate from the store's confirmed delivery date.
