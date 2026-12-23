@@ -537,6 +537,10 @@ function PublicHome() {
     return () => window.clearTimeout(timer);
   }, [enterRequestedAt, isLoading, splashState]);
   const products = productsQuery.data ?? [];
+  const heroFlowerBagVideo = settingsQuery.data?.heroFlowerBagVideoUrl
+    || `${import.meta.env.BASE_URL}assets/hero-flower-bag.mp4`;
+  const heroFloralEditVideo = settingsQuery.data?.heroFloralEditVideoUrl
+    || `${import.meta.env.BASE_URL}assets/hero-floral-edit.mp4`;
   const categories = useMemo(() => {
     const names = categoriesQuery.data
       ? [...categoriesQuery.data]
@@ -650,10 +654,10 @@ function PublicHome() {
           </div>
           <div className="hero-collage relative mx-auto order-1 w-full max-w-[560px]" aria-label={t('A glimpse of the Foli FLORA floral collection')}>
             <div className="hero-main-photo absolute overflow-hidden">
-              <video autoPlay loop muted playsInline preload="metadata" poster={storefrontImageUrl('box-saffron.jpg')} aria-label={t('A flower arrangement being prepared by hand')} className="h-full w-full object-cover"><source src={`${import.meta.env.BASE_URL}assets/hero-flower-bag.mp4`} type="video/mp4" /></video>
+              <video src={heroFlowerBagVideo} autoPlay loop muted playsInline preload="metadata" poster={storefrontImageUrl('box-saffron.jpg')} aria-label={t('A flower arrangement being prepared by hand')} className="h-full w-full object-cover" />
             </div>
             <div className="hero-secondary-photo absolute overflow-hidden">
-              <video autoPlay loop muted playsInline preload="metadata" poster={storefrontImageUrl('bouquet-terracotta.jpg')} aria-label={t('A close view of a seasonal flower arrangement')} className="h-full w-full object-cover"><source src={`${import.meta.env.BASE_URL}assets/hero-floral-edit.mp4`} type="video/mp4" /></video>
+              <video src={heroFloralEditVideo} autoPlay loop muted playsInline preload="metadata" poster={storefrontImageUrl('bouquet-terracotta.jpg')} aria-label={t('A close view of a seasonal flower arrangement')} className="h-full w-full object-cover" />
             </div>
             <button type="button" onClick={() => document.getElementById('custom-bouquet')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })} className="hero-bouquet-cta">
               <span>{t('Build your bouquet')}</span>

@@ -681,6 +681,24 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/UploadUrl"
+  /storage/hero-videos/request-url:
+    post:
+      operationId: requestHeroVideoUpload
+      tags: [storage]
+      summary: Request a protected hero video upload URL
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HeroVideoUploadInput"
+      responses:
+        "200":
+          description: Signed Cloudinary video upload parameters.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HeroVideoUpload"
 components:
   parameters:
     Id:
@@ -978,7 +996,7 @@ components:
         recentOrders: { type: array, items: { $ref: "#/components/schemas/Order" } }
     StoreSettings:
       type: object
-      required: [storeName, contactEmail, contactPhone, currency, deliveryFeeDzd, lowStockThreshold, featuredProductIds]
+      required: [storeName, contactEmail, contactPhone, currency, deliveryFeeDzd, lowStockThreshold, featuredProductIds, heroFlowerBagVideoUrl, heroFloralEditVideoUrl]
       properties:
         storeName: { type: string }
         contactEmail: { type: string }
@@ -987,9 +1005,11 @@ components:
         deliveryFeeDzd: { type: integer }
         lowStockThreshold: { type: integer }
         featuredProductIds: { type: array, nullable: true, uniqueItems: true, items: { type: integer, minimum: 1 } }
+        heroFlowerBagVideoUrl: { type: [string, "null"], format: uri, maxLength: 2048 }
+        heroFloralEditVideoUrl: { type: [string, "null"], format: uri, maxLength: 2048 }
     StoreSettingsInput:
       type: object
-      required: [storeName, contactEmail, contactPhone, deliveryFeeDzd, lowStockThreshold, featuredProductIds]
+      required: [storeName, contactEmail, contactPhone, deliveryFeeDzd, lowStockThreshold, featuredProductIds, heroFlowerBagVideoUrl, heroFloralEditVideoUrl]
       properties:
         storeName: { type: string, minLength: 1, maxLength: 120 }
         contactEmail: { type: string, maxLength: 254 }
@@ -997,6 +1017,8 @@ components:
         deliveryFeeDzd: { type: integer, minimum: 0 }
         lowStockThreshold: { type: integer, minimum: 0 }
         featuredProductIds: { type: array, uniqueItems: true, items: { type: integer, minimum: 1 } }
+        heroFlowerBagVideoUrl: { type: [string, "null"], format: uri, maxLength: 2048 }
+        heroFloralEditVideoUrl: { type: [string, "null"], format: uri, maxLength: 2048 }
     UploadUrlInput:
       type: object
       required: [name, size, contentType]
@@ -1018,4 +1040,27 @@ components:
             timestamp: { type: integer }
             public_id: { type: string }
             signature: { type: string }
+    HeroVideoUploadInput:
+      type: object
+      required: [name, size, contentType, slot]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 255 }
+        size: { type: integer, minimum: 1, maximum: 104857600 }
+        contentType: { type: string, enum: [video/mp4, video/webm, video/quicktime] }
+        slot: { type: string, enum: [flowerBag, floralEdit] }
+    HeroVideoUpload:
+      type: object
+      required: [uploadURL, uploadParameters]
+      properties:
+        uploadURL: { type: string, format: uri }
+        uploadParameters:
+          type: object
+          required: [api_key, timestamp, public_id, signature, allowed_formats, max_file_size]
+          properties:
+            api_key: { type: string }
+            timestamp: { type: integer }
+            public_id: { type: string }
+            signature: { type: string }
+            allowed_formats: { type: string }
+            max_file_size: { type: integer }
 

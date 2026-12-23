@@ -22,4 +22,14 @@ export interface StoreSettingsInput {
   lowStockThreshold: number;
   /** @items.minimum 1 */
   featuredProductIds: number[];
+  /**
+     * @maxLength 2048
+     * @nullable
+     */
+  heroFlowerBagVideoUrl: string | null;
+  /**
+     * @maxLength 2048
+     * @nullable
+     */
+  heroFloralEditVideoUrl: string | null;
 }

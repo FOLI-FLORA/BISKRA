@@ -91,6 +91,8 @@ export type StoreSettings = {
   deliveryFeeDzd: number;
   lowStockThreshold: number;
   featuredProductIds: number[] | null;
+  heroFlowerBagVideoUrl: string | null;
+  heroFloralEditVideoUrl: string | null;
 };
 
 export type StoreState = {

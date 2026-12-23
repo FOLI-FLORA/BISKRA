@@ -7,7 +7,7 @@ import { BrowserQRCodeReader } from '@zxing/browser';
 import {
   Archive, ArrowDownToLine, ArrowUpRight, Boxes, Check, CircleAlert,
   Flower2, FolderOpen, ImagePlus, LayoutDashboard, LoaderCircle, LogOut, Mail, Menu,
-  Package, Plus, QrCode as QrCodeIcon, RefreshCw, Search, Settings2, ShoppingBasket, Trash2, X,
+  Package, Plus, QrCode as QrCodeIcon, RefreshCw, Search, Settings2, ShoppingBasket, Trash2, Video, X,
 } from 'lucide-react';
 import { LanguageSwitcher, useLocale } from '@/lib/locale';
 import type { Locale } from '@/lib/locale';
@@ -20,10 +20,11 @@ import {
   useDeleteCategory, useGetAdminDashboard, useListAdminProducts, useListCategories,
   useAdjustCustomBouquetStemStock, useListAdminCustomBouquetStems, useGetStoreSettings, useListOrders, useListStockMovements, useRequestProductImageUpload, useUpdateCategory,
   useUpdateOrderDeliveryDate, useUpdateOrderStatus, useUpdateProduct, useUpdateStoreSettings,
+  useRequestHeroVideoUpload,
 } from '@workspace/api-client-react';
 import type {
   AdminCustomBouquetStem, AdminProduct, Category, CategoryInput, Order, OrderStatus, ProductInput, StoreSettings,
-  StoreSettingsInput, CustomBouquetStemInput, CustomBouquetStemUpdate,
+  StoreSettingsInput, CustomBouquetStemInput, CustomBouquetStemUpdate, HeroVideoUploadInput, HeroVideoUpload,
 } from '@workspace/api-client-react';
 
 const money = (amount: number, locale: Locale) => `${Math.round(amount).toLocaleString(`${locale}-DZ`)} ${locale === 'ar' ? 'دج' : 'DA'}`;
@@ -768,12 +769,15 @@ function SettingsPage() {
   const [error, setError] = useState('');
   useEffect(() => {
     if (!query.data || draft) return;
-    const { storeName, contactEmail, contactPhone, deliveryFeeDzd, lowStockThreshold, featuredProductIds } = query.data;
-    setDraft({ storeName, contactEmail, contactPhone, deliveryFeeDzd, lowStockThreshold, featuredProductIds: [...(featuredProductIds ?? [])] });
+    const { storeName, contactEmail, contactPhone, deliveryFeeDzd, lowStockThreshold, featuredProductIds, heroFlowerBagVideoUrl, heroFloralEditVideoUrl } = query.data;
+    setDraft({
+      storeName, contactEmail, contactPhone, deliveryFeeDzd, lowStockThreshold,
+      featuredProductIds: [...(featuredProductIds ?? [])], heroFlowerBagVideoUrl, heroFloralEditVideoUrl,
+    });
   }, [query.data, draft]);
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!draft) return; setSaved(false); setError('');
-    update.mutate({ data: { ...draft, deliveryFeeDzd: Number(draft.deliveryFeeDzd), lowStockThreshold: Number(draft.lowStockThreshold) } }, { onSuccess: (settings: StoreSettings) => { setDraft({ storeName: settings.storeName, contactEmail: settings.contactEmail, contactPhone: settings.contactPhone, deliveryFeeDzd: settings.deliveryFeeDzd, lowStockThreshold: settings.lowStockThreshold, featuredProductIds: [...(settings.featuredProductIds ?? [])] }); setSaved(true); void Promise.all([client.invalidateQueries({ queryKey: getGetStoreSettingsQueryKey() }), client.invalidateQueries({ queryKey: getGetAdminDashboardQueryKey() })]); }, onError: (e) => setError(t(e.message)) });
+    update.mutate({ data: { ...draft, deliveryFeeDzd: Number(draft.deliveryFeeDzd), lowStockThreshold: Number(draft.lowStockThreshold) } }, { onSuccess: (settings: StoreSettings) => { setDraft({ storeName: settings.storeName, contactEmail: settings.contactEmail, contactPhone: settings.contactPhone, deliveryFeeDzd: settings.deliveryFeeDzd, lowStockThreshold: settings.lowStockThreshold, featuredProductIds: [...(settings.featuredProductIds ?? [])], heroFlowerBagVideoUrl: settings.heroFlowerBagVideoUrl, heroFloralEditVideoUrl: settings.heroFloralEditVideoUrl }); setSaved(true); void Promise.all([client.invalidateQueries({ queryKey: getGetStoreSettingsQueryKey() }), client.invalidateQueries({ queryKey: getGetAdminDashboardQueryKey() })]); }, onError: (e) => setError(t(e.message)) });
   }
   if (query.isLoading || (!draft && query.data)) return <><PageHeading eyebrow="Shop identity / operations" title="Store settings" text="The information customers see at checkout." /><div className="admin-panel"><LoadingRows rows={4} /></div></>;
   if (query.isError || !draft) return <><PageHeading eyebrow="Shop identity / operations" title="Store settings" text="The information customers see at checkout." /><ErrorState error={query.error} retry={() => void query.refetch()} /></>;
@@ -788,10 +792,173 @@ function SettingsPage() {
         <p className="mt-2 max-w-2xl text-xs leading-5 text-[#887767]">{t('Manage ready bouquets in Products. Add a photo, description, and price, then assign the Bouquet du jour category to show them on the homepage and in the collection.')}</p>
         <Link href="/admin/products" className="admin-button admin-button-primary mt-5 inline-flex"><Flower2 size={14} /> {t('Manage ready bouquets')}</Link>
       </section>
+      <section className="admin-panel p-5 sm:p-7 xl:col-span-2">
+        <p className="admin-kicker">{t('Homepage presentation')}</p>
+        <h2 className="serif mt-1 text-2xl">{t('Hero videos')}</h2>
+        <p className="mt-2 max-w-2xl text-xs leading-5 text-[#887767]">{t('Replace either homepage video with an MP4, WebM, or MOV file up to 100 MB. Changes appear on the storefront after you save settings.')}</p>
+        <div className="mt-6 grid gap-6 lg:grid-cols-2">
+          <HeroVideoSetting
+            title="Flower preparation video"
+            slot="flowerBag"
+            savedUrl={query.data?.heroFlowerBagVideoUrl ?? null}
+            draftUrl={draft.heroFlowerBagVideoUrl}
+            fallbackUrl={`${import.meta.env.BASE_URL}assets/hero-flower-bag.mp4`}
+            onChange={(url) => { setSaved(false); setDraft((current) => current ? { ...current, heroFlowerBagVideoUrl: url } : current); }}
+          />
+          <HeroVideoSetting
+            title="Seasonal arrangement video"
+            slot="floralEdit"
+            savedUrl={query.data?.heroFloralEditVideoUrl ?? null}
+            draftUrl={draft.heroFloralEditVideoUrl}
+            fallbackUrl={`${import.meta.env.BASE_URL}assets/hero-floral-edit.mp4`}
+            onChange={(url) => { setSaved(false); setDraft((current) => current ? { ...current, heroFloralEditVideoUrl: url } : current); }}
+          />
+        </div>
+      </section>
       <div className="admin-panel flex flex-col gap-4 bg-[#e9dfd0] p-5 sm:flex-row sm:items-center sm:justify-between xl:col-span-2">
         <div><p className="admin-kicker">{t('Your changes')}</p><p className="mt-2 text-xs leading-5 text-[#766655]">{t('Updates are shared with the public storefront as soon as they are saved.')}</p>{error && <p className="mt-2 text-[10px] text-[#a94e36]" role="alert">{t(error)}</p>}</div>
         <button type="submit" className="admin-button admin-button-primary w-full sm:w-auto" disabled={update.isPending}>{update.isPending && <LoaderCircle size={14} className="animate-spin" />}{saved ? <Check size={14} /> : null}{t(saved ? 'Saved' : 'Save store settings')}</button>
       </div>
     </form>
   </div>;
+}
+
+function HeroVideoSetting({
+  title, slot, savedUrl, draftUrl, fallbackUrl, onChange,
+}: {
+  title: string;
+  slot: HeroVideoUploadInput['slot'];
+  savedUrl: string | null;
+  draftUrl: string | null;
+  fallbackUrl: string;
+  onChange: (url: string | null) => void;
+}) {
+  const { t } = useLocale();
+  const uploadRequest = useRequestHeroVideoUpload();
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [selectedPreview, setSelectedPreview] = useState('');
+  const [progress, setProgress] = useState<number | null>(null);
+  const [error, setError] = useState('');
+  const uploadBusy = uploadRequest.isPending || progress !== null;
+  const stagedChange = draftUrl !== savedUrl;
+
+  useEffect(() => () => {
+    if (selectedPreview) URL.revokeObjectURL(selectedPreview);
+  }, [selectedPreview]);
+
+  function selectFile(file?: File) {
+    setError('');
+    setProgress(null);
+    if (!file) return;
+    const supportedTypes = ['video/mp4', 'video/webm', 'video/quicktime'];
+    if (!supportedTypes.includes(file.type)) {
+      setSelectedFile(null);
+      setSelectedPreview('');
+      setError(t('Choose an MP4, WebM, or MOV video.'));
+      return;
+    }
+    if (file.size > 100 * 1024 * 1024) {
+      setSelectedFile(null);
+      setSelectedPreview('');
+      setError(t('Videos must be 100 MB or smaller.'));
+      return;
+    }
+    setSelectedFile(file);
+    setSelectedPreview(URL.createObjectURL(file));
+  }
+
+  async function uploadSelected() {
+    if (!selectedFile) return;
+    setError('');
+    setProgress(0);
+    try {
+      const input: HeroVideoUploadInput = {
+        name: selectedFile.name,
+        size: selectedFile.size,
+        contentType: selectedFile.type as HeroVideoUploadInput['contentType'],
+        slot,
+      };
+      const signed = await uploadRequest.mutateAsync({ data: input }) as HeroVideoUpload;
+      const uploadedUrl = await uploadHeroVideoToCloudinary(signed, selectedFile, setProgress);
+      onChange(uploadedUrl);
+      setSelectedFile(null);
+      setSelectedPreview('');
+      setProgress(null);
+    } catch (uploadError) {
+      setProgress(null);
+      setError(t(uploadError instanceof Error ? uploadError.message : 'Video upload failed.'));
+    }
+  }
+
+  const currentPreview = savedUrl || fallbackUrl;
+  const candidatePreview = selectedPreview || draftUrl || fallbackUrl;
+  return <section className="min-w-0 border border-[#e2d7c8] bg-[#fbf8f2] p-4 sm:p-5">
+    <h3 className="serif text-xl">{t(title)}</h3>
+    <p className="admin-kicker mt-4">{t('Currently on the homepage')}</p>
+    <video key={currentPreview} className="mt-2 aspect-video w-full bg-[#34271f] object-cover" src={currentPreview} autoPlay loop muted playsInline preload="metadata" controls aria-label={t(title)} />
+    {(stagedChange || selectedFile) && <>
+      <p className="admin-kicker mt-4">{t(selectedFile ? 'Selected video preview' : 'Pending homepage change')}</p>
+      <video key={candidatePreview} className="mt-2 aspect-video w-full bg-[#34271f] object-cover" src={candidatePreview} autoPlay loop muted playsInline preload="metadata" controls aria-label={t(title)} />
+    </>}
+    <label className="admin-button mt-4 flex w-full cursor-pointer justify-center">
+      <input className="sr-only" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" disabled={uploadBusy} onChange={(event) => { selectFile(event.target.files?.[0]); event.currentTarget.value = ''; }} />
+      <Video size={14} /> {t('Choose video')}
+    </label>
+    {selectedFile && <button type="button" className="admin-button admin-button-primary mt-2 w-full justify-center" onClick={() => void uploadSelected()} disabled={uploadBusy}>
+      {uploadBusy ? <LoaderCircle size={14} className="animate-spin" /> : <ArrowUpRight size={14} />}
+      {t(uploadBusy ? 'Uploading video' : 'Upload replacement')}
+    </button>}
+    {selectedFile && !uploadBusy && <button type="button" className="admin-button mt-2 w-full justify-center" onClick={() => { setSelectedFile(null); setSelectedPreview(''); setError(''); }}>
+      <X size={14} /> {t('Discard selected video')}
+    </button>}
+    {progress !== null && <div className="mt-3" role="status">
+      <div className="mb-1 flex justify-between text-[10px] text-[#776858]"><span>{t('Upload progress')}</span><span>{progress}%</span></div>
+      <progress className="h-2 w-full accent-[#a94e36]" max={100} value={progress} />
+    </div>}
+    {(savedUrl || draftUrl) && <button type="button" className="admin-button mt-2 w-full justify-center text-[#a94e36]" disabled={uploadBusy} onClick={() => { setSelectedFile(null); setSelectedPreview(''); setError(''); onChange(null); }}>
+      <X size={14} /> {t('Remove replacement')}
+    </button>}
+    {stagedChange && <p className="mt-3 text-[10px] leading-5 text-[#806955]" role="status">{t('This change is not live until you save store settings.')}</p>}
+    {error && <p className="mt-3 text-[10px] leading-5 text-[#a94e36]" role="alert">{error}</p>}
+  </section>;
+}
+
+function uploadHeroVideoToCloudinary(
+  signed: HeroVideoUpload,
+  file: File,
+  onProgress: (percent: number) => void,
+): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const form = new FormData();
+    form.append('file', file);
+    for (const [key, value] of Object.entries(signed.uploadParameters)) form.append(key, String(value));
+    const request = new XMLHttpRequest();
+    request.open('POST', signed.uploadURL);
+    request.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress(Math.min(99, Math.round((event.loaded / event.total) * 100)));
+    };
+    request.onerror = () => reject(new Error('Video upload failed. Check your connection and try again.'));
+    request.onabort = () => reject(new Error('Video upload was cancelled.'));
+    request.onload = () => {
+      let payload: { secure_url?: unknown; error?: { message?: string } };
+      try {
+        payload = JSON.parse(request.responseText) as typeof payload;
+      } catch {
+        reject(new Error('Cloudinary returned an unreadable upload response.'));
+        return;
+      }
+      if (request.status < 200 || request.status >= 300) {
+        reject(new Error(payload.error?.message || `Video upload failed (${request.status}).`));
+        return;
+      }
+      if (typeof payload.secure_url !== 'string'
+        || !/^https:\/\/res\.cloudinary\.com\/[^/]+\/video\/upload\//.test(payload.secure_url)) {
+        reject(new Error('Cloudinary did not return a valid video URL.'));
+        return;
+      }
+      onProgress(100);
+      resolve(payload.secure_url);
+    };
+    request.send(form);
+  });
 }

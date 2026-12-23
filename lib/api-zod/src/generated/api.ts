@@ -952,6 +952,10 @@ export const UpdateOrderDeliveryDateResponse = zod.object({
  * @summary Get public store contact and delivery settings
  */
 
+export const getStoreSettingsResponseHeroFlowerBagVideoUrlMax = 2048;
+
+export const getStoreSettingsResponseHeroFloralEditVideoUrlMax = 2048;
+
 
 
 export const GetStoreSettingsResponse = zod.object({
@@ -961,7 +965,9 @@ export const GetStoreSettingsResponse = zod.object({
   "currency": zod.string(),
   "deliveryFeeDzd": zod.int(),
   "lowStockThreshold": zod.int(),
-  "featuredProductIds": zod.array(zod.int().min(1)).nullable()
+  "featuredProductIds": zod.array(zod.int().min(1)).nullable(),
+  "heroFlowerBagVideoUrl": zod.url().max(getStoreSettingsResponseHeroFlowerBagVideoUrlMax).nullable(),
+  "heroFloralEditVideoUrl": zod.url().max(getStoreSettingsResponseHeroFloralEditVideoUrlMax).nullable()
 })
 
 
@@ -979,6 +985,10 @@ export const updateStoreSettingsBodyDeliveryFeeDzdMin = 0;
 export const updateStoreSettingsBodyLowStockThresholdMin = 0;
 
 
+export const updateStoreSettingsBodyHeroFlowerBagVideoUrlMax = 2048;
+
+export const updateStoreSettingsBodyHeroFloralEditVideoUrlMax = 2048;
+
 
 
 export const UpdateStoreSettingsBody = zod.object({
@@ -987,9 +997,15 @@ export const UpdateStoreSettingsBody = zod.object({
   "contactPhone": zod.string().max(updateStoreSettingsBodyContactPhoneMax),
   "deliveryFeeDzd": zod.int().min(updateStoreSettingsBodyDeliveryFeeDzdMin),
   "lowStockThreshold": zod.int().min(updateStoreSettingsBodyLowStockThresholdMin),
-  "featuredProductIds": zod.array(zod.int().min(1))
+  "featuredProductIds": zod.array(zod.int().min(1)),
+  "heroFlowerBagVideoUrl": zod.url().max(updateStoreSettingsBodyHeroFlowerBagVideoUrlMax).nullable(),
+  "heroFloralEditVideoUrl": zod.url().max(updateStoreSettingsBodyHeroFloralEditVideoUrlMax).nullable()
 })
 
+
+export const updateStoreSettingsResponseHeroFlowerBagVideoUrlMax = 2048;
+
+export const updateStoreSettingsResponseHeroFloralEditVideoUrlMax = 2048;
 
 
 
@@ -1000,7 +1016,9 @@ export const UpdateStoreSettingsResponse = zod.object({
   "currency": zod.string(),
   "deliveryFeeDzd": zod.int(),
   "lowStockThreshold": zod.int(),
-  "featuredProductIds": zod.array(zod.int().min(1)).nullable()
+  "featuredProductIds": zod.array(zod.int().min(1)).nullable(),
+  "heroFlowerBagVideoUrl": zod.url().max(updateStoreSettingsResponseHeroFlowerBagVideoUrlMax).nullable(),
+  "heroFloralEditVideoUrl": zod.url().max(updateStoreSettingsResponseHeroFloralEditVideoUrlMax).nullable()
 })
 
 
@@ -1028,6 +1046,35 @@ export const RequestProductImageUploadResponse = zod.object({
   "public_id": zod.string(),
   "signature": zod.string()
 }).optional()
+})
+
+
+/**
+ * @summary Request a protected hero video upload URL
+ */
+export const requestHeroVideoUploadBodyNameMax = 255;
+
+export const requestHeroVideoUploadBodySizeMax = 104857600;
+
+
+
+export const RequestHeroVideoUploadBody = zod.object({
+  "name": zod.string().min(1).max(requestHeroVideoUploadBodyNameMax),
+  "size": zod.int().min(1).max(requestHeroVideoUploadBodySizeMax),
+  "contentType": zod.enum(['video/mp4', 'video/webm', 'video/quicktime']),
+  "slot": zod.enum(['flowerBag', 'floralEdit'])
+})
+
+export const RequestHeroVideoUploadResponse = zod.object({
+  "uploadURL": zod.url(),
+  "uploadParameters": zod.object({
+  "api_key": zod.string(),
+  "timestamp": zod.int(),
+  "public_id": zod.string(),
+  "signature": zod.string(),
+  "allowed_formats": zod.string(),
+  "max_file_size": zod.int()
+})
 })
 
 

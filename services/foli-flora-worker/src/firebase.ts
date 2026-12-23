@@ -9,6 +9,8 @@ const DEFAULT_SETTINGS: StoreSettings = {
   deliveryFeeDzd: 0,
   lowStockThreshold: 5,
   featuredProductIds: null,
+  heroFlowerBagVideoUrl: null,
+  heroFloralEditVideoUrl: null,
 };
 
 let cachedToken: { value: string; expiresAt: number } | null = null;

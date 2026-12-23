@@ -27,6 +27,8 @@ import {
   UpdateProductBody,
   UpdateProductParams,
   UpdateStoreSettingsBody,
+  RequestHeroVideoUploadBody,
+  RequestHeroVideoUploadResponse,
 } from "@workspace/api-zod";
 import { readCatalog, mutateCatalog } from "./catalog";
 import { handleAdminAuth, hasValidAdminSession, AdminLoginRateLimiter } from "./auth";
@@ -228,6 +230,48 @@ function cloudinaryDigest(value: string): Promise<ArrayBuffer> {
 
 function toHex(bytes: ArrayBuffer): string {
   return [...new Uint8Array(bytes)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+const MAX_HERO_VIDEO_SIZE = 100 * 1024 * 1024;
+const HERO_VIDEO_FORMATS = "mp4,webm,mov";
+
+async function cloudinaryHeroVideoUploadRequest(env: Env, input: unknown) {
+  const body = valid(RequestHeroVideoUploadBody, input);
+  if (body.size > MAX_HERO_VIDEO_SIZE) throw new HttpError(400, "Hero videos must be 100 MB or smaller.");
+  if (!env.CLOUDINARY_CLOUD_NAME || !env.CLOUDINARY_API_KEY || !env.CLOUDINARY_API_SECRET) {
+    throw new HttpError(503, "Cloudinary video uploads are not configured.");
+  }
+  const timestamp = Math.floor(Date.now() / 1000);
+  const publicIdBytes = new Uint8Array(18);
+  crypto.getRandomValues(publicIdBytes);
+  const publicId = `foli-flora/hero/${body.slot}/${[...publicIdBytes].map((byte) => byte.toString(16).padStart(2, "0")).join("")}`;
+  const signature = toHex(await cloudinaryDigest(
+    `allowed_formats=${HERO_VIDEO_FORMATS}&max_file_size=${MAX_HERO_VIDEO_SIZE}&public_id=${publicId}&timestamp=${timestamp}${env.CLOUDINARY_API_SECRET}`,
+  ));
+  return RequestHeroVideoUploadResponse.parse({
+    uploadURL: `https://api.cloudinary.com/v1_1/${encodeURIComponent(env.CLOUDINARY_CLOUD_NAME)}/video/upload`,
+    uploadParameters: {
+      api_key: env.CLOUDINARY_API_KEY,
+      timestamp,
+      public_id: publicId,
+      signature,
+      allowed_formats: HERO_VIDEO_FORMATS,
+      max_file_size: MAX_HERO_VIDEO_SIZE,
+    },
+  });
+}
+
+function isCloudinaryHeroVideoUrl(value: string | null, env: Env): boolean {
+  if (value === null) return true;
+  if (!env.CLOUDINARY_CLOUD_NAME) return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:"
+      && url.hostname === "res.cloudinary.com"
+      && url.pathname.startsWith(`/${env.CLOUDINARY_CLOUD_NAME}/video/upload/`);
+  } catch {
+    return false;
+  }
 }
 
 async function cloudinaryUploadRequest(env: Env): Promise<{
@@ -514,7 +558,8 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
   if (path === `${API_PREFIX}/healthz` && method === "GET") return json({ status: "ok" });
 
   const requiresAdmin = path.startsWith(`${API_PREFIX}/admin/`)
-    || path === `${API_PREFIX}/storage/uploads/request-url`;
+    || path === `${API_PREFIX}/storage/uploads/request-url`
+    || path === `${API_PREFIX}/storage/hero-videos/request-url`;
   if (requiresAdmin && !await hasValidAdminSession(request, env)) {
     return json({ error: "Admin session required." }, 401);
   }
@@ -768,12 +813,18 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
   if (path === `${API_PREFIX}/admin/settings` && method === "GET") return json((await readStoreState(env)).settings);
   if (path === `${API_PREFIX}/admin/settings` && method === "PUT") {
     const body = valid(UpdateStoreSettingsBody, await readJson(request));
+    if (!isCloudinaryHeroVideoUrl(body.heroFlowerBagVideoUrl, env)
+      || !isCloudinaryHeroVideoUrl(body.heroFloralEditVideoUrl, env)) {
+      throw new HttpError(400, "Hero video URLs must be secure Cloudinary video URLs or null.");
+    }
     const updated = await transactStoreState(env, (current) => {
       const next = structuredClone(current);
       next.settings = {
         ...body,
         currency: "DZD",
         featuredProductIds: body.featuredProductIds ?? null,
+        heroFlowerBagVideoUrl: body.heroFlowerBagVideoUrl,
+        heroFloralEditVideoUrl: body.heroFloralEditVideoUrl,
       };
       return { next, result: next.settings };
     });
@@ -819,6 +870,9 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
   if (path === `${API_PREFIX}/storage/uploads/request-url` && method === "POST") {
     valid(RequestProductImageUploadBody, await readJson(request));
     return json(await cloudinaryUploadRequest(env));
+  }
+  if (path === `${API_PREFIX}/storage/hero-videos/request-url` && method === "POST") {
+    return json(await cloudinaryHeroVideoUploadRequest(env, await readJson(request)));
   }
 
   return json({ error: "Not found." }, 404);

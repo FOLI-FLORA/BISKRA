@@ -524,6 +524,16 @@ export interface StoreSettings {
   lowStockThreshold: number;
   /** @items.minimum 1 */
   featuredProductIds: number[] | null;
+  /**
+     * @maxLength 2048
+     * @nullable
+     */
+  heroFlowerBagVideoUrl: string | null;
+  /**
+     * @maxLength 2048
+     * @nullable
+     */
+  heroFloralEditVideoUrl: string | null;
 }
 
 export interface StoreSettingsInput {
@@ -542,6 +552,16 @@ export interface StoreSettingsInput {
   lowStockThreshold: number;
   /** @items.minimum 1 */
   featuredProductIds: number[];
+  /**
+     * @maxLength 2048
+     * @nullable
+     */
+  heroFlowerBagVideoUrl: string | null;
+  /**
+     * @maxLength 2048
+     * @nullable
+     */
+  heroFloralEditVideoUrl: string | null;
 }
 
 export type UploadUrlInputContentType = typeof UploadUrlInputContentType[keyof typeof UploadUrlInputContentType];
@@ -578,6 +598,52 @@ export interface UploadUrl {
   uploadURL: string;
   imageUrl: string;
   uploadParameters?: UploadUrlUploadParameters;
+}
+
+export type HeroVideoUploadInputContentType = typeof HeroVideoUploadInputContentType[keyof typeof HeroVideoUploadInputContentType];
+
+
+export const HeroVideoUploadInputContentType = {
+  'video/mp4': 'video/mp4',
+  'video/webm': 'video/webm',
+  'video/quicktime': 'video/quicktime',
+} as const;
+
+export type HeroVideoUploadInputSlot = typeof HeroVideoUploadInputSlot[keyof typeof HeroVideoUploadInputSlot];
+
+
+export const HeroVideoUploadInputSlot = {
+  flowerBag: 'flowerBag',
+  floralEdit: 'floralEdit',
+} as const;
+
+export interface HeroVideoUploadInput {
+  /**
+     * @minLength 1
+     * @maxLength 255
+     */
+  name: string;
+  /**
+     * @minimum 1
+     * @maximum 104857600
+     */
+  size: number;
+  contentType: HeroVideoUploadInputContentType;
+  slot: HeroVideoUploadInputSlot;
+}
+
+export type HeroVideoUploadUploadParameters = {
+  api_key: string;
+  timestamp: number;
+  public_id: string;
+  signature: string;
+  allowed_formats: string;
+  max_file_size: number;
+};
+
+export interface HeroVideoUpload {
+  uploadURL: string;
+  uploadParameters: HeroVideoUploadUploadParameters;
 }
 
 export type ListAdminProductsParams = {

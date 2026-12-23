@@ -32,6 +32,8 @@ import type {
   DashboardSummary,
   ErrorEnvelope,
   HealthStatus,
+  HeroVideoUpload,
+  HeroVideoUploadInput,
   ListAdminProductsParams,
   ListOrdersParams,
   ListStockMovementsParams,
@@ -2313,5 +2315,76 @@ export const useRequestProductImageUpload = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getRequestProductImageUploadMutationOptions(options));
+    }
+
+export const getRequestHeroVideoUploadUrl = () => {
+
+
+
+
+  return `/api/storage/hero-videos/request-url`
+}
+
+/**
+ * @summary Request a protected hero video upload URL
+ */
+export const requestHeroVideoUpload = async (heroVideoUploadInput: HeroVideoUploadInput, options?: Parameters<typeof customFetch>[1]): Promise<HeroVideoUpload> => {
+
+  return customFetch<HeroVideoUpload>(getRequestHeroVideoUploadUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(heroVideoUploadInput)
+  }
+);}
+
+
+
+
+
+export const getRequestHeroVideoUploadMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestHeroVideoUpload>>, TError,{data: BodyType<HeroVideoUploadInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestHeroVideoUpload>>, TError,{data: BodyType<HeroVideoUploadInput>}, TContext> => {
+
+const mutationKey = ['requestHeroVideoUpload'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestHeroVideoUpload>>, {data: BodyType<HeroVideoUploadInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  requestHeroVideoUpload(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestHeroVideoUploadMutationResult = NonNullable<Awaited<ReturnType<typeof requestHeroVideoUpload>>>
+    export type RequestHeroVideoUploadMutationBody = BodyType<HeroVideoUploadInput>
+    export type RequestHeroVideoUploadMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Request a protected hero video upload URL
+ */
+export const useRequestHeroVideoUpload = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestHeroVideoUpload>>, TError,{data: BodyType<HeroVideoUploadInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof requestHeroVideoUpload>>,
+        TError,
+        {data: BodyType<HeroVideoUploadInput>},
+        TContext
+      > => {
+      return useMutation(getRequestHeroVideoUploadMutationOptions(options));
     }
 
