@@ -2,6 +2,7 @@
 - [Shared admin password choice](admin-auth-choice.md) — the store owner selected one Replit-secret password for the admin panel instead of individual Clerk accounts.
 - [GitHub Pages with Replit API](pages-workers-no-custom-domain.md) — use the published Replit API, no custom domain, and allow only the Pages origin.
 - [Firebase numeric-key normalization](firebase-numeric-key-normalization.md) — RTDB REST may turn numeric-key records into sparse arrays; ignore null slots and handle omitted null fields.
+- [Cloudinary media for the store](cloudinary-store-media.md) — store added storefront and admin images in Cloudinary rather than bundling local copies.
 - [Safe flower deletion](safe-flower-deletion.md) — preserve archive/restore, and block permanent removal while any nonterminal order references a flower.
 - [Customer and confirmed delivery dates](order-delivery-date-choice.md) — keep the customer's requested date separate from the store's confirmed delivery date.
 - [Admin sign-in in preview](dev-preview-auth-origin.md) — allow only the exact preview origin in development and confirm the session before navigating.

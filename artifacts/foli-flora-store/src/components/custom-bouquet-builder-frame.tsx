@@ -99,7 +99,31 @@ window.addEventListener('message',event=>{
 });
 `;
 
+const bouquetFlowerPhotoFiles: Record<string, string[]> = {
+  rd: ['rose-red-01.webp', 'rose-red-02.webp', 'rose-red-03.webp', 'rose-red-04.webp', 'rose-red-05.webp'],
+  rw: ['rose-white-01.webp', 'rose-white-02.webp', 'rose-white-03.webp', 'rose-white-04.webp', 'rose-white-05.webp'],
+  br: ['spray-rose-red-01.webp', 'spray-rose-red-02.webp', 'spray-rose-red-03.webp'],
+  rr: ['rose-pink-01.webp', 'rose-pink-02.webp', 'rose-pink-03.webp'],
+  rp: ['rose-pale-01.webp', 'rose-pale-02.webp'],
+  bp: ['spray-rose-pale-01.webp', 'spray-rose-pale-02.webp'],
+  bd: ['spray-rose-dusty-01.webp', 'spray-rose-dusty-02.webp'],
+  cw: ['chrysanthemum-white-01.webp', 'chrysanthemum-white-02.webp'],
+  cm: ['chrysanthemum-magenta-01.webp', 'chrysanthemum-magenta-02.webp'],
+  ov: ['carnation-white-violet-01.webp', 'carnation-white-violet-02.webp'],
+  ow: ['carnation-white-01.webp', 'carnation-white-02.webp'],
+  of: ['carnation-fuchsia-01.webp', 'carnation-fuchsia-02.webp'],
+  li: ['lisianthus-pink-01.webp', 'lisianthus-pink-02.webp'],
+  eu: ['eucalyptus-01.webp'],
+};
+const bouquetFlowerPhotoBase = 'https://res.cloudinary.com/xwkdk7kd/image/upload/foli-flora/bouquet-builder/flowers';
+
 function prepareCatalogBuilder(source: string): string {
+  const bouquetPhotoSources = Object.fromEntries(
+    Object.entries(bouquetFlowerPhotoFiles).map(([code, files]) => [
+      code,
+      files.map((file) => `${bouquetFlowerPhotoBase}/${file}`),
+    ]),
+  );
   const prepared = source
     .replace('const F=[', 'let F=[')
     .replace("const MIX=['rd','rw','cw','li','rp','of','eu'];", "let MIX=['rose-red','rose-white','chrysanthemum-white','lisianthus-pink','rose-pale','carnation-fuchsia','eucalyptus'];")
@@ -109,7 +133,10 @@ function prepareCatalogBuilder(source: string): string {
     .replace('PH[id][i%PH[id].length]', 'PH[f[7]||id][i%PH[f[7]||id].length]')
     .replace("r.querySelector('[data-d=\"1\"]').disabled=n>=m.max;", "r.querySelector('[data-d=\"1\"]').disabled=n>=m.max||q>=f[6];")
     .replace('S.order=saved.order.filter(id=>F.some(f=>f[0]==id)).slice(0,sz().max);', 'S.order=saved.order.map(id=>legacyStemIds[id]||id).filter(id=>F.some(f=>f[0]==id)).slice(0,sz().max);')
-    .replace('setRng();paint();\n</script>', `${catalogBridge}\nsetRng();paint();\n</script>`);
+    .replace(
+      'setRng();paint();\n</script>',
+      `${catalogBridge}\nObject.assign(PH,${JSON.stringify(bouquetPhotoSources)});\nsetRng();paint();\n</script>`,
+    );
   if (!prepared.includes('flower-catalog') || !prepared.includes('let F=[') || !prepared.includes('q>=f[6]')) {
     throw new Error('The bouquet builder catalog bridge could not be prepared.');
   }
