@@ -13,7 +13,7 @@ A luxury static storefront for Foli FLORA flower arrangements, keepsake gifts, p
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required API Replit Secrets: `FIREBASE_DATABASE_URL`, `FIREBASE_SERVICE_ACCOUNT_JSON`, `JSONBIN_BIN_ID`, `JSONBIN_MASTER_KEY`, `JSONBIN_ACCESS_KEY`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `ADMIN_PASSWORD`, and `SESSION_SECRET`. Never store secret values in source control.
+- Required API Replit Secrets: `FIREBASE_DATABASE_URL`, `FIREBASE_SERVICE_ACCOUNT_JSON`, `JSONBIN_BIN_ID`, `JSONBIN_MASTER_KEY`, `JSONBIN_ACCESS_KEY`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `ADMIN_PASSWORD`, and `SESSION_SECRET`. The non-secret `CLOUDINARY_CLOUD_NAME` environment variable must be set to the configured Cloudinary account name. Never store secret values in source control.
 
 ## Stack
 
