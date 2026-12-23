@@ -115,7 +115,7 @@ const bouquetFlowerPhotoFiles: Record<string, string[]> = {
   li: ['lisianthus-pink-01.webp', 'lisianthus-pink-02.webp'],
   eu: ['eucalyptus-01.webp'],
 };
-const bouquetFlowerPhotoBase = 'https://res.cloudinary.com/xwkdk7kd/image/upload/foli-flora/bouquet-builder/flowers';
+const bouquetFlowerPhotoBase = 'https://res.cloudinary.com/xwkdk7kd/image/upload/w_300,c_scale,q_auto,f_webp/foli-flora/bouquet-builder/flowers';
 
 function prepareCatalogBuilder(source: string): string {
   const bouquetPhotoSources = Object.fromEntries(
