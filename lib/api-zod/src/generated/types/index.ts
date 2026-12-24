@@ -60,6 +60,7 @@ export * from './orderItem';
 export * from './orderLineInput';
 export * from './orderStatus';
 export * from './orderStatusInput';
+export * from './productColor';
 export * from './productInput';
 export * from './productUpdate';
 export * from './stockAdjustmentInput';

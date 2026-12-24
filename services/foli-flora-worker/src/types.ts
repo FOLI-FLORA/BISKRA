@@ -1,4 +1,4 @@
-import type { BouquetBuilderSettings } from "@workspace/api-zod";
+import type { BouquetBuilderSettings, ProductColor } from "@workspace/api-zod";
 
 export type Category = {
   id: number;
@@ -18,6 +18,8 @@ export type CatalogProduct = {
   priceDzd: number;
   images: string[];
   isActive: boolean;
+  colorSelectionEnabled: boolean;
+  availableColors: ProductColor[];
   createdAt: string;
   updatedAt: string;
 };
@@ -64,6 +66,7 @@ export type OrderLine = {
   productName: string;
   unitPriceDzd: number;
   quantity: number;
+  selectedColor?: ProductColor;
   customDetails?: Record<string, unknown>;
   flowerDetails?: Record<string, unknown>;
 };

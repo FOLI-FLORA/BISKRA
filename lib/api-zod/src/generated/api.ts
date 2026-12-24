@@ -30,7 +30,9 @@ export const ListStoreProductsResponseItem = zod.object({
   "priceDzd": zod.int(),
   "availableStock": zod.int(),
   "hasPendingReservation": zod.boolean(),
-  "images": zod.array(zod.string())
+  "images": zod.array(zod.string()),
+  "colorSelectionEnabled": zod.boolean(),
+  "availableColors": zod.array(zod.enum(['red', 'pink', 'white', 'yellow', 'orange', 'purple', 'blue', 'green', 'black']))
 })
 export const ListStoreProductsResponse = zod.array(ListStoreProductsResponseItem)
 
@@ -88,7 +90,9 @@ export const GetStoreProductResponse = zod.object({
   "priceDzd": zod.int(),
   "availableStock": zod.int(),
   "hasPendingReservation": zod.boolean(),
-  "images": zod.array(zod.string())
+  "images": zod.array(zod.string()),
+  "colorSelectionEnabled": zod.boolean(),
+  "availableColors": zod.array(zod.enum(['red', 'pink', 'white', 'yellow', 'orange', 'purple', 'blue', 'green', 'black']))
 })
 
 
@@ -123,6 +127,7 @@ export const GetAdminDashboardResponse = zod.object({
   "productName": zod.string(),
   "unitPriceDzd": zod.int(),
   "quantity": zod.int(),
+  "selectedColor": zod.enum(['red', 'pink', 'white', 'yellow', 'orange', 'purple', 'blue', 'green', 'black']).optional(),
   "customDetails": zod.object({
   "mode": zod.enum(['pick', 'florist']),
   "size": zod.enum(['small', 'medium', 'large']),
@@ -255,7 +260,9 @@ export const ListAdminProductsResponseItem = zod.object({
   "reservedStock": zod.int(),
   "availableStock": zod.int(),
   "images": zod.array(zod.string()),
-  "isActive": zod.boolean()
+  "isActive": zod.boolean(),
+  "colorSelectionEnabled": zod.boolean(),
+  "availableColors": zod.array(zod.enum(['red', 'pink', 'white', 'yellow', 'orange', 'purple', 'blue', 'green', 'black']))
 })
 export const ListAdminProductsResponse = zod.array(ListAdminProductsResponseItem)
 
@@ -278,7 +285,8 @@ export const createProductBodyStockOnHandMin = 0;
 
 export const createProductBodyImagesMax = 10;
 
-
+export const createProductBodyColorSelectionEnabledDefault = false;
+export const createProductBodyAvailableColorsDefault = [];
 
 export const CreateProductBody = zod.object({
   "categoryId": zod.int().min(1),
@@ -289,7 +297,9 @@ export const CreateProductBody = zod.object({
   "priceDzd": zod.int().min(createProductBodyPriceDzdMin),
   "stockOnHand": zod.int().min(createProductBodyStockOnHandMin).optional(),
   "images": zod.array(zod.url()).max(createProductBodyImagesMax).optional(),
-  "isActive": zod.boolean().optional()
+  "isActive": zod.boolean().optional(),
+  "colorSelectionEnabled": zod.boolean().default(createProductBodyColorSelectionEnabledDefault),
+  "availableColors": zod.array(zod.enum(['red', 'pink', 'white', 'yellow', 'orange', 'purple', 'blue', 'green', 'black'])).default(createProductBodyAvailableColorsDefault)
 })
 
 export const CreateProductResponse = zod.object({
@@ -305,7 +315,9 @@ export const CreateProductResponse = zod.object({
   "reservedStock": zod.int(),
   "availableStock": zod.int(),
   "images": zod.array(zod.string()),
-  "isActive": zod.boolean()
+  "isActive": zod.boolean(),
+  "colorSelectionEnabled": zod.boolean(),
+  "availableColors": zod.array(zod.enum(['red', 'pink', 'white', 'yellow', 'orange', 'purple', 'blue', 'green', 'black']))
 })
 
 
@@ -339,7 +351,9 @@ export const UpdateProductBody = zod.object({
   "description": zod.string().max(updateProductBodyDescriptionMax).optional(),
   "priceDzd": zod.int().min(updateProductBodyPriceDzdMin).optional(),
   "images": zod.array(zod.url()).max(updateProductBodyImagesMax).optional(),
-  "isActive": zod.boolean().optional()
+  "isActive": zod.boolean().optional(),
+  "colorSelectionEnabled": zod.boolean().optional(),
+  "availableColors": zod.array(zod.enum(['red', 'pink', 'white', 'yellow', 'orange', 'purple', 'blue', 'green', 'black'])).optional()
 })
 
 export const UpdateProductResponse = zod.object({
@@ -355,7 +369,9 @@ export const UpdateProductResponse = zod.object({
   "reservedStock": zod.int(),
   "availableStock": zod.int(),
   "images": zod.array(zod.string()),
-  "isActive": zod.boolean()
+  "isActive": zod.boolean(),
+  "colorSelectionEnabled": zod.boolean(),
+  "availableColors": zod.array(zod.enum(['red', 'pink', 'white', 'yellow', 'orange', 'purple', 'blue', 'green', 'black']))
 })
 
 
@@ -379,7 +395,9 @@ export const ArchiveProductResponse = zod.object({
   "reservedStock": zod.int(),
   "availableStock": zod.int(),
   "images": zod.array(zod.string()),
-  "isActive": zod.boolean()
+  "isActive": zod.boolean(),
+  "colorSelectionEnabled": zod.boolean(),
+  "availableColors": zod.array(zod.enum(['red', 'pink', 'white', 'yellow', 'orange', 'purple', 'blue', 'green', 'black']))
 })
 
 
@@ -412,7 +430,9 @@ export const AdjustProductStockResponse = zod.object({
   "reservedStock": zod.int(),
   "availableStock": zod.int(),
   "images": zod.array(zod.string()),
-  "isActive": zod.boolean()
+  "isActive": zod.boolean(),
+  "colorSelectionEnabled": zod.boolean(),
+  "availableColors": zod.array(zod.enum(['red', 'pink', 'white', 'yellow', 'orange', 'purple', 'blue', 'green', 'black']))
 })
 
 
@@ -705,7 +725,8 @@ export const PlaceOrderBody = zod.object({
   "customerMessage": zod.string().max(placeOrderBodyCustomerMessageMax).optional(),
   "items": zod.array(zod.object({
   "productId": zod.int().min(1),
-  "quantity": zod.int().min(1).max(placeOrderBodyItemsItemQuantityMax)
+  "quantity": zod.int().min(1).max(placeOrderBodyItemsItemQuantityMax),
+  "selectedColor": zod.enum(['red', 'pink', 'white', 'yellow', 'orange', 'purple', 'blue', 'green', 'black']).optional()
 })).min(placeOrderBodyItemsMin).max(placeOrderBodyItemsMax),
   "customBouquets": zod.array(zod.object({
   "mode": zod.enum(['pick', 'florist']),
@@ -746,6 +767,7 @@ export const PlaceOrderResponse = zod.object({
   "productName": zod.string(),
   "unitPriceDzd": zod.int(),
   "quantity": zod.int(),
+  "selectedColor": zod.enum(['red', 'pink', 'white', 'yellow', 'orange', 'purple', 'blue', 'green', 'black']).optional(),
   "customDetails": zod.object({
   "mode": zod.enum(['pick', 'florist']),
   "size": zod.enum(['small', 'medium', 'large']),
@@ -806,6 +828,7 @@ export const ListOrdersResponseItem = zod.object({
   "productName": zod.string(),
   "unitPriceDzd": zod.int(),
   "quantity": zod.int(),
+  "selectedColor": zod.enum(['red', 'pink', 'white', 'yellow', 'orange', 'purple', 'blue', 'green', 'black']).optional(),
   "customDetails": zod.object({
   "mode": zod.enum(['pick', 'florist']),
   "size": zod.enum(['small', 'medium', 'large']),
@@ -867,6 +890,7 @@ export const GetOrderResponse = zod.object({
   "productName": zod.string(),
   "unitPriceDzd": zod.int(),
   "quantity": zod.int(),
+  "selectedColor": zod.enum(['red', 'pink', 'white', 'yellow', 'orange', 'purple', 'blue', 'green', 'black']).optional(),
   "customDetails": zod.object({
   "mode": zod.enum(['pick', 'florist']),
   "size": zod.enum(['small', 'medium', 'large']),
@@ -931,6 +955,7 @@ export const UpdateOrderStatusResponse = zod.object({
   "productName": zod.string(),
   "unitPriceDzd": zod.int(),
   "quantity": zod.int(),
+  "selectedColor": zod.enum(['red', 'pink', 'white', 'yellow', 'orange', 'purple', 'blue', 'green', 'black']).optional(),
   "customDetails": zod.object({
   "mode": zod.enum(['pick', 'florist']),
   "size": zod.enum(['small', 'medium', 'large']),
@@ -995,6 +1020,7 @@ export const UpdateOrderDeliveryDateResponse = zod.object({
   "productName": zod.string(),
   "unitPriceDzd": zod.int(),
   "quantity": zod.int(),
+  "selectedColor": zod.enum(['red', 'pink', 'white', 'yellow', 'orange', 'purple', 'blue', 'green', 'black']).optional(),
   "customDetails": zod.object({
   "mode": zod.enum(['pick', 'florist']),
   "size": zod.enum(['small', 'medium', 'large']),

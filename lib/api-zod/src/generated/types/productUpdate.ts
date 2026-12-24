@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { ProductColor } from './productColor';
 
 export interface ProductUpdate {
   /** @minimum 1 */
@@ -31,4 +32,6 @@ export interface ProductUpdate {
   /** @maxItems 10 */
   images?: string[];
   isActive?: boolean;
+  colorSelectionEnabled?: boolean;
+  availableColors?: ProductColor[];
 }

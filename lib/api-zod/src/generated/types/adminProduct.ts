@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { ProductColor } from './productColor';
 
 export interface AdminProduct {
   id: number;
@@ -21,4 +22,6 @@ export interface AdminProduct {
   availableStock: number;
   images: string[];
   isActive: boolean;
+  colorSelectionEnabled: boolean;
+  availableColors: ProductColor[];
 }

@@ -52,6 +52,21 @@ export interface CategoryUpdate {
   isActive?: boolean;
 }
 
+export type ProductColor = typeof ProductColor[keyof typeof ProductColor];
+
+
+export const ProductColor = {
+  red: 'red',
+  pink: 'pink',
+  white: 'white',
+  yellow: 'yellow',
+  orange: 'orange',
+  purple: 'purple',
+  blue: 'blue',
+  green: 'green',
+  black: 'black',
+} as const;
+
 export interface AdminProduct {
   id: number;
   categoryId: number;
@@ -67,6 +82,8 @@ export interface AdminProduct {
   availableStock: number;
   images: string[];
   isActive: boolean;
+  colorSelectionEnabled: boolean;
+  availableColors: ProductColor[];
 }
 
 export interface StoreProduct {
@@ -80,6 +97,8 @@ export interface StoreProduct {
   availableStock: number;
   hasPendingReservation: boolean;
   images: string[];
+  colorSelectionEnabled: boolean;
+  availableColors: ProductColor[];
 }
 
 export interface ProductInput {
@@ -109,6 +128,8 @@ export interface ProductInput {
   /** @maxItems 10 */
   images?: string[];
   isActive?: boolean;
+  colorSelectionEnabled?: boolean;
+  availableColors?: ProductColor[];
 }
 
 export interface ProductUpdate {
@@ -136,6 +157,8 @@ export interface ProductUpdate {
   /** @maxItems 10 */
   images?: string[];
   isActive?: boolean;
+  colorSelectionEnabled?: boolean;
+  availableColors?: ProductColor[];
 }
 
 export interface StockAdjustmentInput {
@@ -240,6 +263,7 @@ export interface OrderItem {
   productName: string;
   unitPriceDzd: number;
   quantity: number;
+  selectedColor?: ProductColor;
   customDetails?: CustomBouquetDetails;
   flowerDetails?: FlowerOrderDetails;
 }
@@ -280,6 +304,7 @@ export interface OrderLineInput {
      * @maximum 50
      */
   quantity: number;
+  selectedColor?: ProductColor;
 }
 
 export interface FlowerOrderLineInput {

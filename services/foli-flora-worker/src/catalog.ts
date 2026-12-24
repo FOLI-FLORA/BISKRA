@@ -23,7 +23,15 @@ function normalizeCatalog(value: unknown): Catalog {
   if (!Array.isArray(raw.categories) || !Array.isArray(raw.products)) {
     throw new Error("JSONBin catalog must contain products and categories arrays.");
   }
-  return { categories: raw.categories, products: raw.products, revision: Number(raw.revision ?? 0) };
+  return {
+    categories: raw.categories,
+    products: raw.products.map((product) => ({
+      ...product,
+      colorSelectionEnabled: product.colorSelectionEnabled === true,
+      availableColors: Array.isArray(product.availableColors) ? product.availableColors : [],
+    })),
+    revision: Number(raw.revision ?? 0),
+  };
 }
 
 async function getLatest(env: DurableEnv): Promise<Catalog> {

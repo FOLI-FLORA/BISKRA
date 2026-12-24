@@ -7,6 +7,7 @@
  */
 import type { CustomBouquetDetails } from './customBouquetDetails';
 import type { FlowerOrderDetails } from './flowerOrderDetails';
+import type { ProductColor } from './productColor';
 
 export interface OrderItem {
   /** @nullable */
@@ -14,6 +15,7 @@ export interface OrderItem {
   productName: string;
   unitPriceDzd: number;
   quantity: number;
+  selectedColor?: ProductColor;
   customDetails?: CustomBouquetDetails;
   flowerDetails?: FlowerOrderDetails;
 }

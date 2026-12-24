@@ -779,9 +779,12 @@ components:
         slug: { type: string, minLength: 1, maxLength: 120 }
         description: { type: string, maxLength: 500 }
         isActive: { type: boolean }
+    ProductColor:
+      type: string
+      enum: [red, pink, white, yellow, orange, purple, blue, green, black]
     AdminProduct:
       type: object
-      required: [id, categoryId, categoryName, slug, name, description, priceDzd, stockOnHand, reservedStock, availableStock, images, isActive]
+      required: [id, categoryId, categoryName, slug, name, description, priceDzd, stockOnHand, reservedStock, availableStock, images, isActive, colorSelectionEnabled, availableColors]
       properties:
         id: { type: integer }
         categoryId: { type: integer }
@@ -796,9 +799,13 @@ components:
         availableStock: { type: integer }
         images: { type: array, items: { type: string } }
         isActive: { type: boolean }
+        colorSelectionEnabled: { type: boolean }
+        availableColors:
+          type: array
+          items: { $ref: "#/components/schemas/ProductColor" }
     StoreProduct:
       type: object
-      required: [id, categoryId, categoryName, slug, name, description, priceDzd, availableStock, hasPendingReservation, images]
+      required: [id, categoryId, categoryName, slug, name, description, priceDzd, availableStock, hasPendingReservation, images, colorSelectionEnabled, availableColors]
       properties:
         id: { type: integer }
         categoryId: { type: integer }
@@ -810,6 +817,10 @@ components:
         availableStock: { type: integer }
         hasPendingReservation: { type: boolean }
         images: { type: array, items: { type: string } }
+        colorSelectionEnabled: { type: boolean }
+        availableColors:
+          type: array
+          items: { $ref: "#/components/schemas/ProductColor" }
     ProductInput:
       type: object
       required: [categoryId, slug, name, priceDzd]
@@ -823,6 +834,11 @@ components:
         stockOnHand: { type: integer, minimum: 0 }
         images: { type: array, items: { type: string, format: uri }, maxItems: 10 }
         isActive: { type: boolean }
+        colorSelectionEnabled: { type: boolean, default: false }
+        availableColors:
+          type: array
+          items: { $ref: "#/components/schemas/ProductColor" }
+          default: []
     ProductUpdate:
       type: object
       properties:
@@ -834,6 +850,10 @@ components:
         priceDzd: { type: integer, minimum: 0 }
         images: { type: array, items: { type: string, format: uri }, maxItems: 10 }
         isActive: { type: boolean }
+        colorSelectionEnabled: { type: boolean }
+        availableColors:
+          type: array
+          items: { $ref: "#/components/schemas/ProductColor" }
     StockAdjustmentInput:
       type: object
       required: [quantity, note]
@@ -863,6 +883,7 @@ components:
         productName: { type: string }
         unitPriceDzd: { type: integer }
         quantity: { type: integer }
+        selectedColor: { $ref: "#/components/schemas/ProductColor" }
         customDetails: { $ref: "#/components/schemas/CustomBouquetDetails" }
         flowerDetails: { $ref: "#/components/schemas/FlowerOrderDetails" }
     Order:
@@ -890,6 +911,7 @@ components:
       properties:
         productId: { type: integer, minimum: 1 }
         quantity: { type: integer, minimum: 1, maximum: 50 }
+        selectedColor: { $ref: "#/components/schemas/ProductColor" }
     FlowerOrderLineInput:
       type: object
       required: [stemId, quantity]

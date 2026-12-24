@@ -162,6 +162,8 @@ function storeProduct(catalog: Catalog, state: StoreState, product: CatalogProdu
     availableStock: inventory.stockOnHand - inventory.reservedStock,
     hasPendingReservation: inventory.reservedStock > 0,
     images: product.images,
+    colorSelectionEnabled: product.colorSelectionEnabled === true && product.availableColors.length > 0,
+    availableColors: product.availableColors,
   };
 }
 
@@ -382,10 +384,25 @@ async function placeOrder(env: Env, input: unknown): Promise<Response> {
   }
   const catalog = await readCatalog(env);
   const productQuantities = new Map<number, number>();
+  const productSelections = new Map<string, { productId: number; quantity: number; selectedColor?: OrderLine["selectedColor"] }>();
   for (const item of body.items) {
+    const product = catalog.products.find((candidate) => candidate.id === item.productId);
+    if (product?.colorSelectionEnabled && product.availableColors.length > 0 && !item.selectedColor) {
+      throw new HttpError(400, "Choose a color for each selected product.");
+    }
+    if (product && item.selectedColor && (!product.colorSelectionEnabled || !product.availableColors.includes(item.selectedColor))) {
+      throw new HttpError(400, "Choose an available color for this product.");
+    }
     const quantity = (productQuantities.get(item.productId) ?? 0) + item.quantity;
     if (quantity > 50) throw new HttpError(400, "An order can contain no more than 50 units of one product.");
     productQuantities.set(item.productId, quantity);
+    const key = `${item.productId}:${item.selectedColor ?? ""}`;
+    const selection = productSelections.get(key);
+    productSelections.set(key, {
+      productId: item.productId,
+      quantity: (selection?.quantity ?? 0) + item.quantity,
+      ...(item.selectedColor ? { selectedColor: item.selectedColor } : {}),
+    });
   }
   for (const item of flowerItems) {
     const quantity = flowerItems.filter((other) => other.stemId === item.stemId).reduce((sum, other) => sum + other.quantity, 0);
@@ -506,13 +523,14 @@ async function placeOrder(env: Env, input: unknown): Promise<Response> {
       const stem = next.stems[stemId];
       return Boolean(stem && stem.stockOnHand - stem.reservedStock >= quantity);
     });
-    const productItems: OrderLine[] = [...productQuantities].map(([productId, quantity]) => {
+    const productItems: OrderLine[] = [...productSelections.values()].map(({ productId, quantity, selectedColor }) => {
       const product = catalog.products.find((item) => item.id === productId)!;
       return {
         productId,
         productName: product.name,
         unitPriceDzd: product.priceDzd,
         quantity,
+        ...(selectedColor ? { selectedColor } : {}),
       };
     });
     const allItems = [
@@ -730,6 +748,9 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
   }
   if (path === `${API_PREFIX}/admin/products` && method === "POST") {
     const body = valid(CreateProductBody, await readJson(request));
+    if (body.colorSelectionEnabled && !body.availableColors?.length) {
+      throw new HttpError(400, "Choose at least one color for this product.");
+    }
     const catalog = await readCatalog(env);
     const category = catalog.categories.find((item) => item.id === body.categoryId && item.isActive);
     if (!category) throw new HttpError(400, "Choose an active category.");
@@ -741,6 +762,8 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
         description: body.description ?? "",
         images: body.images ?? [],
         isActive: body.isActive ?? true,
+        colorSelectionEnabled: body.colorSelectionEnabled ?? false,
+        availableColors: body.availableColors ?? [],
       },
     });
     if (!result.ok) return result;
@@ -759,6 +782,13 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
     const id = valid(UpdateProductParams, { id: productMatch[1] }).id;
     const body = valid(UpdateProductBody, await readJson(request));
     if (Object.keys(body).length === 0) throw new HttpError(400, "Provide a valid product update.");
+    const currentCatalog = await readCatalog(env);
+    const currentProduct = currentCatalog.products.find((product) => product.id === id);
+    const enabled = body.colorSelectionEnabled ?? currentProduct?.colorSelectionEnabled ?? false;
+    const colors = body.availableColors ?? currentProduct?.availableColors ?? [];
+    if (enabled && colors.length === 0 && (body.colorSelectionEnabled === true || body.availableColors !== undefined)) {
+      throw new HttpError(400, "Choose at least one color for this product.");
+    }
     const result = await mutateCatalog(env, { action: "update-product", id, data: body });
     if (!result.ok) return result;
     const [catalog, state] = await Promise.all([readCatalog(env), readStoreState(env)]);

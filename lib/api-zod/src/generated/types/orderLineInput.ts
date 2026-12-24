@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { ProductColor } from './productColor';
 
 export interface OrderLineInput {
   /** @minimum 1 */
@@ -14,4 +15,5 @@ export interface OrderLineInput {
      * @maximum 50
      */
   quantity: number;
+  selectedColor?: ProductColor;
 }

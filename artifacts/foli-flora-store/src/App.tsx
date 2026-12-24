@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ArrowRight, Check, Flower2, LoaderCircle, MapPin, Menu, Minus, Plus, ShoppingBag, X } from 'lucide-react';
 import { FaFacebookF, FaInstagram, FaTiktok } from 'react-icons/fa6';
@@ -11,23 +12,24 @@ import {
 import type { CustomBouquetStem, OrderInput, StoreProduct, StoreSettings } from '@workspace/api-client-react';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { CustomBouquetBuilderFrame } from '@/components/custom-bouquet-builder-frame';
+import { ProductColorBadge, ProductColorPicker } from '@/components/product-color-picker';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { LanguageSwitcher, LocaleProvider, useLocale } from '@/lib/locale';
 import type { Locale } from '@/lib/locale';
 import { apiCredentials, apiUrl } from '@/lib/api-url';
 import { storefrontImageUrl } from '@/lib/storefront-asset';
+import type { ProductColorId } from '@/lib/product-colors';
 import NotFound from '@/pages/not-found';
 import { AdminApp } from '@/pages/admin';
 
-type CartLine = { kind: 'product'; product: StoreProduct; quantity: number } | { kind: 'flower'; stem: CustomBouquetStem; quantity: number };
+type CartLine = { kind: 'product'; product: StoreProduct; quantity: number; selectedColor?: ProductColorId } | { kind: 'flower'; stem: CustomBouquetStem; quantity: number };
 let hasShownStoreSplash = false;
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
 const money = (amount: number, locale: Locale) => `${Math.round(amount).toLocaleString(`${locale}-DZ`)} ${locale === 'ar' ? 'دج' : 'DA'}`;
-const cartLineKey = (line: CartLine) => line.kind === 'product' ? `product-${line.product.id}` : `flower-${line.stem.id}`;
+const cartLineKey = (line: CartLine) => line.kind === 'product' ? `product-${line.product.id}-${line.selectedColor ?? 'none'}` : `flower-${line.stem.id}`;
 const cartLineName = (line: CartLine) => line.kind === 'product' ? line.product.name : `${line.stem.name} · ${line.stem.variety}`;
 const cartLinePrice = (line: CartLine) => line.kind === 'product' ? line.product.priceDzd : line.stem.unitPriceDzd;
-const cartLineStock = (line: CartLine) => line.kind === 'product' ? line.product.availableStock : line.stem.availableStock;
 const flowersCategory = 'Flowers';
 const imageUrl = (url?: string) => {
   if (!url) return '';
@@ -181,22 +183,54 @@ function StoreError({ error, retry }: { error: unknown; retry: () => void }) {
 function ProductSkeletons() {
   return <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{Array.from({ length: 3 }, (_, index) => <div className="animate-pulse" key={index}><div className="aspect-[.88] bg-[#e1d2bd]" /><div className="mt-4 h-5 w-1/2 bg-[#e1d2bd]" /><div className="mt-2 h-3 w-2/3 bg-[#e1d2bd]" /></div>)}</div>;
 }
-function ProductCard({ product, onAdd }: { product: StoreProduct; onAdd: (product: StoreProduct) => void }) {
+function ProductColorDialog({
+  product,
+  onClose,
+  onAdd,
+}: {
+  product: StoreProduct;
+  onClose: () => void;
+  onAdd: (color: ProductColorId) => void;
+}) {
+  const { t } = useLocale();
+  const [selectedColor, setSelectedColor] = useState<ProductColorId | null>(null);
+  return createPortal(<div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
+    <button type="button" className="absolute inset-0 bg-[#241811]/55" onClick={onClose} aria-label={t('Cancel')} />
+    <section role="dialog" aria-modal="true" aria-label={`${t('Color')} ${product.name}`} className="relative z-10 w-full max-w-md border border-[#d8c9b5] bg-[#f5ecde] p-5 shadow-2xl sm:p-7">
+      <div className="mb-5 flex items-center justify-between gap-4">
+        <h2 className="serif text-2xl">{product.name}</h2>
+        <button type="button" onClick={onClose} className="border-b border-[#a94e36] pb-1 text-[10px] uppercase tracking-[.12em] text-[#a94e36]">{t('Cancel')}</button>
+      </div>
+      <ProductColorPicker options={product.availableColors} value={selectedColor} onChange={setSelectedColor} />
+      <button type="button" disabled={!selectedColor} onClick={() => selectedColor && onAdd(selectedColor)} className="mt-5 w-full bg-[#a94e36] px-4 py-3 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-45">
+        {t('Add {name} to bag').replace('{name}', product.name)}
+      </button>
+    </section>
+  </div>, document.body);
+}
+
+function ProductCard({ product, onAdd }: { product: StoreProduct; onAdd: (product: StoreProduct, color?: ProductColorId) => void }) {
   const [, navigate] = useLocation();
   const { t, locale } = useLocale();
+  const [colorDialogOpen, setColorDialogOpen] = useState(false);
   const isPendingConfirmation = product.hasPendingReservation && product.availableStock <= 0;
+  const addProduct = () => {
+    if (product.colorSelectionEnabled) setColorDialogOpen(true);
+    else onAdd(product);
+  };
   return <article className="product-card group">
     <div className="store-image relative aspect-[.88] overflow-hidden">
       <button type="button" onClick={() => navigate(`/product/${encodeURIComponent(product.slug)}`)} className="absolute inset-0 w-full cursor-pointer text-left" aria-label={t('View {name}').replace('{name}', product.name)}>
         {product.images?.[0] ? <img src={productImage(product)} alt={product.name} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-[#aa9278]"><Flower2 size={40} strokeWidth={1} /></div>}
       </button>
       <span className="mono absolute left-3 top-3 bg-[#f5ecde]/90 px-2 py-1 text-[8px] uppercase tracking-[.13em] text-[#594738]">{product.categoryName === 'Bouquet du jour' ? t('Bouquet du jour') : product.categoryName}</span>
-      <button type="button" onClick={() => onAdd(product)} disabled={product.availableStock <= 0} className="absolute bottom-3 right-3 flex h-10 w-10 items-center justify-center bg-[#a94e36] text-[#fff7ed] transition-colors hover:bg-[#843b2a] disabled:cursor-not-allowed disabled:bg-[#9b8b79]" aria-label={t('Add {name} to bag').replace('{name}', product.name)}><Plus size={18} /></button>
+      <button type="button" onClick={addProduct} disabled={product.availableStock <= 0} className="absolute bottom-3 right-3 flex h-10 w-10 items-center justify-center bg-[#a94e36] text-[#fff7ed] transition-colors hover:bg-[#843b2a] disabled:cursor-not-allowed disabled:bg-[#9b8b79]" aria-label={t('Add {name} to bag').replace('{name}', product.name)}><Plus size={18} /></button>
     </div>
     <button type="button" onClick={() => navigate(`/product/${encodeURIComponent(product.slug)}`)} className="mt-4 flex w-full items-start justify-between gap-4 text-left">
       <span><span className="serif block text-2xl leading-none">{product.name}</span><span className="mt-2 block line-clamp-2 text-[11px] leading-5 text-[#806955]">{product.description}</span></span><span className="mono whitespace-nowrap pt-1 text-[10px]">{money(product.priceDzd, locale)}</span>
     </button>
     <div className="mt-3 flex justify-between text-[9px] uppercase tracking-[.12em]"><span className="text-[#a94e36]">{t(isPendingConfirmation ? 'Awaiting atelier confirmation' : product.availableStock > 0 ? 'Composed to order' : 'Temporarily unavailable')}</span><span className="text-[#887767]">{product.availableStock > 0 ? `${product.availableStock} ${t('available')}` : t(isPendingConfirmation ? 'Reserved until order review' : 'Restocking soon')}</span></div>
+    {colorDialogOpen && <ProductColorDialog product={product} onClose={() => setColorDialogOpen(false)} onAdd={(color) => { onAdd(product, color); setColorDialogOpen(false); }} />}
   </article>;
 }
 
@@ -480,7 +514,11 @@ function Checkout({ lines, onClose, onSuccess }: { lines: CartLine[]; onClose: (
       customerPhone: form.customerPhone,
       deliveryAddress: form.deliveryAddress,
       customerMessage: form.customerMessage,
-      items: lines.flatMap((line) => line.kind === 'product' ? [{ productId: line.product.id, quantity: line.quantity }] : []),
+       items: lines.flatMap((line) => line.kind === 'product' ? [{
+         productId: line.product.id,
+         quantity: line.quantity,
+         ...(line.selectedColor ? { selectedColor: line.selectedColor } : {}),
+       }] : []),
       flowerItems: lines.flatMap((line) => line.kind === 'flower' ? [{ stemId: line.stem.id, quantity: line.quantity }] : []),
     };
     placeOrder.mutate({ data: order }, {
@@ -509,7 +547,7 @@ function Checkout({ lines, onClose, onSuccess }: { lines: CartLine[]; onClose: (
         </div></div>
         <aside className="self-start bg-[#ece0ce] p-5">
           <p className="mono text-[9px] uppercase tracking-[.18em]">{t('02 / Your selection')}</p>
-          <div className="mt-5 divide-y divide-[#d6c4ac]">{lines.map((line) => <div key={cartLineKey(line)} className="flex items-start justify-between gap-4 py-3"><span><span className="serif text-xl">{cartLineName(line)}</span><span className="mt-1 block text-[10px] text-[#806955]">{t('Quantity')} {line.quantity}</span></span><span className="mono pt-1 text-[10px]">{money(cartLinePrice(line), locale)} {t('each')}</span></div>)}</div>
+           <div className="mt-5 divide-y divide-[#d6c4ac]">{lines.map((line) => <div key={cartLineKey(line)} className="flex items-start justify-between gap-4 py-3"><span><span className="serif text-xl">{cartLineName(line)}</span>{line.kind === 'product' && line.selectedColor && <span className="mt-1 block text-[10px] text-[#806955]">{t('Color')}: <ProductColorBadge color={line.selectedColor} /></span>}<span className="mt-1 block text-[10px] text-[#806955]">{t('Quantity')} {line.quantity}</span></span><span className="mono pt-1 text-[10px]">{money(cartLinePrice(line), locale)} {t('each')}</span></div>)}</div>
           <p className="mt-4 text-[10px] leading-5 text-[#806955]">{t('The atelier will confirm availability and the complete total before fulfillment. No payment is taken online.')}</p>{error && <p className="mt-4 text-[10px] text-[#a94e36]" role="alert">{t(error)}</p>}<button type="submit" disabled={placeOrder.isPending} className="mt-5 flex w-full items-center justify-center gap-2 bg-[#a94e36] py-3.5 text-[10px] uppercase tracking-[.16em] text-[#fff7ed] transition-colors hover:bg-[#843b2a] disabled:opacity-60">{placeOrder.isPending ? <LoaderCircle size={15} className="animate-spin" /> : null}{t('Send order request')} <ArrowRight size={14} /></button>
         </aside>
       </form>}
@@ -579,13 +617,16 @@ function PublicHome() {
     && product.availableStock > 0,
   );
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
-  const add = (product: StoreProduct) => {
-    if (product.availableStock < 1) return;
+  const add = (product: StoreProduct, color?: ProductColorId) => {
+    if (product.availableStock < 1 || (product.colorSelectionEnabled && !color)) return;
     setCart((previous) => {
-      const key = `product-${product.id}`;
+      const inCart = previous.reduce((sum, line) => sum + (line.kind === 'product' && line.product.id === product.id ? line.quantity : 0), 0);
+      if (inCart >= product.availableStock) return previous;
+      const selectedColor = product.colorSelectionEnabled ? color : undefined;
+      const key = `product-${product.id}-${selectedColor ?? 'none'}`;
       const found = previous.find((line) => cartLineKey(line) === key);
-      if (found) return previous.map((line) => cartLineKey(line) === key ? { ...line, quantity: Math.min(product.availableStock, line.quantity + 1) } : line);
-      return [...previous, { kind: 'product', product, quantity: 1 }];
+      if (found?.kind === 'product') return previous.map((line) => cartLineKey(line) === key && line.kind === 'product' ? { ...line, quantity: line.quantity + 1 } : line);
+      return [...previous, { kind: 'product', product, quantity: 1, ...(selectedColor ? { selectedColor } : {}) }];
     });
     setCartOpen(true);
   };
@@ -599,7 +640,24 @@ function PublicHome() {
     });
     setCartOpen(true);
   };
-  const adjustLine = (key: string, amount: number) => setCart((previous) => previous.flatMap((line) => cartLineKey(line) === key ? (line.quantity + amount > 0 ? [{ ...line, quantity: Math.min(cartLineStock(line), line.quantity + amount) }] : []) : [line]));
+  const canIncreaseLine = (target: CartLine) => {
+    if (target.kind === 'flower') return target.quantity < target.stem.availableStock;
+    const productQuantity = cart.reduce((sum, line) => sum + (line.kind === 'product' && line.product.id === target.product.id ? line.quantity : 0), 0);
+    return productQuantity < target.product.availableStock;
+  };
+  const adjustLine = (key: string, amount: number) => setCart((previous) => {
+    const target = previous.find((line) => cartLineKey(line) === key);
+    if (!target) return previous;
+    if (amount > 0) {
+      if (target.kind === 'product') {
+        const productQuantity = previous.reduce((sum, line) => sum + (line.kind === 'product' && line.product.id === target.product.id ? line.quantity : 0), 0);
+        if (productQuantity >= target.product.availableStock) return previous;
+      } else if (target.quantity >= target.stem.availableStock) return previous;
+    }
+    return previous.flatMap((line) => cartLineKey(line) === key
+      ? (line.quantity + amount > 0 ? [{ ...line, quantity: line.quantity + amount }] : [])
+      : [line]);
+  });
   return <div className="grain min-h-[100dvh] bg-[#f0e8d9] text-[#3a271b]">
     {!catalogOnly && splashState === 'visible' && <div className="store-loader fixed inset-0 z-[100] overflow-hidden bg-white" role="dialog" aria-modal="true" aria-label={t('Foli FLORA animated introduction')}>
       <iframe
@@ -765,10 +823,11 @@ function PublicHome() {
             return <div key={key} className="flex gap-4 border-b border-[#dbcdb9] pb-5">
               {image ? <img src={image} alt="" className="h-24 w-20 object-cover" /> : <div className="flex h-24 w-20 items-center justify-center bg-[#e1d2bd] text-[#a94e36]" style={line.kind === 'flower' ? { color: line.stem.color } : undefined}><Flower2 /></div>}
               <div className="min-w-0 flex-1"><div className="flex justify-between gap-3"><p className="serif text-xl">{name}</p><p className="mono text-[10px]">{money(cartLinePrice(line), locale)} {t('each')}</p></div>
+                {line.kind === 'product' && line.selectedColor && <p className="mt-1 text-[10px] text-[#806955]">{t('Color')}: <ProductColorBadge color={line.selectedColor} /></p>}
                 <div className="mt-4 flex items-center justify-between"><div className="flex items-center border border-[#c9b99e]">
                   <button type="button" onClick={() => adjustLine(key, -1)} data-testid={`button-decrease-${key}`} className="p-2" aria-label={t('Decrease {name}').replace('{name}', name)}><Minus size={12} /></button>
                   <span className="mono w-7 text-center text-[10px]">{line.quantity}</span>
-                  <button type="button" disabled={line.quantity >= cartLineStock(line)} onClick={() => adjustLine(key, 1)} data-testid={`button-increase-${key}`} className="p-2 disabled:opacity-35" aria-label={t('Increase {name}').replace('{name}', name)}><Plus size={12} /></button>
+                  <button type="button" disabled={!canIncreaseLine(line)} onClick={() => adjustLine(key, 1)} data-testid={`button-increase-${key}`} className="p-2 disabled:opacity-35" aria-label={t('Increase {name}').replace('{name}', name)}><Plus size={12} /></button>
                 </div><button type="button" onClick={() => setCart((items) => items.filter((item) => cartLineKey(item) !== key))} data-testid={`button-remove-${key}`} className="text-[9px] uppercase tracking-[.1em] text-[#9a846e] hover:text-[#a94e36]">{t('Remove')}</button></div>
               </div>
             </div>;
@@ -786,25 +845,28 @@ function ProductPage() {
   const { slug = '' } = useParams<{ slug: string }>();
   const query = useGetStoreProduct(slug);
   const [count, setCount] = useState(1);
+  const [selectedColor, setSelectedColor] = useState<ProductColorId | null>(null);
   const [checkout, setCheckout] = useState(false);
   const product = query.data;
   const isPendingConfirmation = Boolean(product?.hasPendingReservation && product.availableStock <= 0);
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
     setCount(1);
+    setSelectedColor(null);
   }, [slug]);
   return <div className="grain min-h-[100dvh] bg-[#f0e8d9] text-[#3a271b]"><Header />
     <main className="mx-auto max-w-[1280px] px-5 py-7 sm:px-9 sm:py-10 lg:px-16">
       <a href={`${basePath || ''}/PRODUCTS`} className="group mb-8 flex w-fit items-center gap-2 text-[9px] uppercase tracking-[.16em] text-[#806955] hover:text-[#a94e36]"><ArrowLeft size={14} /> {t('Back to the collection')}</a>
       {query.isLoading ? <div className="grid gap-8 lg:grid-cols-2"><div className="aspect-[.9] animate-pulse bg-[#e1d2bd]" /><div className="space-y-4"><div className="h-3 w-32 animate-pulse bg-[#e1d2bd]" /><div className="h-16 w-2/3 animate-pulse bg-[#e1d2bd]" /><div className="h-4 w-full animate-pulse bg-[#e1d2bd]" /></div></div> : query.isError || !product ? <StoreError error={query.error} retry={() => void query.refetch()} /> : <div className="grid gap-10 lg:grid-cols-[1.1fr_.9fr] lg:gap-16">
         <div className="grid grid-cols-2 gap-3">{product.images.length ? product.images.slice(0, 5).map((image, index) => <div key={`${image}-${index}`} className={`${index === 0 ? 'col-span-2 aspect-[1.08]' : 'aspect-[.85]'} store-image overflow-hidden`}><img className="h-full w-full object-cover" src={imageUrl(image)} alt={`${product.name} detail ${index + 1}`} /></div>) : <div className="col-span-2 flex aspect-[1.08] items-center justify-center bg-[#e1d2bd] text-[#a94e36]"><Flower2 size={52} strokeWidth={1} /></div>}</div>
-        <div className="lg:sticky lg:top-28 lg:self-start"><p className="mono text-[9px] uppercase tracking-[.25em] text-[#a94e36]">{product.categoryName === 'Bouquet du jour' ? t('Bouquet du jour') : product.categoryName}</p><h1 className="serif mt-4 text-[clamp(3.5rem,7vw,6rem)] leading-[.85] tracking-[-.045em]">{product.name}</h1><p className="mt-7 max-w-md text-[13px] leading-7 text-[#806955]">{product.description}</p><div className="mt-8 flex items-end justify-between border-y border-[#c9b99e] py-5"><div><p className="mono text-[8px] uppercase tracking-[.17em] text-[#9a846e]">{t('Atelier price')}</p><p className="serif mt-1 text-3xl">{money(product.priceDzd, locale)}</p></div><p className="mono pb-1 text-[9px] uppercase tracking-[.12em] text-[#a94e36]">{isPendingConfirmation ? t('Awaiting atelier confirmation') : product.availableStock > 0 ? `${product.availableStock} ${t('available')}` : t('Unavailable')}</p></div>
-          {product.availableStock > 0 && <><div className="mt-6 flex items-center justify-between"><span className="mono text-[9px] uppercase tracking-[.15em] text-[#594738]">{t('Quantity')}</span><div className="flex items-center border border-[#c9b99e]"><button type="button" aria-label={t('Reduce quantity')} className="p-3" disabled={count <= 1} onClick={() => setCount((current) => Math.max(1, current - 1))}><Minus size={13} /></button><span className="mono w-9 text-center text-[10px]">{count}</span><button type="button" aria-label={t('Add quantity')} className="p-3" disabled={count >= product.availableStock} onClick={() => setCount((current) => Math.min(product.availableStock, current + 1))}><Plus size={13} /></button></div></div><button type="button" onClick={() => setCheckout(true)} className="mt-7 flex w-full items-center justify-center gap-3 bg-[#a94e36] py-4 text-[10px] uppercase tracking-[.17em] text-[#fff7ed] transition-colors hover:bg-[#843b2a]">{t('Request this arrangement')} <ArrowRight size={15} /></button><p className="mt-3 text-center text-[10px] text-[#8b7967]">{t('No online payment. The atelier will confirm with you directly.')}</p></>}
+         <div className="lg:sticky lg:top-28 lg:self-start"><p className="mono text-[9px] uppercase tracking-[.25em] text-[#a94e36]">{product.categoryName === 'Bouquet du jour' ? t('Bouquet du jour') : product.categoryName}</p><h1 className="serif mt-4 text-[clamp(3.5rem,7vw,6rem)] leading-[.85] tracking-[-.045em]">{product.name}</h1><p className="mt-7 max-w-md text-[13px] leading-7 text-[#806955]">{product.description}</p><div className="mt-8 flex items-end justify-between border-y border-[#c9b99e] py-5"><div><p className="mono text-[8px] uppercase tracking-[.17em] text-[#9a846e]">{t('Atelier price')}</p><p className="serif mt-1 text-3xl">{money(product.priceDzd, locale)}</p></div><p className="mono pb-1 text-[9px] uppercase tracking-[.12em] text-[#a94e36]">{isPendingConfirmation ? t('Awaiting atelier confirmation') : product.availableStock > 0 ? `${product.availableStock} ${t('available')}` : t('Unavailable')}</p></div>
+           {product.colorSelectionEnabled && <div className="mt-6"><ProductColorPicker options={product.availableColors} value={selectedColor} onChange={setSelectedColor} /></div>}
+           {product.availableStock > 0 && <><div className="mt-6 flex items-center justify-between"><span className="mono text-[9px] uppercase tracking-[.15em] text-[#594738]">{t('Quantity')}</span><div className="flex items-center border border-[#c9b99e]"><button type="button" aria-label={t('Reduce quantity')} className="p-3" disabled={count <= 1} onClick={() => setCount((current) => Math.max(1, current - 1))}><Minus size={13} /></button><span className="mono w-9 text-center text-[10px]">{count}</span><button type="button" aria-label={t('Add quantity')} className="p-3" disabled={count >= product.availableStock} onClick={() => setCount((current) => Math.min(product.availableStock, current + 1))}><Plus size={13} /></button></div></div><button type="button" disabled={product.colorSelectionEnabled && !selectedColor} onClick={() => setCheckout(true)} className="mt-7 flex w-full items-center justify-center gap-3 bg-[#a94e36] py-4 text-[10px] uppercase tracking-[.17em] text-[#fff7ed] transition-colors hover:bg-[#843b2a] disabled:cursor-not-allowed disabled:opacity-45">{t('Request this arrangement')} <ArrowRight size={15} /></button><p className="mt-3 text-center text-[10px] text-[#8b7967]">{t('No online payment. The atelier will confirm with you directly.')}</p></>}
           {product.availableStock <= 0 && <div className="mt-7 border border-[#c9b99e] p-4 text-center text-xs text-[#806955]">{t(isPendingConfirmation ? 'Reserved while the atelier reviews a customer request.' : 'This piece is between seasons. Please check back soon.')}</div>}
         </div>
       </div>}
     </main><StoreFooter className="mt-12" />
-    {checkout && product && <Checkout lines={[{ kind: 'product', product, quantity: count }]} onClose={() => setCheckout(false)} onSuccess={() => setCount(1)} />}
+    {checkout && product && <Checkout lines={[{ kind: 'product', product, quantity: count, ...(selectedColor ? { selectedColor } : {}) }]} onClose={() => setCheckout(false)} onSuccess={() => setCount(1)} />}
   </div>;
 }
 

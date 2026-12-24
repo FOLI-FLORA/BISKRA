@@ -11,6 +11,8 @@ import {
 } from 'lucide-react';
 import { LanguageSwitcher, useLocale } from '@/lib/locale';
 import type { Locale } from '@/lib/locale';
+import { ProductColorBadge, ProductColorOptionsSelector } from '@/components/product-color-picker';
+import type { ProductColorId } from '@/lib/product-colors';
 import { AdminBouquetBuilderPage } from '@/pages/admin-bouquet-builder';
 import { apiCredentials, apiUrl } from '@/lib/api-url';
 import {
@@ -176,9 +178,9 @@ function OverviewPage() {
 
 type ProductDraft = {
   name: string; slug: string; categoryId: string; sku: string; description: string;
-  priceDzd: string; stockOnHand: string; isActive: boolean; images: string[];
+  priceDzd: string; stockOnHand: string; isActive: boolean; colorSelectionEnabled: boolean; availableColors: ProductColorId[]; images: string[];
 };
-const blankProduct = (): ProductDraft => ({ name: '', slug: '', categoryId: '', sku: '', description: '', priceDzd: '', stockOnHand: '0', isActive: true, images: [] });
+const blankProduct = (): ProductDraft => ({ name: '', slug: '', categoryId: '', sku: '', description: '', priceDzd: '', stockOnHand: '0', isActive: true, colorSelectionEnabled: false, availableColors: [], images: [] });
 function slugify(value: string) { return value.toLowerCase().trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
 function storageAsset(url: string) {
   if (/^(https?:|data:|blob:)/i.test(url)) return url;
@@ -282,49 +284,55 @@ function ProductsPage() {
   function openForm(product?: AdminProduct, categoryId?: number) {
     setEditing(product ?? null); setFormError('');
     setFormOpen(true);
-    setDraft(product ? { name: product.name, slug: product.slug, categoryId: String(product.categoryId), sku: product.sku ?? '', description: product.description, priceDzd: String(product.priceDzd), stockOnHand: String(product.stockOnHand), isActive: product.isActive, images: [...product.images] } : { ...blankProduct(), categoryId: categoryId ? String(categoryId) : '' });
+    setDraft(product ? { name: product.name, slug: product.slug, categoryId: String(product.categoryId), sku: product.sku ?? '', description: product.description, priceDzd: String(product.priceDzd), stockOnHand: String(product.stockOnHand), isActive: product.isActive, colorSelectionEnabled: product.colorSelectionEnabled, availableColors: [...(product.availableColors ?? [])], images: [...product.images] } : { ...blankProduct(), categoryId: categoryId ? String(categoryId) : '' });
   }
   function openBouquetForm() {
     if (!bouquetCategory) return;
     setProductActionError('');
     openForm(undefined, bouquetCategory.id);
   }
-  async function uploadImage(file?: File) {
-    if (!file) return;
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) { setFormError('Choose a JPG, PNG, or WebP image.'); return; }
-    if (file.size > 10 * 1024 * 1024) { setFormError('Images must be 10 MB or smaller.'); return; }
-    setBusyUpload(true); setFormError('');
+  async function uploadImages(fileList?: FileList | null) {
+    const files = Array.from(fileList ?? []);
+    if (!files.length) return;
+    setFormError('');
+    if (draft.images.length + files.length > 10) { setFormError(t('You can add up to 10 product images.')); return; }
+    if (files.some((file) => !['image/jpeg', 'image/png', 'image/webp'].includes(file.type))) { setFormError(t('Choose a JPG, PNG, or WebP image.')); return; }
+    if (files.some((file) => file.size > 10 * 1024 * 1024)) { setFormError(t('Images must be 10 MB or smaller.')); return; }
+    setBusyUpload(true);
     try {
-      const response = await uploadRequest.mutateAsync({ data: { name: file.name, size: file.size, contentType: file.type as 'image/jpeg' | 'image/png' | 'image/webp' } });
-      const uploadParameters = (response as typeof response & {
-        uploadParameters?: Record<string, string | number>;
-      }).uploadParameters;
-      let result: Response;
-      if (uploadParameters) {
-        const form = new FormData();
-        form.append('file', file);
-        for (const [key, value] of Object.entries(uploadParameters)) form.append(key, String(value));
-        result = await fetch(response.uploadURL, { method: 'POST', body: form });
-      } else {
-        result = await fetch(response.uploadURL, { method: 'PUT', headers: { 'Content-Type': file.type }, body: file });
+      for (const file of files) {
+        const response = await uploadRequest.mutateAsync({ data: { name: file.name, size: file.size, contentType: file.type as 'image/jpeg' | 'image/png' | 'image/webp' } });
+        const uploadParameters = (response as typeof response & {
+          uploadParameters?: Record<string, string | number>;
+        }).uploadParameters;
+        let result: Response;
+        if (uploadParameters) {
+          const form = new FormData();
+          form.append('file', file);
+          for (const [key, value] of Object.entries(uploadParameters)) form.append(key, String(value));
+          result = await fetch(response.uploadURL, { method: 'POST', body: form });
+        } else {
+          result = await fetch(response.uploadURL, { method: 'PUT', headers: { 'Content-Type': file.type }, body: file });
+        }
+        const uploaded = await result.json().catch(() => ({})) as {
+          secure_url?: string;
+          error?: { message?: string };
+        };
+        if (!result.ok) throw new Error(uploaded.error?.message || `Image upload failed (${result.status}).`);
+        const imageUrl = uploaded.secure_url ?? response.imageUrl;
+        setDraft((current) => ({ ...current, images: [...current.images, imageUrl].slice(0, 10) }));
       }
-      const uploaded = await result.json().catch(() => ({})) as {
-        secure_url?: string;
-        error?: { message?: string };
-      };
-      if (!result.ok) throw new Error(uploaded.error?.message || `Image upload failed (${result.status}).`);
-      const imageUrl = uploaded.secure_url ?? response.imageUrl;
-      setDraft((current) => ({ ...current, images: [...current.images, imageUrl].slice(0, 10) }));
     } catch (error) { setFormError(t(error instanceof Error ? error.message : 'Image upload failed.')); }
     finally { setBusyUpload(false); }
   }
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setFormError('');
     if (!draft.categoryId) { setFormError(t('Choose a category before saving.')); return; }
+    if (draft.colorSelectionEnabled && draft.availableColors.length === 0) { setFormError(t('Select at least one color to enable this option.')); return; }
     const fields = {
       categoryId: Number(draft.categoryId), slug: draft.slug.trim(), sku: draft.sku.trim() || null,
       name: draft.name.trim(), description: draft.description.trim(), priceDzd: Number(draft.priceDzd),
-      images: draft.images, isActive: draft.isActive,
+      images: draft.images, isActive: draft.isActive, colorSelectionEnabled: draft.colorSelectionEnabled, availableColors: draft.availableColors,
     };
     if (!Number.isFinite(fields.priceDzd) || fields.priceDzd < 0 || !fields.name || !fields.slug) { setFormError(t('Add a name, URL slug, and valid price.')); return; }
     if (editing) {
@@ -367,7 +375,10 @@ function ProductsPage() {
         <div className="grid gap-4 sm:grid-cols-3"><Field label="Category"><select className="admin-input" required value={draft.categoryId} onChange={(e) => setDraft({ ...draft, categoryId: e.target.value })}><option value="">{t('Select category')}</option>{(categoriesQuery.data ?? []).filter((category) => category.isActive).map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></Field><Field label="Price (DZD)"><input className="admin-input" type="number" min="0" step="1" required value={draft.priceDzd} onChange={(e) => setDraft({ ...draft, priceDzd: e.target.value })} /></Field><Field label="SKU (optional)"><input className="admin-input" value={draft.sku} onChange={(e) => setDraft({ ...draft, sku: e.target.value })} /></Field></div>
         {!editing && <Field label="Starting stock"><input className="admin-input" type="number" min="0" step="1" value={draft.stockOnHand} onChange={(e) => setDraft({ ...draft, stockOnHand: e.target.value })} /></Field>}
         <Field label="Description"><textarea rows={4} className="admin-input resize-y" value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} /></Field>
-         <div><div className="mb-2 flex items-center justify-between"><span className="admin-label mb-0">{t('Product images · up to 10')}</span><label className={`admin-button cursor-pointer ${busyUpload ? 'opacity-50' : ''}`}><ImagePlus size={14} />{t(busyUpload ? 'Uploading…' : 'Upload image')}<input type="file" className="sr-only" accept="image/jpeg,image/png,image/webp" disabled={busyUpload || draft.images.length >= 10} onChange={(e) => { void uploadImage(e.target.files?.[0]); e.currentTarget.value = ''; }} /></label></div>
+        <Field label="Color selection"><div className="inline-flex rounded border border-[#d8cbb9] p-1" role="group" aria-label={t('Color selection')}>
+          {[{ value: true, label: 'Enable' }, { value: false, label: 'Off' }].map((option) => <button key={option.label} type="button" aria-pressed={draft.colorSelectionEnabled === option.value} onClick={() => setDraft({ ...draft, colorSelectionEnabled: option.value })} className={`min-w-20 px-4 py-2 text-xs transition-colors ${draft.colorSelectionEnabled === option.value ? 'bg-[#3a271b] text-white' : 'text-[#776858] hover:bg-[#eee5d9]'}`}>{t(option.label)}</button>)}
+        </div>{draft.colorSelectionEnabled && <div className="mt-3"><ProductColorOptionsSelector value={draft.availableColors} onChange={(availableColors) => setDraft({ ...draft, availableColors })} /></div>}</Field>
+         <div><div className="mb-2 flex items-center justify-between"><span className="admin-label mb-0">{t('Product images · up to 10')}</span><label className={`admin-button cursor-pointer ${busyUpload ? 'opacity-50' : ''}`}><ImagePlus size={14} />{t(busyUpload ? 'Uploading…' : 'Upload images')}<input type="file" className="sr-only" accept="image/jpeg,image/png,image/webp" multiple disabled={busyUpload || draft.images.length >= 10} onChange={(e) => { void uploadImages(e.currentTarget.files); e.currentTarget.value = ''; }} /></label></div>
            {draft.images.length ? <div className="grid grid-cols-4 gap-2">{draft.images.map((image, index) => <div className="relative aspect-square overflow-hidden bg-[#e7dbc8]" key={`${image}-${index}`}><img src={storageAsset(image)} alt={t('Product image {number}').replace('{number}', String(index + 1))} className="h-full w-full object-cover" /><button type="button" aria-label={t('Remove image')} className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center bg-[#33251d]/80 text-white" onClick={() => setDraft({ ...draft, images: draft.images.filter((_, i) => i !== index) })}><X size={13} /></button></div>)}</div> : <p className="border border-dashed border-[#d8cbb9] p-4 text-center text-[10px] text-[#927f6d]">{t('No images yet. Upload at least one image for a stronger catalog listing.')}</p>}
         </div>
          <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={draft.isActive} onChange={(e) => setDraft({ ...draft, isActive: e.target.checked })} className="accent-[#a94e36]" /> {t('Publish in public catalog')}</label>
@@ -477,6 +488,7 @@ function OrdersPage() {
                 <span>{item.productName} <span className="text-[#8d7b69]">× {item.quantity}</span></span>
                 <span>{money(item.unitPriceDzd, locale)}</span>
               </div>
+              {item.selectedColor && <p className="mt-2 text-[10px] text-[#756554]">{t('Color')}: <ProductColorBadge color={item.selectedColor} /></p>}
               {item.flowerDetails && <div className="mt-3 border-l-2 border-[#d6a768] pl-3 text-[10px] leading-5 text-[#756554]">
                 {item.flowerDetails.stockReviewRequired && <p className="mb-2 font-semibold text-[#a94e36]" role="status">{t('Some requested stems are unavailable. Restock them before confirming this order.')}</p>}
                 <p className="flex items-center gap-2">{t('Color')}: <span className="inline-block h-3 w-3 rounded-full border border-black/10" style={{ backgroundColor: item.flowerDetails.color }} /> {item.flowerDetails.name} · {item.flowerDetails.variety}</p>

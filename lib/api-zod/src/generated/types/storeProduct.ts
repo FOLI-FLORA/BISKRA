@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { ProductColor } from './productColor';
 
 export interface StoreProduct {
   id: number;
@@ -17,4 +18,6 @@ export interface StoreProduct {
   availableStock: number;
   hasPendingReservation: boolean;
   images: string[];
+  colorSelectionEnabled: boolean;
+  availableColors: ProductColor[];
 }
