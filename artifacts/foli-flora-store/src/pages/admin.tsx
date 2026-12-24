@@ -107,6 +107,9 @@ export function AdminApp() {
   const { t, locale } = useLocale();
   const queryClient = useQueryClient();
   const [mobileNav, setMobileNav] = useState(false);
+  useEffect(() => {
+    setMobileNav(false);
+  }, [path]);
   const active = navigation.find((item) => item.href === path) ?? navigation[0];
   const displayName = t('Store owner');
   async function handleSignOut() {
@@ -120,10 +123,12 @@ export function AdminApp() {
     }
   }
   return <div className="admin-shell min-h-[100dvh]">
-    <aside className={`fixed inset-y-0 ${locale === 'ar' ? 'right-0 left-auto' : 'left-0 right-auto'} z-40 flex w-[248px] flex-col bg-[#34271f] px-4 py-5 text-[#f2e8d8] transition-transform md:translate-x-0 ${mobileNav ? 'translate-x-0' : locale === 'ar' ? 'translate-x-full' : '-translate-x-full'} md:w-[228px]`}>
+    <aside data-mobile-open={mobileNav} className={`admin-mobile-sidebar fixed inset-y-0 ${locale === 'ar' ? 'right-0 left-auto' : 'left-0 right-auto'} z-40 flex w-[248px] flex-col bg-[#34271f] px-4 py-5 text-[#f2e8d8] transition-transform md:w-[228px]`}>
       <Link href="/" className="mb-9 flex items-center gap-3 px-2" onClick={() => setMobileNav(false)}><span className="flex h-9 w-9 items-center justify-center border border-[#8d6248] text-[#dfad72]"><Flower2 size={18} /></span><span><strong className="serif block text-[21px] font-normal leading-none">Foli FLORA</strong><small className="mono mt-1 block text-[8px] uppercase tracking-[.2em] text-[#bba890]">Atelier / Algeria</small></span></Link>
       <p className="mono mb-3 px-3 text-[8px] uppercase tracking-[.22em] text-[#917965]">{t('Shop desk')}</p>
-      <nav className="space-y-1" aria-label={t('Owner navigation')}>{navigation.map(({ href, label, icon: Icon }) => <Link key={href} href={href} onClick={() => setMobileNav(false)} className="admin-nav-link" aria-current={path === href ? 'page' : undefined}><Icon size={16} strokeWidth={1.6} /><span>{t(label)}</span></Link>)}</nav>
+      <nav className="space-y-1" aria-label={t('Owner navigation')} onClickCapture={(event) => {
+        if ((event.target as HTMLElement).closest('a')) setMobileNav(false);
+      }}>{navigation.map(({ href, label, icon: Icon }) => <Link key={href} href={href} onClick={() => setMobileNav(false)} className="admin-nav-link" aria-current={path === href ? 'page' : undefined}><Icon size={16} strokeWidth={1.6} /><span>{t(label)}</span></Link>)}</nav>
       <div className="mt-auto border-t border-[#59483b] pt-4">
         <Link href="/" className="admin-nav-link"><ArrowUpRight size={16} /><span>{t('View public shop')}</span></Link>
         <div className="mt-5 flex items-center gap-3 px-3"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#dfc8a6] font-serif text-sm text-[#34271f]">{displayName.slice(0, 1).toUpperCase()}</span><span className="min-w-0 flex-1 truncate text-[11px] text-[#e5d7c5]">{displayName}</span><button type="button" aria-label={t('Sign out')} title={t('Sign out')} onClick={() => void handleSignOut()} className="p-1 text-[#bba890] hover:text-white"><LogOut size={15} /></button></div>

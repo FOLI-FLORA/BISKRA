@@ -702,3 +702,21 @@ html[lang='ar'] .hero-bouquet-cta { letter-spacing: 0; font-size: 15px; font-wei
 .hero-bouquet-plus { flex-shrink: 0; animation: hero-bouquet-plus-pulse 1s ease-in-out infinite; }
 @keyframes hero-bouquet-plus-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.35); } }
 @media (prefers-reduced-motion: reduce) { .hero-bouquet-plus { animation: none; } }
+
+@media (max-width: 767px) {
+  .admin-mobile-sidebar[data-mobile-open='false'] { transform: translateX(-100%); }
+  html[dir='rtl'] .admin-mobile-sidebar[data-mobile-open='false'] { transform: translateX(100%); }
+  .admin-mobile-sidebar[data-mobile-open='true'] { transform: translateX(0); }
+}
+@media (min-width: 768px) {
+  .admin-mobile-sidebar { transform: translateX(0); }
+}
+
+@media (max-width: 767px) {
+  .admin-mobile-sidebar[data-mobile-open='false'] { transform: translateX(-100%); }
+  html[dir='rtl'] .admin-mobile-sidebar[data-mobile-open='false'] { transform: translateX(100%); }
+  .admin-mobile-sidebar[data-mobile-open='true'] { transform: translateX(0); }
+}
+@media (min-width: 768px) {
+  .admin-mobile-sidebar { transform: translateX(0); }
+}
