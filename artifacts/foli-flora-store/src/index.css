@@ -564,8 +564,8 @@
   border-radius: 50%;
   border: 1px solid rgba(236, 209, 156, .58);
   padding: 12px;
-  background: radial-gradient(circle at 35% 28%, #493020 0%, #2b1c12 72%);
-  color: #e4ca9d;
+  background: radial-gradient(circle at 35% 28%, #d92f3c 0%, #a80f1f 72%);
+  color: #fff;
   box-shadow: 0 10px 24px rgba(13, 8, 5, .35), inset 0 0 0 3px rgba(236, 209, 156, .08);
   outline: 1px solid rgba(236, 209, 156, .46);
   outline-offset: 3px;
@@ -583,7 +583,7 @@
 }
 .hero-bouquet-cta:hover {
   border-color: #ecd19c;
-  background: rgba(28, 17, 11, .98);
+  background: #8f0c19;
   color: #fff;
   animation-play-state: paused;
 }
