@@ -11,6 +11,7 @@ import {
 } from '@workspace/api-client-react';
 import type { CustomBouquetStem, OrderInput, StoreProduct, StoreSettings } from '@workspace/api-client-react';
 import { ErrorBoundary } from '@/components/error-boundary';
+import { ImageLightbox } from '@/components/image-lightbox';
 import { CustomBouquetBuilderFrame } from '@/components/custom-bouquet-builder-frame';
 import { ProductColorBadge, ProductColorPicker } from '@/components/product-color-picker';
 import { Toaster } from '@/components/ui/toaster';
@@ -213,6 +214,7 @@ function ProductCard({ product, onAdd }: { product: StoreProduct; onAdd: (produc
   const [, navigate] = useLocation();
   const { t, locale } = useLocale();
   const [colorDialogOpen, setColorDialogOpen] = useState(false);
+  const [zoomIndex, setZoomIndex] = useState<number | null>(null);
   const isPendingConfirmation = product.hasPendingReservation && product.availableStock <= 0;
   const addProduct = () => {
     if (product.colorSelectionEnabled) setColorDialogOpen(true);
@@ -220,7 +222,7 @@ function ProductCard({ product, onAdd }: { product: StoreProduct; onAdd: (produc
   };
   return <article className="product-card group">
     <div className="store-image relative aspect-[.88] overflow-hidden">
-      <button type="button" onClick={() => navigate(`/product/${encodeURIComponent(product.slug)}`)} className="absolute inset-0 w-full cursor-pointer text-left" aria-label={t('View {name}').replace('{name}', product.name)}>
+      <button type="button" onClick={() => product.images?.length ? setZoomIndex(0) : navigate(`/product/${encodeURIComponent(product.slug)}`)} className={`absolute inset-0 w-full text-left ${product.images?.length ? 'cursor-zoom-in' : 'cursor-pointer'}`} aria-label={t(product.images?.length ? 'Enlarge image of {name}' : 'View {name}').replace('{name}', product.name)}>
         {product.images?.[0] ? <img src={productImage(product)} alt={product.name} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-[#aa9278]"><Flower2 size={40} strokeWidth={1} /></div>}
       </button>
       <span className="mono absolute left-3 top-3 bg-[#f5ecde]/90 px-2 py-1 text-[8px] uppercase tracking-[.13em] text-[#594738]">{product.categoryName === 'Bouquet du jour' ? t('Bouquet du jour') : product.categoryName}</span>
@@ -230,6 +232,7 @@ function ProductCard({ product, onAdd }: { product: StoreProduct; onAdd: (produc
       <span><span className="serif block text-2xl leading-none">{product.name}</span><span className="mt-2 block line-clamp-2 text-[11px] leading-5 text-[#806955]">{product.description}</span></span><span className="mono whitespace-nowrap pt-1 text-[10px]">{money(product.priceDzd, locale)}</span>
     </button>
     <div className="mt-3 flex justify-between text-[9px] uppercase tracking-[.12em]"><span className="text-[#a94e36]">{t(isPendingConfirmation ? 'Awaiting atelier confirmation' : product.availableStock > 0 ? 'Composed to order' : 'Temporarily unavailable')}</span><span className="text-[#887767]">{product.availableStock > 0 ? `${product.availableStock} ${t('available')}` : t(isPendingConfirmation ? 'Reserved until order review' : 'Restocking soon')}</span></div>
+    <ImageLightbox images={(product.images ?? []).map(imageUrl)} title={product.name} index={zoomIndex} onIndexChange={setZoomIndex} />
     {colorDialogOpen && <ProductColorDialog product={product} onClose={() => setColorDialogOpen(false)} onAdd={(color) => { onAdd(product, color); setColorDialogOpen(false); }} />}
   </article>;
 }
@@ -237,6 +240,7 @@ function ProductCard({ product, onAdd }: { product: StoreProduct; onAdd: (produc
 function FlowerCard({ stem, onAdd }: { stem: CustomBouquetStem; onAdd: (stem: CustomBouquetStem) => void }) {
   const { t, locale } = useLocale();
   const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [zoomIndex, setZoomIndex] = useState<number | null>(null);
   const iconColor = ['#f4f1ea', '#fbf8f3', '#f3f1e0', '#ffffff'].includes(stem.color.toLowerCase()) ? '#8e5a42' : stem.color;
   const images = stem.imageUrls?.length ? stem.imageUrls : stem.imageUrl ? [stem.imageUrl] : [];
   const visibleImageIndex = images.length ? activeImageIndex % images.length : 0;
@@ -244,7 +248,7 @@ function FlowerCard({ stem, onAdd }: { stem: CustomBouquetStem; onAdd: (stem: Cu
   return <article className="product-card group" data-testid={`card-flower-${stem.id}`}>
     <div className="store-image relative flex aspect-[.88] items-center justify-center overflow-hidden bg-[#e1d2bd]">
       {activeImage
-        ? <img src={activeImage} alt={`${stem.name} · ${stem.variety}`} className="absolute inset-0 h-full w-full object-cover" />
+        ? <button type="button" onClick={() => setZoomIndex(visibleImageIndex)} className="absolute inset-0 cursor-zoom-in" aria-label={t('Enlarge image of {name}').replace('{name}', `${stem.name} ${stem.variety}`)}><img src={activeImage} alt={`${stem.name} · ${stem.variety}`} className="h-full w-full object-cover" /></button>
         : <><div className="absolute inset-0 opacity-50" style={{ background: `radial-gradient(circle at 50% 45%, ${stem.color} 0%, transparent 48%)` }} />
           <span className="relative flex h-40 w-40 items-center justify-center rounded-full border border-[#f5ecde]/70 bg-[#f5ecde]/65" style={{ color: iconColor }}>
             <Flower2 size={78} strokeWidth={1.1} aria-hidden="true" />
@@ -265,6 +269,7 @@ function FlowerCard({ stem, onAdd }: { stem: CustomBouquetStem; onAdd: (stem: Cu
       <span className="flex items-center gap-2 text-[#806955]"><span className="h-3 w-3 rounded-full border border-black/10" style={{ backgroundColor: stem.color }} />{t('Color')}</span>
       <span className={stem.availableStock > 0 ? 'text-[#a94e36]' : 'text-[#887767]'}>{stem.availableStock} {t('available')}</span>
     </div>
+    <ImageLightbox images={images} title={`${stem.name} · ${stem.variety}`} index={zoomIndex} onIndexChange={(index) => { setZoomIndex(index); if (index !== null) setActiveImageIndex(index); }} />
   </article>;
 }
 
@@ -847,18 +852,20 @@ function ProductPage() {
   const [count, setCount] = useState(1);
   const [selectedColor, setSelectedColor] = useState<ProductColorId | null>(null);
   const [checkout, setCheckout] = useState(false);
+  const [zoomIndex, setZoomIndex] = useState<number | null>(null);
   const product = query.data;
   const isPendingConfirmation = Boolean(product?.hasPendingReservation && product.availableStock <= 0);
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
     setCount(1);
     setSelectedColor(null);
+    setZoomIndex(null);
   }, [slug]);
   return <div className="grain min-h-[100dvh] bg-[#f0e8d9] text-[#3a271b]"><Header />
     <main className="mx-auto max-w-[1280px] px-5 py-7 sm:px-9 sm:py-10 lg:px-16">
       <a href={`${basePath || ''}/PRODUCTS`} className="group mb-8 flex w-fit items-center gap-2 text-[9px] uppercase tracking-[.16em] text-[#806955] hover:text-[#a94e36]"><ArrowLeft size={14} /> {t('Back to the collection')}</a>
       {query.isLoading ? <div className="grid gap-8 lg:grid-cols-2"><div className="aspect-[.9] animate-pulse bg-[#e1d2bd]" /><div className="space-y-4"><div className="h-3 w-32 animate-pulse bg-[#e1d2bd]" /><div className="h-16 w-2/3 animate-pulse bg-[#e1d2bd]" /><div className="h-4 w-full animate-pulse bg-[#e1d2bd]" /></div></div> : query.isError || !product ? <StoreError error={query.error} retry={() => void query.refetch()} /> : <div className="grid gap-10 lg:grid-cols-[1.1fr_.9fr] lg:gap-16">
-        <div className="grid grid-cols-2 gap-3">{product.images.length ? product.images.slice(0, 5).map((image, index) => <div key={`${image}-${index}`} className={`${index === 0 ? 'col-span-2 aspect-[1.08]' : 'aspect-[.85]'} store-image overflow-hidden`}><img className="h-full w-full object-cover" src={imageUrl(image)} alt={`${product.name} detail ${index + 1}`} /></div>) : <div className="col-span-2 flex aspect-[1.08] items-center justify-center bg-[#e1d2bd] text-[#a94e36]"><Flower2 size={52} strokeWidth={1} /></div>}</div>
+        <div className="grid grid-cols-2 gap-3">{product.images.length ? product.images.slice(0, 5).map((image, index) => <div key={`${image}-${index}`} className={`${index === 0 ? 'col-span-2 aspect-[1.08]' : 'aspect-[.85]'} store-image overflow-hidden`}><button type="button" onClick={() => setZoomIndex(index)} className="block h-full w-full cursor-zoom-in" aria-label={t('Enlarge image of {name}').replace('{name}', product.name)}><img className="h-full w-full object-cover" src={imageUrl(image)} alt={`${product.name} detail ${index + 1}`} /></button></div>) : <div className="col-span-2 flex aspect-[1.08] items-center justify-center bg-[#e1d2bd] text-[#a94e36]"><Flower2 size={52} strokeWidth={1} /></div>}</div>
          <div className="lg:sticky lg:top-28 lg:self-start"><p className="mono text-[9px] uppercase tracking-[.25em] text-[#a94e36]">{product.categoryName === 'Bouquet du jour' ? t('Bouquet du jour') : product.categoryName}</p><h1 className="serif mt-4 text-[clamp(3.5rem,7vw,6rem)] leading-[.85] tracking-[-.045em]">{product.name}</h1><p className="mt-7 max-w-md text-[13px] leading-7 text-[#806955]">{product.description}</p><div className="mt-8 flex items-end justify-between border-y border-[#c9b99e] py-5"><div><p className="mono text-[8px] uppercase tracking-[.17em] text-[#9a846e]">{t('Atelier price')}</p><p className="serif mt-1 text-3xl">{money(product.priceDzd, locale)}</p></div><p className="mono pb-1 text-[9px] uppercase tracking-[.12em] text-[#a94e36]">{isPendingConfirmation ? t('Awaiting atelier confirmation') : product.availableStock > 0 ? `${product.availableStock} ${t('available')}` : t('Unavailable')}</p></div>
            {product.colorSelectionEnabled && <div className="mt-6"><ProductColorPicker options={product.availableColors} value={selectedColor} onChange={setSelectedColor} /></div>}
            {product.availableStock > 0 && <><div className="mt-6 flex items-center justify-between"><span className="mono text-[9px] uppercase tracking-[.15em] text-[#594738]">{t('Quantity')}</span><div className="flex items-center border border-[#c9b99e]"><button type="button" aria-label={t('Reduce quantity')} className="p-3" disabled={count <= 1} onClick={() => setCount((current) => Math.max(1, current - 1))}><Minus size={13} /></button><span className="mono w-9 text-center text-[10px]">{count}</span><button type="button" aria-label={t('Add quantity')} className="p-3" disabled={count >= product.availableStock} onClick={() => setCount((current) => Math.min(product.availableStock, current + 1))}><Plus size={13} /></button></div></div><button type="button" disabled={product.colorSelectionEnabled && !selectedColor} onClick={() => setCheckout(true)} className="mt-7 flex w-full items-center justify-center gap-3 bg-[#a94e36] py-4 text-[10px] uppercase tracking-[.17em] text-[#fff7ed] transition-colors hover:bg-[#843b2a] disabled:cursor-not-allowed disabled:opacity-45">{t('Request this arrangement')} <ArrowRight size={15} /></button><p className="mt-3 text-center text-[10px] text-[#8b7967]">{t('No online payment. The atelier will confirm with you directly.')}</p></>}
@@ -866,6 +873,7 @@ function ProductPage() {
         </div>
       </div>}
     </main><StoreFooter className="mt-12" />
+    {product && <ImageLightbox images={product.images.map(imageUrl)} title={product.name} index={zoomIndex} onIndexChange={setZoomIndex} />}
     {checkout && product && <Checkout lines={[{ kind: 'product', product, quantity: count, ...(selectedColor ? { selectedColor } : {}) }]} onClose={() => setCheckout(false)} onSuccess={() => setCount(1)} />}
   </div>;
 }
