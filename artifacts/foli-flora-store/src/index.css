@@ -698,3 +698,7 @@ html[lang='ar'] body { font-family: Arial, Tahoma, sans-serif; }
 html[lang='ar'] .serif { font-family: Georgia, 'Times New Roman', serif; }
 /* Letter spacing breaks Arabic letter joining. */
 html[lang='ar'] .hero-bouquet-cta { letter-spacing: 0; font-size: 15px; font-weight: 700; line-height: 1.5; }
+
+.hero-bouquet-plus { flex-shrink: 0; animation: hero-bouquet-plus-pulse 1s ease-in-out infinite; }
+@keyframes hero-bouquet-plus-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.35); } }
+@media (prefers-reduced-motion: reduce) { .hero-bouquet-plus { animation: none; } }

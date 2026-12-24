@@ -741,7 +741,7 @@ function PublicHome() {
             </div>
             {bouquetBuilderEnabled && <button type="button" onClick={() => document.getElementById('custom-bouquet')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })} className="hero-bouquet-cta">
               <span>{t('Build your bouquet')}</span>
-              <Plus size={16} strokeWidth={1.6} aria-hidden="true" />
+              <Plus size={32} strokeWidth={2.4} className="hero-bouquet-plus" aria-hidden="true" />
             </button>}
           </div>
         </div>
