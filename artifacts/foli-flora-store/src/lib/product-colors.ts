@@ -12,10 +12,29 @@ export const PRODUCT_COLORS = [
   { id: 'black', hex: '#292523', labels: { en: 'Black', fr: 'Noir', ar: 'أسود' } },
 ] as const;
 
-export type ProductColorId = typeof PRODUCT_COLORS[number]['id'];
+export type ProductColorId = string;
 
 export function getProductColor(color: string) {
-  return PRODUCT_COLORS.find((option) => option.id === color);
+  const preset = PRODUCT_COLORS.find((option) => option.id === color);
+  if (preset) return preset;
+
+  const custom = color.match(/^custom:([^:]+):([0-9a-f]{6})$/i);
+  if (!custom) return undefined;
+  let name: string;
+  try {
+    name = decodeURIComponent(custom[1]);
+  } catch {
+    return undefined;
+  }
+  return {
+    id: color,
+    hex: `#${custom[2]}`,
+    labels: { en: name, fr: name, ar: name },
+  };
+}
+
+export function createCustomProductColor(name: string, hex: string): ProductColorId {
+  return `custom:${encodeURIComponent(name.trim())}:${hex.replace(/^#/, '').toLowerCase()}`;
 }
 
 export function productColorLabel(color: ProductColorId, locale: Locale) {

@@ -781,7 +781,8 @@ components:
         isActive: { type: boolean }
     ProductColor:
       type: string
-      enum: [red, pink, white, yellow, orange, purple, blue, green, black]
+      maxLength: 320
+      pattern: "^(red|pink|white|yellow|orange|purple|blue|green|black|custom:[^:]{1,300}:[0-9a-fA-F]{6})$"
     AdminProduct:
       type: object
       required: [id, categoryId, categoryName, slug, name, description, priceDzd, stockOnHand, reservedStock, availableStock, images, isActive, colorSelectionEnabled, availableColors]

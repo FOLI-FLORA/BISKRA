@@ -20,6 +20,12 @@ export const HealthCheckResponse = zod.object({
 /**
  * @summary List active products for the storefront
  */
+export const listStoreProductsResponseAvailableColorsItemMax = 320;
+
+
+export const listStoreProductsResponseAvailableColorsItemRegExp = new RegExp('^(red|pink|white|yellow|orange|purple|blue|green|black|custom:[^:]{1,300}:[0-9a-fA-F]{6})$');
+
+
 export const ListStoreProductsResponseItem = zod.object({
   "id": zod.int(),
   "categoryId": zod.int(),
@@ -32,7 +38,7 @@ export const ListStoreProductsResponseItem = zod.object({
   "hasPendingReservation": zod.boolean(),
   "images": zod.array(zod.string()),
   "colorSelectionEnabled": zod.boolean(),
-  "availableColors": zod.array(zod.enum(['red', 'pink', 'white', 'yellow', 'orange', 'purple', 'blue', 'green', 'black']))
+  "availableColors": zod.array(zod.string().max(listStoreProductsResponseAvailableColorsItemMax).regex(listStoreProductsResponseAvailableColorsItemRegExp))
 })
 export const ListStoreProductsResponse = zod.array(ListStoreProductsResponseItem)
 
@@ -80,6 +86,12 @@ export const GetStoreProductParams = zod.object({
   "slug": zod.coerce.string()
 })
 
+export const getStoreProductResponseAvailableColorsItemMax = 320;
+
+
+export const getStoreProductResponseAvailableColorsItemRegExp = new RegExp('^(red|pink|white|yellow|orange|purple|blue|green|black|custom:[^:]{1,300}:[0-9a-fA-F]{6})$');
+
+
 export const GetStoreProductResponse = zod.object({
   "id": zod.int(),
   "categoryId": zod.int(),
@@ -92,13 +104,17 @@ export const GetStoreProductResponse = zod.object({
   "hasPendingReservation": zod.boolean(),
   "images": zod.array(zod.string()),
   "colorSelectionEnabled": zod.boolean(),
-  "availableColors": zod.array(zod.enum(['red', 'pink', 'white', 'yellow', 'orange', 'purple', 'blue', 'green', 'black']))
+  "availableColors": zod.array(zod.string().max(getStoreProductResponseAvailableColorsItemMax).regex(getStoreProductResponseAvailableColorsItemRegExp))
 })
 
 
 /**
  * @summary Get store overview metrics
  */
+export const getAdminDashboardResponseRecentOrdersItemItemsItemSelectedColorMax = 320;
+
+
+export const getAdminDashboardResponseRecentOrdersItemItemsItemSelectedColorRegExp = new RegExp('^(red|pink|white|yellow|orange|purple|blue|green|black|custom:[^:]{1,300}:[0-9a-fA-F]{6})$');
 export const getAdminDashboardResponseRecentOrdersItemItemsItemCustomDetailsWrappingColorMax = 40;
 
 
@@ -127,7 +143,7 @@ export const GetAdminDashboardResponse = zod.object({
   "productName": zod.string(),
   "unitPriceDzd": zod.int(),
   "quantity": zod.int(),
-  "selectedColor": zod.enum(['red', 'pink', 'white', 'yellow', 'orange', 'purple', 'blue', 'green', 'black']).optional(),
+  "selectedColor": zod.string().max(getAdminDashboardResponseRecentOrdersItemItemsItemSelectedColorMax).regex(getAdminDashboardResponseRecentOrdersItemItemsItemSelectedColorRegExp).optional(),
   "customDetails": zod.object({
   "mode": zod.enum(['pick', 'florist']),
   "size": zod.enum(['small', 'medium', 'large']),
@@ -247,6 +263,12 @@ export const ListAdminProductsQueryParams = zod.object({
   "includeArchived": zod.coerce.boolean().optional()
 })
 
+export const listAdminProductsResponseAvailableColorsItemMax = 320;
+
+
+export const listAdminProductsResponseAvailableColorsItemRegExp = new RegExp('^(red|pink|white|yellow|orange|purple|blue|green|black|custom:[^:]{1,300}:[0-9a-fA-F]{6})$');
+
+
 export const ListAdminProductsResponseItem = zod.object({
   "id": zod.int(),
   "categoryId": zod.int(),
@@ -262,7 +284,7 @@ export const ListAdminProductsResponseItem = zod.object({
   "images": zod.array(zod.string()),
   "isActive": zod.boolean(),
   "colorSelectionEnabled": zod.boolean(),
-  "availableColors": zod.array(zod.enum(['red', 'pink', 'white', 'yellow', 'orange', 'purple', 'blue', 'green', 'black']))
+  "availableColors": zod.array(zod.string().max(listAdminProductsResponseAvailableColorsItemMax).regex(listAdminProductsResponseAvailableColorsItemRegExp))
 })
 export const ListAdminProductsResponse = zod.array(ListAdminProductsResponseItem)
 
@@ -286,6 +308,10 @@ export const createProductBodyStockOnHandMin = 0;
 export const createProductBodyImagesMax = 10;
 
 export const createProductBodyColorSelectionEnabledDefault = false;
+export const createProductBodyAvailableColorsItemMax = 320;
+
+
+export const createProductBodyAvailableColorsItemRegExp = new RegExp('^(red|pink|white|yellow|orange|purple|blue|green|black|custom:[^:]{1,300}:[0-9a-fA-F]{6})$');
 export const createProductBodyAvailableColorsDefault = [];
 
 export const CreateProductBody = zod.object({
@@ -299,8 +325,14 @@ export const CreateProductBody = zod.object({
   "images": zod.array(zod.url()).max(createProductBodyImagesMax).optional(),
   "isActive": zod.boolean().optional(),
   "colorSelectionEnabled": zod.boolean().default(createProductBodyColorSelectionEnabledDefault),
-  "availableColors": zod.array(zod.enum(['red', 'pink', 'white', 'yellow', 'orange', 'purple', 'blue', 'green', 'black'])).default(createProductBodyAvailableColorsDefault)
+  "availableColors": zod.array(zod.string().max(createProductBodyAvailableColorsItemMax).regex(createProductBodyAvailableColorsItemRegExp)).default(createProductBodyAvailableColorsDefault)
 })
+
+export const createProductResponseAvailableColorsItemMax = 320;
+
+
+export const createProductResponseAvailableColorsItemRegExp = new RegExp('^(red|pink|white|yellow|orange|purple|blue|green|black|custom:[^:]{1,300}:[0-9a-fA-F]{6})$');
+
 
 export const CreateProductResponse = zod.object({
   "id": zod.int(),
@@ -317,7 +349,7 @@ export const CreateProductResponse = zod.object({
   "images": zod.array(zod.string()),
   "isActive": zod.boolean(),
   "colorSelectionEnabled": zod.boolean(),
-  "availableColors": zod.array(zod.enum(['red', 'pink', 'white', 'yellow', 'orange', 'purple', 'blue', 'green', 'black']))
+  "availableColors": zod.array(zod.string().max(createProductResponseAvailableColorsItemMax).regex(createProductResponseAvailableColorsItemRegExp))
 })
 
 
@@ -341,6 +373,10 @@ export const updateProductBodyPriceDzdMin = 0;
 
 export const updateProductBodyImagesMax = 10;
 
+export const updateProductBodyAvailableColorsItemMax = 320;
+
+
+export const updateProductBodyAvailableColorsItemRegExp = new RegExp('^(red|pink|white|yellow|orange|purple|blue|green|black|custom:[^:]{1,300}:[0-9a-fA-F]{6})$');
 
 
 export const UpdateProductBody = zod.object({
@@ -353,8 +389,14 @@ export const UpdateProductBody = zod.object({
   "images": zod.array(zod.url()).max(updateProductBodyImagesMax).optional(),
   "isActive": zod.boolean().optional(),
   "colorSelectionEnabled": zod.boolean().optional(),
-  "availableColors": zod.array(zod.enum(['red', 'pink', 'white', 'yellow', 'orange', 'purple', 'blue', 'green', 'black'])).optional()
+  "availableColors": zod.array(zod.string().max(updateProductBodyAvailableColorsItemMax).regex(updateProductBodyAvailableColorsItemRegExp)).optional()
 })
+
+export const updateProductResponseAvailableColorsItemMax = 320;
+
+
+export const updateProductResponseAvailableColorsItemRegExp = new RegExp('^(red|pink|white|yellow|orange|purple|blue|green|black|custom:[^:]{1,300}:[0-9a-fA-F]{6})$');
+
 
 export const UpdateProductResponse = zod.object({
   "id": zod.int(),
@@ -371,7 +413,7 @@ export const UpdateProductResponse = zod.object({
   "images": zod.array(zod.string()),
   "isActive": zod.boolean(),
   "colorSelectionEnabled": zod.boolean(),
-  "availableColors": zod.array(zod.enum(['red', 'pink', 'white', 'yellow', 'orange', 'purple', 'blue', 'green', 'black']))
+  "availableColors": zod.array(zod.string().max(updateProductResponseAvailableColorsItemMax).regex(updateProductResponseAvailableColorsItemRegExp))
 })
 
 
@@ -381,6 +423,12 @@ export const UpdateProductResponse = zod.object({
 export const ArchiveProductParams = zod.object({
   "id": zod.coerce.number().int()
 })
+
+export const archiveProductResponseAvailableColorsItemMax = 320;
+
+
+export const archiveProductResponseAvailableColorsItemRegExp = new RegExp('^(red|pink|white|yellow|orange|purple|blue|green|black|custom:[^:]{1,300}:[0-9a-fA-F]{6})$');
+
 
 export const ArchiveProductResponse = zod.object({
   "id": zod.int(),
@@ -397,7 +445,7 @@ export const ArchiveProductResponse = zod.object({
   "images": zod.array(zod.string()),
   "isActive": zod.boolean(),
   "colorSelectionEnabled": zod.boolean(),
-  "availableColors": zod.array(zod.enum(['red', 'pink', 'white', 'yellow', 'orange', 'purple', 'blue', 'green', 'black']))
+  "availableColors": zod.array(zod.string().max(archiveProductResponseAvailableColorsItemMax).regex(archiveProductResponseAvailableColorsItemRegExp))
 })
 
 
@@ -417,6 +465,12 @@ export const AdjustProductStockBody = zod.object({
   "note": zod.string().min(1).max(adjustProductStockBodyNoteMax)
 })
 
+export const adjustProductStockResponseAvailableColorsItemMax = 320;
+
+
+export const adjustProductStockResponseAvailableColorsItemRegExp = new RegExp('^(red|pink|white|yellow|orange|purple|blue|green|black|custom:[^:]{1,300}:[0-9a-fA-F]{6})$');
+
+
 export const AdjustProductStockResponse = zod.object({
   "id": zod.int(),
   "categoryId": zod.int(),
@@ -432,7 +486,7 @@ export const AdjustProductStockResponse = zod.object({
   "images": zod.array(zod.string()),
   "isActive": zod.boolean(),
   "colorSelectionEnabled": zod.boolean(),
-  "availableColors": zod.array(zod.enum(['red', 'pink', 'white', 'yellow', 'orange', 'purple', 'blue', 'green', 'black']))
+  "availableColors": zod.array(zod.string().max(adjustProductStockResponseAvailableColorsItemMax).regex(adjustProductStockResponseAvailableColorsItemRegExp))
 })
 
 
@@ -692,6 +746,10 @@ export const placeOrderBodyCustomerMessageMax = 1000;
 
 export const placeOrderBodyItemsItemQuantityMax = 50;
 
+export const placeOrderBodyItemsItemSelectedColorMax = 320;
+
+
+export const placeOrderBodyItemsItemSelectedColorRegExp = new RegExp('^(red|pink|white|yellow|orange|purple|blue|green|black|custom:[^:]{1,300}:[0-9a-fA-F]{6})$');
 export const placeOrderBodyItemsMin = 0;
 export const placeOrderBodyItemsMax = 30;
 
@@ -726,7 +784,7 @@ export const PlaceOrderBody = zod.object({
   "items": zod.array(zod.object({
   "productId": zod.int().min(1),
   "quantity": zod.int().min(1).max(placeOrderBodyItemsItemQuantityMax),
-  "selectedColor": zod.enum(['red', 'pink', 'white', 'yellow', 'orange', 'purple', 'blue', 'green', 'black']).optional()
+  "selectedColor": zod.string().max(placeOrderBodyItemsItemSelectedColorMax).regex(placeOrderBodyItemsItemSelectedColorRegExp).optional()
 })).min(placeOrderBodyItemsMin).max(placeOrderBodyItemsMax),
   "customBouquets": zod.array(zod.object({
   "mode": zod.enum(['pick', 'florist']),
@@ -745,6 +803,10 @@ export const PlaceOrderBody = zod.object({
 })).max(placeOrderBodyFlowerItemsMax).optional()
 })
 
+export const placeOrderResponseItemsItemSelectedColorMax = 320;
+
+
+export const placeOrderResponseItemsItemSelectedColorRegExp = new RegExp('^(red|pink|white|yellow|orange|purple|blue|green|black|custom:[^:]{1,300}:[0-9a-fA-F]{6})$');
 export const placeOrderResponseItemsItemCustomDetailsWrappingColorMax = 40;
 
 
@@ -767,7 +829,7 @@ export const PlaceOrderResponse = zod.object({
   "productName": zod.string(),
   "unitPriceDzd": zod.int(),
   "quantity": zod.int(),
-  "selectedColor": zod.enum(['red', 'pink', 'white', 'yellow', 'orange', 'purple', 'blue', 'green', 'black']).optional(),
+  "selectedColor": zod.string().max(placeOrderResponseItemsItemSelectedColorMax).regex(placeOrderResponseItemsItemSelectedColorRegExp).optional(),
   "customDetails": zod.object({
   "mode": zod.enum(['pick', 'florist']),
   "size": zod.enum(['small', 'medium', 'large']),
@@ -806,6 +868,10 @@ export const ListOrdersQueryParams = zod.object({
   "status": zod.enum(['pending', 'confirmed', 'rejected', 'preparing', 'ready', 'delivered', 'cancelled']).optional()
 })
 
+export const listOrdersResponseItemsItemSelectedColorMax = 320;
+
+
+export const listOrdersResponseItemsItemSelectedColorRegExp = new RegExp('^(red|pink|white|yellow|orange|purple|blue|green|black|custom:[^:]{1,300}:[0-9a-fA-F]{6})$');
 export const listOrdersResponseItemsItemCustomDetailsWrappingColorMax = 40;
 
 
@@ -828,7 +894,7 @@ export const ListOrdersResponseItem = zod.object({
   "productName": zod.string(),
   "unitPriceDzd": zod.int(),
   "quantity": zod.int(),
-  "selectedColor": zod.enum(['red', 'pink', 'white', 'yellow', 'orange', 'purple', 'blue', 'green', 'black']).optional(),
+  "selectedColor": zod.string().max(listOrdersResponseItemsItemSelectedColorMax).regex(listOrdersResponseItemsItemSelectedColorRegExp).optional(),
   "customDetails": zod.object({
   "mode": zod.enum(['pick', 'florist']),
   "size": zod.enum(['small', 'medium', 'large']),
@@ -868,6 +934,10 @@ export const GetOrderParams = zod.object({
   "id": zod.coerce.number().int()
 })
 
+export const getOrderResponseItemsItemSelectedColorMax = 320;
+
+
+export const getOrderResponseItemsItemSelectedColorRegExp = new RegExp('^(red|pink|white|yellow|orange|purple|blue|green|black|custom:[^:]{1,300}:[0-9a-fA-F]{6})$');
 export const getOrderResponseItemsItemCustomDetailsWrappingColorMax = 40;
 
 
@@ -890,7 +960,7 @@ export const GetOrderResponse = zod.object({
   "productName": zod.string(),
   "unitPriceDzd": zod.int(),
   "quantity": zod.int(),
-  "selectedColor": zod.enum(['red', 'pink', 'white', 'yellow', 'orange', 'purple', 'blue', 'green', 'black']).optional(),
+  "selectedColor": zod.string().max(getOrderResponseItemsItemSelectedColorMax).regex(getOrderResponseItemsItemSelectedColorRegExp).optional(),
   "customDetails": zod.object({
   "mode": zod.enum(['pick', 'florist']),
   "size": zod.enum(['small', 'medium', 'large']),
@@ -933,6 +1003,10 @@ export const UpdateOrderStatusBody = zod.object({
   "status": zod.enum(['pending', 'confirmed', 'rejected', 'preparing', 'ready', 'delivered', 'cancelled'])
 })
 
+export const updateOrderStatusResponseItemsItemSelectedColorMax = 320;
+
+
+export const updateOrderStatusResponseItemsItemSelectedColorRegExp = new RegExp('^(red|pink|white|yellow|orange|purple|blue|green|black|custom:[^:]{1,300}:[0-9a-fA-F]{6})$');
 export const updateOrderStatusResponseItemsItemCustomDetailsWrappingColorMax = 40;
 
 
@@ -955,7 +1029,7 @@ export const UpdateOrderStatusResponse = zod.object({
   "productName": zod.string(),
   "unitPriceDzd": zod.int(),
   "quantity": zod.int(),
-  "selectedColor": zod.enum(['red', 'pink', 'white', 'yellow', 'orange', 'purple', 'blue', 'green', 'black']).optional(),
+  "selectedColor": zod.string().max(updateOrderStatusResponseItemsItemSelectedColorMax).regex(updateOrderStatusResponseItemsItemSelectedColorRegExp).optional(),
   "customDetails": zod.object({
   "mode": zod.enum(['pick', 'florist']),
   "size": zod.enum(['small', 'medium', 'large']),
@@ -998,6 +1072,10 @@ export const UpdateOrderDeliveryDateBody = zod.object({
   "deliveryDate": zod.coerce.date().nullable()
 })
 
+export const updateOrderDeliveryDateResponseItemsItemSelectedColorMax = 320;
+
+
+export const updateOrderDeliveryDateResponseItemsItemSelectedColorRegExp = new RegExp('^(red|pink|white|yellow|orange|purple|blue|green|black|custom:[^:]{1,300}:[0-9a-fA-F]{6})$');
 export const updateOrderDeliveryDateResponseItemsItemCustomDetailsWrappingColorMax = 40;
 
 
@@ -1020,7 +1098,7 @@ export const UpdateOrderDeliveryDateResponse = zod.object({
   "productName": zod.string(),
   "unitPriceDzd": zod.int(),
   "quantity": zod.int(),
-  "selectedColor": zod.enum(['red', 'pink', 'white', 'yellow', 'orange', 'purple', 'blue', 'green', 'black']).optional(),
+  "selectedColor": zod.string().max(updateOrderDeliveryDateResponseItemsItemSelectedColorMax).regex(updateOrderDeliveryDateResponseItemsItemSelectedColorRegExp).optional(),
   "customDetails": zod.object({
   "mode": zod.enum(['pick', 'florist']),
   "size": zod.enum(['small', 'medium', 'large']),

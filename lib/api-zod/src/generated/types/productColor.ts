@@ -6,17 +6,8 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type ProductColor = typeof ProductColor[keyof typeof ProductColor];
-
-
-export const ProductColor = {
-  red: 'red',
-  pink: 'pink',
-  white: 'white',
-  yellow: 'yellow',
-  orange: 'orange',
-  purple: 'purple',
-  blue: 'blue',
-  green: 'green',
-  black: 'black',
-} as const;
+/**
+ * @maxLength 320
+ * @pattern ^(red|pink|white|yellow|orange|purple|blue|green|black|custom:[^:]{1,300}:[0-9a-fA-F]{6})$
+ */
+export type ProductColor = string;
